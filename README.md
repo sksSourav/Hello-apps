@@ -14,4 +14,9 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page and the web
 Build locally: `scripts/build.sh`, then `cd _site && python3 -m http.server`. The workflow in `.github/workflows/pages.yml`
 publishes on every push, by hand, weekdays at 7 pm and 9:30 pm IST, and daily at 7:30 am IST.
 
+Every page is a responsive single page. Checked on 2026-12-20 in Chrome at phone (390 x 844), tablet (820 x 1180),
+desktop (1440 x 900) and TV (1920 x 1080) sizes: no sideways scrolling and no page errors. The Android, desktop and
+iPhone editions of these apps live in the private Hello-Android-Apps repository; the railway map's own repository is
+[Hello-SKS-Apps](https://github.com/sksSourav/Hello-SKS-Apps).
+
 Not investment advice: Hello Nsebse shows ranges from past volatility, not predictions.
