@@ -364,7 +364,13 @@ function drawMotion() {
   const L = (x1, y1, x2, y2, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
   // compass
   const cx = W / 2, cy = top / 2 + 6, R = top * 0.40;
-  T("Compass", 16, 24, 15, "#ededed", true, "left"); T("outer: magnetometer", 16, 42, 11, M.MAG, false, "left"); T("inner: GPS course", 16, 56, 11, M.GPS, false, "left");
+  T("Compass", 16, 24, 15, "#ededed", true, "left");
+  // text along a circle, centred on the upper left (225°), reading left to right, letters outward
+  const arcT = (s, r, size, col) => { g.save(); g.font = `700 ${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = "center";
+    const sp = size * .08, ws = [...s].map(ch => g.measureText(ch).width + sp), tot = ws.reduce((a, b) => a + b, 0);
+    let a = 225 * Math.PI / 180 - tot / r / 2; g.translate(cx, cy);
+    [...s].forEach((ch, i) => { const m = a + ws[i] / 2 / r; g.save(); g.rotate(m); g.translate(r, 0); g.rotate(Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); a += ws[i] / r; });
+    g.restore(); };
   const dial = (R, h, col, outer) => {
     const idle = isNaN(h); g.save(); g.translate(cx, cy); g.rotate(idle ? 0 : -h * Math.PI / 180);
     g.strokeStyle = idle ? "#2a2a2a" : col + "55"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke();
@@ -380,27 +386,34 @@ function drawMotion() {
       g.fillStyle = col; g.beginPath(); g.moveTo(0, -tip); g.lineTo(-5, -tip + 14); g.lineTo(5, -tip + 14); g.fill(); g.restore(); }
   };
   dial(R, hd, M.MAG, true); dial(R * .64, gc, M.GPS, false);
+  arcT("Magnetometer", R + 7, 12, isNaN(hd) ? "#9a9a9a" : M.MAG); arcT("GPS", R * .64 + 5, 10, isNaN(gc) ? "#9a9a9a" : M.GPS);
   g.fillStyle = "#ededed"; g.beginPath(); g.moveTo(cx, cy - R - 10); g.lineTo(cx - 7, cy - R - 22); g.lineTo(cx + 7, cy - R - 22); g.fill();
   L(cx, cy - R * .36, cx, cy - R - 8, "#ffffff66", 1.5);
   if (isNaN(hd)) T(running ? "No compass" : "Press Start", cx, cy + 8, 22, "#9a9a9a", true);
   else { T(`${Math.round(hd) % 360}° ${dir8(hd)}`, cx, cy + 6, 26, "#ededed", true); T("magnetic", cx, cy + 24, 12, "#9a9a9a"); }
-  T(isNaN(gc) ? "GPS course: move to get one" : `GPS ${Math.round(gc) % 360}° ${dir8(gc)} · ${((speedT || 0) * 3.6).toFixed(1)} km/h`, cx, cy + R + 30, 12, isNaN(gc) ? "#9a9a9a" : M.GPS);
+  T(isNaN(gc) ? "GPS course: move" : `GPS ${Math.round(gc) % 360}° ${dir8(gc)} · ${((speedT || 0) * 3.6).toFixed(1)} km/h`, W - 16, 24, 12, isNaN(gc) ? "#9a9a9a" : M.GPS, false, "right");
   // gimbal
   const bw = W / 2 - pad / 2, bh = H - top - pad / 2, gx = bw / 2, gy = top + pad / 2 + bh / 2 + 8, GR = Math.min(bw, bh) * .36;
   T("Gimbal", gx, gy - GR - 26, 15, "#ededed", true);
-  const rad = Math.PI / 180, yaw = (isNaN(hd) ? 0 : hd) * rad, pitch = pt * rad, roll = rl * rad;
-  const proj = (x, y, z, depth) => { let X = x, Y = y, Z = z, t;
-    if (depth >= 2) { t = X * Math.cos(roll) - Y * Math.sin(roll); Y = X * Math.sin(roll) + Y * Math.cos(roll); X = t; }
-    if (depth >= 1) { t = Y * Math.cos(pitch) - Z * Math.sin(pitch); Z = Y * Math.sin(pitch) + Z * Math.cos(pitch); Y = t; }
-    t = X * Math.cos(yaw) + Z * Math.sin(yaw); Z = -X * Math.sin(yaw) + Z * Math.cos(yaw); X = t;
-    const tl = 18 * rad; t = Y * Math.cos(tl) - Z * Math.sin(tl); Z = Y * Math.sin(tl) + Z * Math.cos(tl); Y = t;
-    const f = 1 / (1 + Z / 900); return [gx + X * f, gy - Y * f]; };
+  // seen from above and to the side: yaw ring on the ground, pitch ring along the phone, roll ring across it.
+  // Phone coords: x right, y to the top edge, z out of the screen; at zero tilt the phone lies flat (z up).
+  // pitch < 0 = top edge up, roll > 0 = right edge down (Android's signs), so a phone flat on a table is drawn flat.
+  const rad = Math.PI / 180, yaw = (isNaN(hd) ? 0 : hd) * rad, pitch = pt * rad, roll = rl * rad, VAZ = -30 * rad, VEL = 30 * rad;
+  const view = (x, y, z, depth) => { let t;
+    if (depth >= 2) { t = x * Math.cos(roll) + z * Math.sin(roll); z = -x * Math.sin(roll) + z * Math.cos(roll); x = t; }
+    if (depth >= 1) { const a = -pitch; t = y * Math.cos(a) - z * Math.sin(a); z = y * Math.sin(a) + z * Math.cos(a); y = t; }
+    const h = yaw + VAZ; t = x * Math.cos(h) + y * Math.sin(h); y = -x * Math.sin(h) + y * Math.cos(h); x = t;
+    let X = x, Y = z, Z = y; t = Y * Math.cos(VEL) + Z * Math.sin(VEL); Z = -Y * Math.sin(VEL) + Z * Math.cos(VEL); Y = t; return [X, Y, Z]; };
+  const proj = (x, y, z, depth) => { const [X, Y, Z] = view(x, y, z, depth), f = 1 / (1 + Z / 900); return [gx + X * f, gy - Y * f]; };
   const ring = (r, plane, col) => { g.beginPath(); for (let i = 0; i <= 64; i++) { const a = i * Math.PI * 2 / 64, u = Math.cos(a) * r, v = Math.sin(a) * r;
-      const p = proj(plane === 0 ? 0 : u, plane === 1 ? 0 : v, plane === 0 ? u : plane === 1 ? v : 0, plane); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+      const p = plane === 0 ? proj(u, v, 0, 0) : plane === 1 ? proj(0, u, v, 1) : proj(u, 0, v, 2); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
     g.strokeStyle = col; g.lineWidth = 3; g.stroke(); };
-  ring(GR, 0, M.YAW); ring(GR * .78, 1, M.PITCH); ring(GR * .56, 2, M.ROLL);
-  g.beginPath(); [[-.2, -.34], [.2, -.34], [.2, .34], [-.2, .34]].forEach((c, i) => { const p = proj(c[0] * GR, -c[1] * GR, 0, 2); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
-  g.closePath(); g.fillStyle = "#2a2a2a"; g.fill(); g.strokeStyle = "#ededed"; g.lineWidth = 1.5; g.stroke();
+  ring(GR, 0, M.YAW); ring(GR * .80, 1, M.PITCH); ring(GR * .62, 2, M.ROLL);
+  { const p = proj(0, GR, 0, 0); g.fillStyle = M.YAW; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); }
+  const screenUp = view(0, 0, GR, 2)[2] - view(0, 0, 0, 2)[2] < 0;
+  g.beginPath(); [[-.2, -.36], [.2, -.36], [.2, .36], [-.2, .36]].forEach((c, i) => { const p = proj(c[0] * GR, c[1] * GR, 0, 2); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
+  g.closePath(); g.fillStyle = screenUp ? "#3a3a3a" : "#1c1c1c"; g.fill(); g.strokeStyle = "#ededed"; g.lineWidth = 1.5; g.stroke();
+  { const e1 = proj(-.07 * GR, .29 * GR, 0, 2), e2 = proj(.07 * GR, .29 * GR, 0, 2); L(e1[0], e1[1], e2[0], e2[1], "#ededed", 2); }
   T(`yaw ${isNaN(hd) ? 0 : Math.round(hd) % 360}°`, gx, gy + GR + 22, 11, M.YAW); T(`pitch ${pt >= 0 ? "+" : ""}${pt.toFixed(0)}°  roll ${rl >= 0 ? "+" : ""}${rl.toFixed(0)}°`, gx, gy + GR + 37, 11, "#9a9a9a");
   // level
   const lx = W / 2 + pad / 2 + bw / 2, ly = gy, LR = GR, flat = Math.abs(pt) < 1 && Math.abs(rl) < 1, col = flat ? M.GPS : M.ROLL;
