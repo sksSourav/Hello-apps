@@ -38,7 +38,7 @@
   <div class="row"><button id="start">▶ Start</button><button id="pause">❚❚ Pause</button><button id="rec" class="rec">● Record</button></div>
   <p class="dim" id="recInfo">Start asks for every sensor this browser has (or allow them one at a time under "Sensors in this browser"). Everything is analysed in this browser; nothing is sent. Record saves a screen video (the browser asks which screen or tab) and every reading as CSV to your downloads. Pause freezes the screen.</p>
   <canvas id="motion"></canvas>
-  <p class="dim">Outer dial: compass. Inner dial: GPS course, while you move. Gimbal and level follow the phone's tilt.</p>
+  <p class="dim">Outer dial: compass. Inner dial: GPS course, while you move. The globe marks where you are. Gimbal and level follow the phone's tilt.</p>
   <h2>Sensors in this browser</h2>
   <p class="dim" id="sumLine">red = not in this browser</p>
   <div class="grid" id="grid"></div>
@@ -335,6 +335,19 @@ addEventListener("resize", () => { drawDash(); kickMotion(); });
 // ---------- compass, gimbal, level (same drawing as MotionView.java on Android) ----------
 // Outer dial: compass heading (deviceorientationabsolute, or webkitCompassHeading on iPhone). Inner dial: GPS course
 // (coords.heading while moving). The view eases toward the readings every frame.
+// coarse coastlines (longitude, latitude pairs), same as MotionView.LAND on Android
+const LAND = [[-165,65,-160,71,-140,70,-125,70,-100,68,-85,70,-80,63,-95,58,-82,52,-78,58,-65,60,-60,53,-55,50,-66,45,-70,42,-76,38,-76,35,-81,31,-80,25,-82,28,-84,30,-90,29,-97,27,-97,22,-92,18,-88,21,-87,15,-83,10,-79,9,-80,7,-85,11,-92,14,-100,17,-106,23,-110,23,-112,29,-115,30,-118,34,-122,37,-124,42,-124,48,-130,54,-136,58,-146,61,-152,59,-158,57,-165,55,-165,65],
+        [-77,8,-72,12,-62,10,-52,5,-50,0,-44,-2,-35,-5,-35,-9,-39,-15,-41,-22,-48,-26,-53,-34,-58,-38,-65,-41,-65,-47,-69,-52,-72,-54,-75,-50,-74,-42,-72,-30,-71,-18,-76,-14,-81,-6,-80,-2,-78,2,-77,8],
+        [-9,37,-9,43,-2,47,-4,48,2,51,8,54,10,58,5,61,12,66,18,70,26,71,34,69,42,67,44,68,60,69,68,73,80,73,100,77,112,74,130,72,140,72,160,70,180,69,180,65,178,62,163,60,162,56,156,51,156,57,143,59,137,54,141,49,135,43,130,42,129,35,127,38,125,40,122,40,121,37,119,35,122,31,121,28,117,23,110,21,108,19,106,21,106,17,109,12,105,9,103,10,100,13,100,8,104,1,101,3,98,8,98,15,94,16,92,22,87,21,80,15,80,10,77,8,73,16,73,21,68,23,62,25,57,26,56,24,59,22,55,17,52,16,44,12,42,16,39,22,35,28,32,30,34,34,36,36,30,36,27,37,26,40,24,38,22,37,20,40,19,42,13,45,12,44,16,41,16,38,12,41,9,44,3,43,0,39,-2,37,-5,36,-9,37],
+        [-17,21,-17,15,-15,11,-8,4,-2,5,5,6,9,4,9,-1,12,-6,13,-12,12,-17,15,-27,18,-34,20,-35,26,-34,32,-29,35,-24,35,-18,40,-15,40,-10,39,-5,42,-1,48,5,51,11,44,11,43,13,39,17,35,24,34,28,32,31,25,32,20,31,20,33,11,33,10,37,3,37,-2,35,-6,36,-10,31,-13,28,-17,21],
+        [114,-22,114,-34,118,-35,123,-34,129,-32,135,-35,138,-35,140,-38,146,-39,150,-37,153,-31,153,-25,150,-22,146,-19,145,-15,142,-11,141,-17,136,-15,137,-12,131,-11,127,-14,122,-17,114,-22],
+        [-73,78,-60,82,-30,83,-20,80,-20,72,-30,68,-42,60,-50,62,-54,67,-58,75,-73,78],
+        [-5,50,1,51,2,53,-1,55,-2,58,-5,58,-6,56,-4,54,-5,52,-5,50],
+        [130,31,132,34,136,34,140,35,141,38,142,41,140,41,139,38,136,36,132,35,130,33,130,31],
+        [44,-25,47,-25,50,-15,49,-12,44,-16,44,-25],
+        [95,5,98,4,104,-2,106,-6,101,-3,95,5],
+        [109,1,111,-3,116,-4,119,1,117,7,113,3,109,1],
+        [172,-34,178,-38,175,-41,170,-46,167,-46,172,-41,172,-34]], rad0 = Math.PI / 180;
 const M = { MAG: "#ff5a52", GPS: "#34c759", YAW: "#3d8bff", PITCH: "#34c759", ROLL: "#ffb020" };
 let orientSeen = false, headingT = NaN, pitchT = NaN, rollT = NaN, courseT = NaN, speedT = NaN, hd = NaN, gc = NaN, pt = 0, rl = 0, motionRaf = 0;
 function onOrient(e) {
@@ -350,34 +363,34 @@ const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], dir8 = a => DIRS[Math
 function kickMotion() { if (!motionRaf) motionRaf = requestAnimationFrame(drawMotion); }
 function drawMotion() {
   motionRaf = 0;
-  const cv = $("motion"), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = Math.round(W * 1.32);
+  const cv = $("motion"), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = Math.round(W * (0.80 + 0.46 + 0.56) + 20);
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const k = 0.18, o = [hd, gc, pt, rl];
   hd = easeA(hd, headingT, k); gc = easeA(gc, courseT, k);
   if (!isNaN(pitchT)) pt += (pitchT - pt) * k; if (!isNaN(rollT)) rl += (rollT - rl) * k;
-  const d = 1, pad = 10, top = W * 0.80;
+  const d = 1, pad = 10, top = W * 0.80, gt = top + pad, gbt = gt + W * 0.46, bt = gbt + pad;
   g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
   const card = (l, t, r, b) => { g.beginPath(); g.roundRect(l + .5, t + .5, r - l - 1, b - t - 1, 16); g.fillStyle = "#111"; g.fill(); g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.stroke(); };
-  card(0, 0, W, top - pad / 2); card(0, top + pad / 2, W / 2 - pad / 2, H); card(W / 2 + pad / 2, top + pad / 2, W, H);
+  card(0, 0, W, top); card(0, gt, W, gbt); card(0, bt, W / 2 - pad / 2, H); card(W / 2 + pad / 2, bt, W, H);
   const T = (s, x, y, size, col, bold, al) => { g.font = `${bold ? "700 " : ""}${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = al || "center"; g.fillText(s, x, y); };
   const L = (x1, y1, x2, y2, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
   // compass
-  const cx = W / 2, cy = top / 2 + 6, R = top * 0.40;
+  const cx = W / 2, cy = top / 2 + 8, R = top * 0.40, ri = R * .52;
   T("Compass", 16, 24, 15, "#ededed", true, "left");
-  // text along a circle, centred on the upper left (225°), reading left to right, letters outward
-  const arcT = (s, r, size, col) => { g.save(); g.font = `700 ${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = "center";
+  // text along a circle, centred on angle at (225 = upper left, 315 = upper right), reading left to right, letters outward
+  const arcT = (s, r, size, col, at) => { g.save(); g.font = `700 ${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = "center";
     const sp = size * .08, ws = [...s].map(ch => g.measureText(ch).width + sp), tot = ws.reduce((a, b) => a + b, 0);
-    let a = 225 * Math.PI / 180 - tot / r / 2; g.translate(cx, cy);
+    let a = at * Math.PI / 180 - tot / r / 2; g.translate(cx, cy);
     [...s].forEach((ch, i) => { const m = a + ws[i] / 2 / r; g.save(); g.rotate(m); g.translate(r, 0); g.rotate(Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); a += ws[i] / r; });
     g.restore(); };
   const dial = (R, h, col, outer) => {
     const idle = isNaN(h); g.save(); g.translate(cx, cy); g.rotate(idle ? 0 : -h * Math.PI / 180);
     g.strokeStyle = idle ? "#2a2a2a" : col + "55"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke();
     for (let a = 0; a < 360; a += 5) {
-      const big = a % 30 === 0, len = (big ? 12 : a % 10 === 0 ? 8 : 5) * (outer ? 1 : .8), s = outer ? 1 : .85;
+      const big = a % 30 === 0, len = (big ? 12 : a % 10 === 0 ? 8 : 5) * (outer ? 1 : .6), s = outer ? 1 : .75;
       L(0, -R, 0, -R + len, idle ? "#333" : a === 0 ? col : big ? "#ededed" : "#777", big ? 2 : 1);
-      if (big) { const c4 = a % 90 === 0, t = a === 0 ? "N" : a === 90 ? "E" : a === 180 ? "S" : a === 270 ? "W" : String(a);
+      if (big && (outer || a % 90 === 0)) { const c4 = a % 90 === 0, t = a === 0 ? "N" : a === 90 ? "E" : a === 180 ? "S" : a === 270 ? "W" : String(a);
         T(t, 0, -R + len + (c4 ? 15 : 12) * s, (c4 ? 15 : 10) * s, idle ? "#444" : a === 0 ? col : c4 ? "#ededed" : "#9a9a9a", c4); }
       g.rotate(5 * Math.PI / 180);
     }
@@ -385,16 +398,40 @@ function drawMotion() {
     if (!idle) { g.save(); g.translate(cx, cy); g.rotate(-h * Math.PI / 180); const tip = outer ? R - 2 : R - 4;
       g.fillStyle = col; g.beginPath(); g.moveTo(0, -tip); g.lineTo(-5, -tip + 14); g.lineTo(5, -tip + 14); g.fill(); g.restore(); }
   };
-  dial(R, hd, M.MAG, true); dial(R * .64, gc, M.GPS, false);
-  arcT("Magnetometer", R + 7, 12, isNaN(hd) ? "#9a9a9a" : M.MAG); arcT("GPS", R * .64 + 5, 10, isNaN(gc) ? "#9a9a9a" : M.GPS);
+  dial(R, hd, M.MAG, true); dial(ri, gc, M.GPS, false);
+  // inside each dial, along its curve: its name on the upper left, its reading on the upper right
+  const deg = a => `${Math.round(a) % 360}° ${dir8(a)}`;
+  arcT("Magnetometer", R - 46, 12, isNaN(hd) ? "#9a9a9a" : M.MAG, 225);
+  arcT(isNaN(hd) ? (running ? "no compass" : "Press Start") : deg(hd), R - 46, 12, isNaN(hd) ? "#9a9a9a" : "#ededed", 315);
+  arcT("GPS", ri - 27, 10, isNaN(gc) ? "#9a9a9a" : M.GPS, 225);
+  arcT(isNaN(gc) ? "– –°" : `${Math.round(gc) % 360}°`, ri - 27, 10, isNaN(gc) ? "#9a9a9a" : "#ededed", 315);
   g.fillStyle = "#ededed"; g.beginPath(); g.moveTo(cx, cy - R - 10); g.lineTo(cx - 7, cy - R - 22); g.lineTo(cx + 7, cy - R - 22); g.fill();
-  L(cx, cy - R * .36, cx, cy - R - 8, "#ffffff66", 1.5);
-  if (isNaN(hd)) T(running ? "No compass" : "Press Start", cx, cy + 8, 22, "#9a9a9a", true);
-  else { T(`${Math.round(hd) % 360}° ${dir8(hd)}`, cx, cy + 6, 26, "#ededed", true); T("magnetic", cx, cy + 24, 12, "#9a9a9a"); }
-  T(isNaN(gc) ? "GPS course: move" : `GPS ${Math.round(gc) % 360}° ${dir8(gc)} · ${((speedT || 0) * 3.6).toFixed(1)} km/h`, W - 16, 24, 12, isNaN(gc) ? "#9a9a9a" : M.GPS, false, "right");
+  L(cx, cy - ri, cx, cy - R - 8, "#ffffff66", 1.5);
+  g.fillStyle = "#ededed"; g.beginPath(); g.arc(cx, cy, 2.5, 0, 7); g.fill();
+  if (!isNaN(hd)) T("magnetic", cx, cy + 18, 10, "#9a9a9a");
+  T(isNaN(gc) ? "GPS course: move" : `GPS ${((speedT || 0) * 3.6).toFixed(1)} km/h`, W - 16, 24, 12, isNaN(gc) ? "#9a9a9a" : M.GPS, false, "right");
+  // globe: centred on the location and swaying gently, or spinning while there is no fix
+  { T("Location", 16, gt + 24, 15, "#ededed", true, "left");
+    const has = !isNaN(lat) && !isNaN(lon), t = performance.now() / 1000;
+    T(has ? `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}` : "waiting for GPS", W - 16, gt + 24, 12, has ? "#ededed" : "#9a9a9a", false, "right");
+    const gr = (gbt - gt - 54) / 2, ox = W / 2, oy = gt + 38 + gr;
+    const la0 = has ? Math.max(-60, Math.min(60, lat * .8)) : 20, lo0 = has ? lon + 20 * Math.sin(t * 2 * Math.PI / 12) : (t * 15) % 360 - 180;
+    const p0 = la0 * rad0, ortho = (la, lo) => { const p = la * rad0, l = (lo - lo0) * rad0, cc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
+      return [ox + Math.cos(p) * Math.sin(l) * gr, oy - (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)) * gr, cc > 0]; };
+    g.fillStyle = "#0c1620"; g.beginPath(); g.arc(ox, oy, gr, 0, 7); g.fill();
+    const gl = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let prev = false;
+      for (const [la, lo] of pts) { const q = ortho(la, lo); if (q[2] && prev) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); prev = q[2]; } g.stroke(); };
+    for (let lo = -180; lo < 180; lo += 30) { const pts = []; for (let la = -90; la <= 90; la += 5) pts.push([la, lo]); gl(pts, lo === 0 ? "#ffffff55" : "#ffffff26", 1); }
+    for (let la = -60; la <= 60; la += 30) { const pts = []; for (let lo = -180; lo <= 180; lo += 5) pts.push([la, lo]); gl(pts, la === 0 ? "#ffffff55" : "#ffffff26", 1); }
+    for (const poly of LAND) { const pts = []; for (let i = 0; i < poly.length; i += 2) pts.push([poly[i + 1], poly[i]]); gl(pts, "#34c759cc", 1.3); }
+    g.strokeStyle = "#2a2a2a"; g.lineWidth = 1.5; g.beginPath(); g.arc(ox, oy, gr, 0, 7); g.stroke();
+    if (has) { const q = ortho(lat, lon); if (q[2]) { const ph = (t % 1.6) / 1.6;
+      g.strokeStyle = M.MAG + Math.round(255 * (1 - ph)).toString(16).padStart(2, "0"); g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], 4 + 10 * ph, 0, 7); g.stroke();
+      L(q[0] - 6, q[1], q[0] + 6, q[1], M.MAG, 2.2); L(q[0], q[1] - 6, q[0], q[1] + 6, M.MAG, 2.2); }
+      if (typeof acc === "number" && !isNaN(acc)) T(`± ${Math.round(acc)} m`, ox, gbt - 10, 10, "#9a9a9a"); } }
   // gimbal
-  const bw = W / 2 - pad / 2, bh = H - top - pad / 2, gx = bw / 2, gy = top + pad / 2 + bh / 2 + 8, GR = Math.min(bw, bh) * .36;
-  T("Gimbal", gx, gy - GR - 26, 15, "#ededed", true);
+  const bw = W / 2 - pad / 2, bh = H - bt, gx = bw / 2, GR = Math.min(bw * .36, (bh - 81) / 2), gy = bt + 40 + GR;
+  T("Gimbal", 16, bt + 24, 15, "#ededed", true, "left");
   // seen from above and to the side: yaw ring on the ground, pitch ring along the phone, roll ring across it.
   // Phone coords: x right, y to the top edge, z out of the screen; at zero tilt the phone lies flat (z up).
   // pitch < 0 = top edge up, roll > 0 = right edge down (Android's signs), so a phone flat on a table is drawn flat.
@@ -414,10 +451,10 @@ function drawMotion() {
   g.beginPath(); [[-.2, -.36], [.2, -.36], [.2, .36], [-.2, .36]].forEach((c, i) => { const p = proj(c[0] * GR, c[1] * GR, 0, 2); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
   g.closePath(); g.fillStyle = screenUp ? "#3a3a3a" : "#1c1c1c"; g.fill(); g.strokeStyle = "#ededed"; g.lineWidth = 1.5; g.stroke();
   { const e1 = proj(-.07 * GR, .29 * GR, 0, 2), e2 = proj(.07 * GR, .29 * GR, 0, 2); L(e1[0], e1[1], e2[0], e2[1], "#ededed", 2); }
-  T(`yaw ${isNaN(hd) ? 0 : Math.round(hd) % 360}°`, gx, gy + GR + 22, 11, M.YAW); T(`pitch ${pt >= 0 ? "+" : ""}${pt.toFixed(0)}°  roll ${rl >= 0 ? "+" : ""}${rl.toFixed(0)}°`, gx, gy + GR + 37, 11, "#9a9a9a");
+  T(`yaw ${isNaN(hd) ? 0 : Math.round(hd) % 360}°`, gx, gy + GR + 18, 11, M.YAW); T(`pitch ${pt >= 0 ? "+" : ""}${pt.toFixed(0)}°  roll ${rl >= 0 ? "+" : ""}${rl.toFixed(0)}°`, gx, gy + GR + 33, 11, "#9a9a9a");
   // level
-  const lx = W / 2 + pad / 2 + bw / 2, ly = gy, LR = GR, flat = Math.abs(pt) < 1 && Math.abs(rl) < 1, col = flat ? M.GPS : M.ROLL;
-  T("Level", lx, ly - LR - 26, 15, "#ededed", true);
+  const lx = W / 2 + pad / 2 + bw / 2, ly = gy + GR * .1, LR = GR, flat = Math.abs(pt) < 1 && Math.abs(rl) < 1, col = flat ? M.GPS : M.ROLL;
+  T("Level", W / 2 + pad / 2 + 16, bt + 24, 15, "#ededed", true, "left");
   const vr = LR * .72, vy = ly - LR * .18, cl = v => Math.max(-1, Math.min(1, v));
   let bx = cl(-rl / 30) * (vr - 9), by = cl(-pt / 30) * (vr - 9); const ln = Math.hypot(bx, by); if (ln > vr - 9) { bx *= (vr - 9) / ln; by *= (vr - 9) / ln; }
   g.fillStyle = "#0a0a0a"; g.beginPath(); g.arc(lx, vy, vr, 0, 7); g.fill(); g.strokeStyle = "#2a2a2a"; g.lineWidth = 1.5; g.stroke();
@@ -428,7 +465,7 @@ function drawMotion() {
   L(lx - 7, ty - 6, lx - 7, ty + 6, "#ffffff55", 1.5); L(lx + 7, ty - 6, lx + 7, ty + 6, "#ffffff55", 1.5);
   T(flat ? "Level ✓" : `pitch ${pt >= 0 ? "+" : ""}${pt.toFixed(1)}°  roll ${rl >= 0 ? "+" : ""}${rl.toFixed(1)}°`, lx, ty + 24, 11, flat ? M.GPS : "#9a9a9a", flat);
   const moving = [hd, gc, pt, rl].some((v, i) => !(isNaN(v) && isNaN(o[i])) && !(Math.abs(v - o[i]) < .05));
-  if (moving) kickMotion();
+  if (moving) kickMotion(); else setTimeout(kickMotion, 33); // the globe keeps turning
 }
 
 // ---------- record: screen video (getDisplayMedia) + every reading as CSV, twice a second ----------
