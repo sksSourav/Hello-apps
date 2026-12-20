@@ -378,11 +378,12 @@ function drawMotion() {
   // compass
   const cx = W / 2, cy = top / 2 + 8, R = top * 0.40, ri = R * .52;
   T("Compass", 16, 24, 15, "#ededed", true, "left");
-  // text along a circle, centred on angle at (225 = upper left, 315 = upper right), reading left to right, letters outward
-  const arcT = (s, r, size, col, at) => { g.save(); g.font = `700 ${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = "center";
+  // text along a circle, centred on angle at (degrees clockwise from 3 o'clock: 90 = bottom, 270 = top); low = false:
+  // letters outward (printed on a dial, turning with it); low = true: letters to the centre, upright along the bottom
+  const arcT = (s, r, size, col, at, low) => { g.save(); g.font = `700 ${size}px Roboto, system-ui, sans-serif`; g.fillStyle = col; g.textAlign = "center";
     const sp = size * .08, ws = [...s].map(ch => g.measureText(ch).width + sp), tot = ws.reduce((a, b) => a + b, 0);
-    let a = at * Math.PI / 180 - tot / r / 2; g.translate(cx, cy);
-    [...s].forEach((ch, i) => { const m = a + ws[i] / 2 / r; g.save(); g.rotate(m); g.translate(r, 0); g.rotate(Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); a += ws[i] / r; });
+    const dir = low ? -1 : 1; let a = at * Math.PI / 180 - dir * tot / r / 2; g.translate(cx, cy);
+    [...s].forEach((ch, i) => { const m = a + dir * ws[i] / 2 / r; g.save(); g.rotate(m); g.translate(r, 0); g.rotate(dir * Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); a += dir * ws[i] / r; });
     g.restore(); };
   const dial = (R, h, col, outer) => {
     const idle = isNaN(h); g.save(); g.translate(cx, cy); g.rotate(idle ? 0 : -h * Math.PI / 180);
@@ -399,16 +400,16 @@ function drawMotion() {
       g.fillStyle = col; g.beginPath(); g.moveTo(0, -tip); g.lineTo(-5, -tip + 14); g.lineTo(5, -tip + 14); g.fill(); g.restore(); }
   };
   dial(R, hd, M.MAG, true); dial(ri, gc, M.GPS, false);
-  // inside each dial, along its curve: its name on the upper left, its reading on the upper right
+  // inside each dial: its name just below its N arrow, turning with the dial, and its reading along the bottom, fixed
   const deg = a => `${Math.round(a) % 360}° ${dir8(a)}`;
-  arcT("Magnetometer", R - 46, 12, isNaN(hd) ? "#9a9a9a" : M.MAG, 225);
-  arcT(isNaN(hd) ? (running ? "no compass" : "Press Start") : deg(hd), R - 46, 12, isNaN(hd) ? "#9a9a9a" : "#ededed", 315);
-  arcT("GPS", ri - 27, 10, isNaN(gc) ? "#9a9a9a" : M.GPS, 225);
-  arcT(isNaN(gc) ? "– –°" : `${Math.round(gc) % 360}°`, ri - 27, 10, isNaN(gc) ? "#9a9a9a" : "#ededed", 315);
+  arcT("Magnetometer", R - 40, 12, isNaN(hd) ? "#9a9a9a" : M.MAG, 270 - (isNaN(hd) ? 0 : hd), false);
+  arcT(isNaN(hd) ? (running ? "no compass" : "Press Start") : deg(hd), R - 41, 12, isNaN(hd) ? "#9a9a9a" : "#ededed", 90, true);
+  arcT("GPS", ri - 27, 10, isNaN(gc) ? "#9a9a9a" : M.GPS, 270 - (isNaN(gc) ? 0 : gc), false);
+  arcT(isNaN(gc) ? "– –°" : deg(gc), ri - 28, 10, isNaN(gc) ? "#9a9a9a" : "#ededed", 90, true);
   g.fillStyle = "#ededed"; g.beginPath(); g.moveTo(cx, cy - R - 10); g.lineTo(cx - 7, cy - R - 22); g.lineTo(cx + 7, cy - R - 22); g.fill();
   L(cx, cy - ri, cx, cy - R - 8, "#ffffff66", 1.5);
   g.fillStyle = "#ededed"; g.beginPath(); g.arc(cx, cy, 2.5, 0, 7); g.fill();
-  if (!isNaN(hd)) T("magnetic", cx, cy + 18, 10, "#9a9a9a");
+  if (!isNaN(hd)) T("magnetic", cx, cy - 8, 10, "#9a9a9a");
   T(isNaN(gc) ? "GPS course: move" : `GPS ${((speedT || 0) * 3.6).toFixed(1)} km/h`, W - 16, 24, 12, isNaN(gc) ? "#9a9a9a" : M.GPS, false, "right");
   // globe: centred on the location and swaying gently, or spinning while there is no fix
   { T("Location", 16, gt + 24, 15, "#ededed", true, "left");
