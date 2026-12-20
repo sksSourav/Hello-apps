@@ -131,6 +131,8 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
 .deeper p{font-size:16px;margin:0 0 10px}
 .deeper p:last-child{margin:0}
 
+pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow-x:auto;line-height:1.7;margin:0 0 14px}
+.sv .bin{font-family:var(--mono);font-size:13px}
 .tt{margin:0 0 14px;width:100%;border-collapse:collapse;font-size:16px;max-width:420px}
 .tt th,.tt td{border:1px solid var(--line);padding:5px 10px;text-align:center;background:var(--panel)}
 .tt th{font:600 13px var(--display);background:var(--accent-soft)}
@@ -187,7 +189,7 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
 
 <div class="shell">
 <nav class="rail" id="rail" aria-label="Lessons">
-  <h2>36-day plan</h2>
+  <h2>Chapter 0 + 36 days</h2>
   <ol id="railList"></ol>
 </nav>
 
@@ -210,7 +212,7 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
   </div>
 
   <h3>The route</h3>
-  <p>Hardware first, because AI is physical: it runs on chips and uses power. Then the math, because every AI idea is written in it. Then the learning methods and the software. The days mix the three so you never sit in one topic for too long. Lessons 1 to 10 are ready now. The rest are planned and will be added next.</p>
+  <p>Hardware first, because AI is physical: it runs on chips and uses power. Then the math, because every AI idea is written in it. Then the learning methods and the software. The days mix the three so you never sit in one topic for too long. Chapter 0 (how numbers are written in binary and other bases) and lessons 1 to 10 are ready now. The rest are planned and will be added next.</p>
   <ol class="road" id="roadList"></ol>
 
   <h3>Ten moments that built AI</h3>
@@ -230,7 +232,143 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
   <h3>Books for later</h3>
   <p>You do not need these yet. When you want the full theory, these are the standard texts, and each is available free online from its authors: <i>Mathematics for Machine Learning</i> (Deisenroth, Faisal, Ong), <i>Deep Learning</i> (Goodfellow, Bengio, Courville), <i>Information Theory, Inference, and Learning Algorithms</i> (MacKay), and <i>Understanding Deep Learning</i> (Prince).</p>
 
-  <div class="foot"><a class="btn primary" href="#day-1">Begin Day 1</a></div>
+  <div class="foot"><a class="btn primary" href="#day-0">Begin Chapter 0</a><a class="btn" href="#day-1">Skip to Day 1</a></div>
+</article>
+
+<!-- ===================== CHAPTER 0 ===================== -->
+<article class="page" id="day-0" hidden>
+  <p class="kicker">Chapter 0 · Foundations</p>
+  <h2 class="title">Counting in twos: binary and other bases</h2>
+  <p class="lede">Before any chip or AI model, there is one simple question: how can a few symbols stand for every number? The answer is place value, and it works in any base, not just ten.</p>
+
+  <h3>The idea: place value</h3>
+  <p>In the number 352, the digit 3 does not mean “three”. It means three hundreds. Each place is worth ten times the place to its right: 352 = 3×100 + 5×10 + 2×1. We use ten digits (0 to 9) and tens as our step, probably because we have ten fingers. That is a habit of the body, not a law of nature.</p>
+  <p>Pick any whole number <b>b</b> as the base. Then the places are worth 1, b, b×b, b×b×b… and you need exactly b digits, from 0 up to b − 1. In <b>base 2</b> (binary) there are only two digits, 0 and 1, and the places are worth 1, 2, 4, 8, 16… A binary digit is a <b>bit</b>.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 232" role="img" aria-label="The number thirteen written in base 10, base 2 and base 3 with place values">
+      <text x="14" y="62" class="tb s11">Base 10</text><text x="14" y="132" class="tb s11">Base 2 · bits</text><text x="14" y="202" class="tb s11">Base 3 · trits</text>
+      <g class="tc tm s11">
+        <text x="245" y="28">10</text><text x="305" y="28">1</text>
+        <text x="125" y="98">8</text><text x="185" y="98">4</text><text x="245" y="98">2</text><text x="305" y="98">1</text>
+        <text x="185" y="168">9</text><text x="245" y="168">3</text><text x="305" y="168">1</text>
+      </g>
+      <rect x="220" y="34" width="50" height="40" rx="8" class="fa"/><text x="245" y="62" class="tc s22 ta">1</text>
+      <rect x="280" y="34" width="50" height="40" rx="8" class="fa"/><text x="305" y="62" class="tc s22 ta">3</text>
+      <rect x="100" y="104" width="50" height="40" rx="8" class="fa"/><text x="125" y="132" class="tc s22 ta">1</text>
+      <rect x="160" y="104" width="50" height="40" rx="8" class="fa"/><text x="185" y="132" class="tc s22 ta">1</text>
+      <rect x="220" y="104" width="50" height="40" rx="8" class="fp"/><text x="245" y="132" class="tc s22">0</text>
+      <rect x="280" y="104" width="50" height="40" rx="8" class="fa"/><text x="305" y="132" class="tc s22 ta">1</text>
+      <rect x="160" y="174" width="50" height="40" rx="8" class="fa"/><text x="185" y="202" class="tc s22 ta">1</text>
+      <rect x="220" y="174" width="50" height="40" rx="8" class="fa"/><text x="245" y="202" class="tc s22 ta">1</text>
+      <rect x="280" y="174" width="50" height="40" rx="8" class="fa"/><text x="305" y="202" class="tc s22 ta">1</text>
+      <text x="350" y="60" class="s11">13 = 1×10 + 3×1</text>
+      <text x="350" y="130" class="s11">13 = 8 + 4 + 0 + 1</text>
+      <text x="350" y="200" class="s11">13 = 9 + 3 + 1</text>
+    </svg>
+    <figcaption>One quantity, thirteen, written three ways. Only the step size between places changes.</figcaption>
+  </figure>
+
+  <p><b>Turning a number into binary:</b> keep halving it and note the leftover.</p>
+<pre class="calc">13 ÷ 2 = 6 remainder 1
+ 6 ÷ 2 = 3 remainder 0
+ 3 ÷ 2 = 1 remainder 1
+ 1 ÷ 2 = 0 remainder 1
+Read the remainders from bottom to top: 1101</pre>
+
+  <h3>Why binary arithmetic is so easy</h3>
+  <p>The whole addition table has four lines: 0+0 = 0, 0+1 = 1, 1+0 = 1, and 1+1 = 10 (“zero, carry one”). The times table is even shorter: anything times 0 is 0, anything times 1 is itself. Doubling a number just slides every bit one place left: 1101 (13) becomes 11010 (26). Halving slides them right. A switch circuit can do all this (Day 2).</p>
+
+  <h3>Fractions and real numbers</h3>
+  <p>To the right of the point, places are worth half, a quarter, an eighth, and so on. So 0.1101 in binary means ½ + ¼ + 1⁄16 = 0.8125.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 175" role="img" aria-label="A bar from 0 to 1 split into halves, quarters, eighths and sixteenths showing 0.1101 in binary equals 0.8125">
+      <text x="40" y="30" class="tm s11">0</text><text x="520" y="30" class="te tm s11">1</text>
+      <rect x="40" y="40" width="240" height="50" class="fa"/><rect x="280" y="40" width="120" height="50" class="fa"/><rect x="400" y="40" width="60" height="50" class="fp"/><rect x="460" y="40" width="30" height="50" class="fa"/><rect x="490" y="40" width="30" height="50" class="fg"/>
+      <g class="tc s22"><text x="160" y="74" class="ta">1</text><text x="340" y="74" class="ta">1</text><text x="430" y="74">0</text><text x="475" y="74" class="ta">1</text><text x="505" y="74" class="tm">…</text></g>
+      <g class="tc tm s11"><text x="160" y="108">½</text><text x="340" y="108">¼</text><text x="430" y="108">⅛</text><text x="475" y="108">1⁄16</text></g>
+      <text x="280" y="140" class="tc tb s16">0.1101₂ = ½ + ¼ + 1⁄16 = 0.8125</text>
+      <text x="280" y="162" class="tc tm s11">Each extra bit halves the leftover gap, so more bits give finer steps.</text>
+    </svg>
+    <figcaption>Blue boxes are bits that are on. The grey sliver is the part not yet pinned down.</figcaption>
+  </figure>
+
+  <p><b>Not every number fits neatly.</b> The decimal 0.1 (one tenth) becomes 0.0001100110011…₂, repeating forever, like 1/3 = 0.333… in decimal. A fraction ends cleanly in a base only if every prime factor of its bottom number divides that base. The bottom of 1/10 is 10 = 2 × 5, and 5 does not divide 2, so it repeats. This is the root of Day 5’s 0.1 + 0.2 mystery.</p>
+  <p><b>Irrational numbers</b> such as π and √2 never end and never repeat, in any base. In binary, π = 11.001001000011111101101…₂ and it goes on forever. A computer keeps only the first few dozen bits and rounds.</p>
+  <p><b>Negative numbers.</b> Computers use <b>two’s complement</b>. To make −5 from 5 in 8 bits: write 00000101, flip every bit to get 11111010, add 1 to get 11111011. Now 5 + (−5) = 100000000, and the ninth bit falls off the end, leaving 0. Addition works with no special case for signs.</p>
+  <p><b>Two ways to store a real number.</b> <i>Fixed point</i>: agree in advance where the point sits (for example, keep money as whole cents). <i>Floating point</i>: store the digits and the point’s position separately, as in Day 5.</p>
+
+  <h3>Beyond two: ternary and other bases</h3>
+  <p>Base 3 is <b>ternary</b>, with digits 0, 1, 2 called <b>trits</b>. It has a lovely trick: one third is exactly 0.1 in base 3, with no repeating. Which numbers look “neat” depends on the base you choose.</p>
+  <p><b>Balanced ternary</b> uses the digits −1, 0 and +1 instead. Any whole number, positive or negative, needs no minus sign: 4 = 1×3 + 1×1, and 5 = 1×9 + (−1)×3 + (−1)×1.</p>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>Base</th><th>Name</th><th>Where you meet it</th></tr>
+    <tr><td>2</td><td>binary</td><td>all digital hardware</td></tr>
+    <tr><td>3</td><td>ternary</td><td>Setun computer (1958); 1.58-bit AI models</td></tr>
+    <tr><td>8</td><td>octal</td><td>Unix file permissions, such as 755</td></tr>
+    <tr><td>10</td><td>decimal</td><td>everyday life</td></tr>
+    <tr><td>12</td><td>duodecimal</td><td>dozens, 12 months, the clock face</td></tr>
+    <tr><td>16</td><td>hexadecimal</td><td>colours, memory addresses (4 bits per digit)</td></tr>
+    <tr><td>20</td><td>vigesimal</td><td>Maya counting; French “quatre-vingts” (4 × 20)</td></tr>
+    <tr><td>60</td><td>sexagesimal</td><td>Babylon; our 60 minutes and 360 degrees</td></tr>
+  </table></div>
+  <p><b>Hexadecimal</b> is just shorthand for binary: one hex digit (0–9, then A–F for 10–15) packs exactly four bits. The blue on the Hello apps page, #3D8BFF, is three bytes: 3D = 61, 8B = 139, FF = 255, which means 61 red, 139 green, 255 blue.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Where it came from</h4>
+      <ul>
+        <li><b>About 1650 BCE.</b> Egyptian scribes (Rhind Papyrus) multiply by doubling and adding the right doublings, which is binary in disguise.</li>
+        <li><b>Around 200 BCE.</b> In India, Pingala describes poetry rhythms of short and long syllables as patterns that work like binary numbers. (Dates are uncertain.)</li>
+        <li><b>Ancient China.</b> The I Ching has 64 patterns, each of six solid or broken lines. In the 11th century Shao Yong arranges them in exactly the order of counting 0 to 63 in binary.</li>
+        <li><b>1670–1703.</b> Juan Caramuel writes about base 2, and Gottfried Leibniz works out binary arithmetic in 1679. In 1701 a Jesuit friend sends him the I Ching diagram and he is thrilled to see his idea in it. He publishes in 1703. He even saw 1 as God and 0 as the void.</li>
+        <li><b>1854 and 1937.</b> Boole gives binary logic; Shannon shows switches can compute it (Day 1).</li>
+        <li><b>1941–45.</b> Konrad Zuse’s Z3 uses binary floating point. The 1945 ENIAC was still decimal, but von Neumann’s plan for its successor chose binary, and binary won.</li>
+        <li><b>1958.</b> Nikolay Brusentsov’s team in Moscow builds Setun, a working ternary computer.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Binary rules because a switch is clearly off or clearly on, so noise rarely confuses it. Telling three or more voltage levels apart is harder and less reliable. A telling exception: SSD flash cells often keep 3 bits in one cell by using eight voltage levels, trading reliability for capacity.</p>
+      <p>Ternary is back in AI. In 2024 researchers showed language models whose weights are only −1, 0 or +1, called “1.58-bit” models because log₂(3) ≈ 1.58 bits per weight.</p></div>
+  </div>
+
+  <figure class="fig">
+    <svg class="sv" id="triSvg" viewBox="0 0 560 150" role="img" aria-label="Eight patterns of three solid or broken lines, counting 0 to 7 in binary"></svg>
+    <figcaption>The idea Leibniz recognised: lines top to bottom are bits, solid = 1, broken = 0. Three lines count from 0 to 7. Six lines count to 63, the I Ching’s 64 patterns.</figcaption>
+  </figure>
+
+  <div class="why"><h3>Why AI needs it</h3><p>An AI model is a list of real numbers, and every real number must be squeezed into a finite string of bits. How many bits you give each one (32, 16, 8, even 1.58) decides how big the model is, how fast it runs and how much it forgets. This chapter is the root of Days 1, 5, 6 and 16.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Numbers above 20</h3>
+    <p class="sub">Dutch says the units first, like old English “four-and-twenty”: 21 is <i>eenentwintig</i>, “one-and-twenty”.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>eenentwintig</td><td>AY-nuhn-TVIN-tukh</td><td>21</td></tr>
+      <tr><td>dertig</td><td>DER-tukh</td><td>30</td></tr>
+      <tr><td>veertig</td><td>VAIR-tukh</td><td>40</td></tr>
+      <tr><td>vijftig</td><td>VAYF-tukh</td><td>50</td></tr>
+      <tr><td>zestig</td><td>ZES-tukh</td><td>60</td></tr>
+      <tr><td>tachtig</td><td>TAHKH-tukh</td><td>80</td></tr>
+      <tr><td>honderd</td><td>HON-dert</td><td>100</td></tr>
+      <tr><td>het getal</td><td>het khuh-TAHL</td><td>the number</td></tr>
+      <tr><td>het cijfer</td><td>het SAY-fer</td><td>the digit</td></tr>
+      <tr><td>het talstelsel</td><td>het TAHL-stel-sel</td><td>the number system</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Dertien is 1101 in het binaire talstelsel. <i>Thirteen is 1101 in the binary number system.</i> (binaire = bee-NAIR-uh)</p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>Write 21 in binary.</summary><p>10101, because 16 + 4 + 1 = 21.</p></details>
+  <details class="q"><summary>What is 0.011 in binary?</summary><p>¼ + ⅛ = 0.375.</p></details>
+  <details class="q"><summary>Why does 0.1 repeat forever in binary but 0.5 does not?</summary><p>0.5 is ½, and 2 divides base 2. 0.1 is 1/10, and 10 contains a factor of 5, which does not divide 2.</p></details>
+  <details class="q"><summary>How is 1/3 written in base 3?</summary><p>0.1, exactly, with no repeating.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Radix economy.</b> To write numbers up to N in base b you need about log<sub>b</sub>(N) digits, each costing b states. So cost grows like b ÷ ln b, which is smallest at b = e ≈ 2.718. Base 2 scores 2.885, base 3 scores 2.731, base 4 ties base 2 at 2.885, and base 10 scores 4.343. Ternary is slightly the most economical in theory, but binary’s reliability won in practice.</p>
+    <p><b>Most real numbers can never be stored.</b> The set of all finite bit strings can be listed one after another (it is <i>countable</i>). Cantor’s 1891 diagonal argument shows the real numbers cannot be listed (they are <i>uncountable</i>). So almost every real number has no finite description at all. Turing’s 1936 paper, <i>On Computable Numbers</i>, begins here: only a countable few reals can be computed.</p>
+    <p><b>Information per digit.</b> One trit holds log<sub>2</sub>(3) ≈ 1.585 bits. A 1.58-bit model weight is a trit.</p>
+    <p><b>Non-unique forms.</b> 0.0111…₂ and 0.1₂ are the same number, just as 0.999… = 1 in decimal.</p></div>
 </article>
 
 <!-- ===================== DAY 1 ===================== -->
@@ -975,6 +1113,7 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
 <script>
 (function(){
   var DAYS=[
+    [0,"Counting in twos: binary and other bases","Foundations",1],
     [1,"Bits and transistors","Hardware",1],[2,"Logic gates and the CPU","Hardware",1],[3,"Memory and storage","Hardware",1],
     [4,"GPUs and parallel work","Hardware",1],[5,"How machines store numbers","Hardware",1],
     [6,"Exponents and logarithms","Math",1],[7,"Vectors","Math",1],[8,"Slopes: the derivative","Math",1],
@@ -1018,8 +1157,9 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
   // lesson footers
   document.querySelectorAll('article.page[id^="day-"]').forEach(function(a){
     var n=+a.id.slice(4), f=document.createElement("div"); f.className="foot";
-    var prev=n>1?'<a class="btn" href="#day-'+(n-1)+'">← Day '+(n-1)+'</a>':'<a class="btn" href="#start">← Start</a>';
-    var nextLive=DAYS[n]&&DAYS[n][3];
+    var prev=n>0?'<a class="btn" href="#day-'+(n-1)+'">← '+(n===1?'Chapter 0':'Day '+(n-1))+'</a>':'<a class="btn" href="#start">← Start</a>';
+    var nx=DAYS.filter(function(d){return d[0]===n+1;})[0];
+    var nextLive=nx&&nx[3];
     var next=nextLive?'<a class="btn primary" href="#day-'+(n+1)+'">Day '+(n+1)+' →</a>':'<span style="font:500 14px var(--display);color:var(--muted)">Day '+(n+1)+' is being written</span>';
     f.innerHTML=prev+'<span class="sp"></span><button class="btn read" type="button" data-read="'+n+'" aria-pressed="false">Mark as read</button>'+next;
     a.appendChild(f);
@@ -1054,7 +1194,7 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
     });
     window.scrollTo(0,0);
     var t=h==="start"?"AI from the ground up":(document.querySelector("#"+h+" h2.title")||{}).textContent;
-    if(t&&h!=="start") document.title="Day "+h.slice(4)+": "+t+" · AI from the ground up"; else document.title="AI from the ground up";
+    if(t&&h!=="start") document.title=(h==="day-0"?"Chapter 0":"Day "+h.slice(4))+": "+t+" · AI from the ground up"; else document.title="AI from the ground up";
   }
   window.addEventListener("hashchange",route);
 
@@ -1077,6 +1217,22 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
     html+='<text x="330" y="124" class="s11 tm">1+6, 2+5, 3+4, 4+3, 5+2, 6+1</text>';
     html+='<text x="330" y="160" class="tb ta">P(7) = 6 ÷ 36 = 1/6 ≈ 17%</text>';
     html+='<text x="330" y="190" class="s11 tm">Only one pair makes 2 (1+1),</text><text x="330" y="206" class="s11 tm">so P(2) = 1/36 ≈ 3%.</text>';
+    s.innerHTML=html;
+  })();
+
+  // trigram strip (Chapter 0)
+  (function(){
+    var s=document.getElementById("triSvg"), html="";
+    for(var i=0;i<8;i++){
+      var cx=35+70*i, bits=[(i>>2)&1,(i>>1)&1,i&1];
+      bits.forEach(function(b,k){
+        var y=18+k*26;
+        if(b) html+='<rect x="'+(cx-24)+'" y="'+y+'" width="48" height="9" rx="2" style="fill:var(--ink)"/>';
+        else html+='<rect x="'+(cx-24)+'" y="'+y+'" width="20" height="9" rx="2" style="fill:var(--ink)"/><rect x="'+(cx+4)+'" y="'+y+'" width="20" height="9" rx="2" style="fill:var(--ink)"/>';
+      });
+      html+='<text x="'+cx+'" y="112" class="tc bin tb">'+bits.join("")+'</text>';
+      html+='<text x="'+cx+'" y="132" class="tc tm s11">= '+i+'</text>';
+    }
     s.innerHTML=html;
   })();
 
