@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Hello Nsebse (web)</title>
+<link rel="icon" href="../icons/nsebse.png">
+<style>
+  /* Same look as the Android app: black page, #111 cards with a #2A2A2A line, blue #3D8BFF chips. */
+  :root { --bg:#000; --card:#111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff; --btn:#1c1c1c;
+          --green:#34c759; --amber:#ffb020; --red:#ff453a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 14px 28px; }
+  a { color: var(--accent); }
+  .top { display:flex; align-items:center; gap:8px; }
+  .top h1 { flex:1; margin:0; font-size:26px; }
+  .back { color: var(--dim); text-decoration:none; font-size:14px; }
+  .sub { color:var(--dim); font-size:13px; margin:2px 0 10px; }
+  .chip { display:inline-block; padding:7px 14px; border-radius:18px; border:1px solid var(--stroke); background:var(--btn);
+          color:var(--txt); font:inherit; font-size:14px; cursor:pointer; margin-right:6px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .box { background:var(--card); border:1px solid var(--stroke); border-radius:14px; padding:12px 14px; font-size:13px; margin:12px 0 10px; white-space:pre-line; }
+  h2 { font-size:19px; margin:14px 2px 8px; } h2.g { color:var(--green); margin-top:2px; } h2.l { color:var(--red); }
+  .card { background:var(--card); border:1px solid var(--stroke); border-radius:16px; padding:12px 14px; margin-bottom:10px; cursor:pointer; }
+  .l1 { display:flex; align-items:center; gap:10px; } .l1 b.sym { flex:1; font-size:17px; }
+  .up { color:var(--green); } .down { color:var(--red); } .dim { color:var(--dim); } .amber { color:var(--amber); }
+  .name { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .note { color:var(--amber); font-size:12px; padding-top:4px; }
+  canvas { width:100%; height:230px; display:block; margin-top:8px; }
+  .txt { font-size:13px; padding-top:6px; }
+  .more { color:var(--dim); font-size:12px; padding-top:6px; }
+  .detail { display:none; border-top:1px solid var(--stroke); margin-top:10px; padding-top:8px; font-size:13px; }
+  .card.open .detail { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; } td { padding:4px 2px; border-bottom:1px solid #1c1c1c; vertical-align:top; }
+  td.r { text-align:right; white-space:nowrap; font-variant-numeric: tabular-nums; }
+  .disc { color:var(--dim); font-size:12px; padding:14px 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">‹ Hello apps</a>
+  <div class="top"><h1>Hello Nsebse</h1><button class="chip" id="refresh">↻ Refresh</button></div>
+  <p class="sub" id="sub">Loading the latest bhavcopy…</p>
+  <div><button class="chip on" id="nse">NSE</button><button class="chip" id="bse">BSE</button><button class="chip on" id="liq">Liquid only</button></div>
+  <div class="box" id="summary"></div>
+  <div id="list"></div>
+  <p class="disc">Not investment advice. The ranges come only from each share's past volatility (ATR and Bollinger width).
+  They say how far the price usually moves in a day, not which way it will go, and a 70% band is expected to miss about
+  3 days in 10. Classic indicator rules are shown with their real track record, which is close to a coin toss. Prices are
+  the exchanges' free end-of-day files and Yahoo Finance, worked out on GitHub after each market day, and can be late or wrong.</p>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const C = { GREEN: "#34C759", AMBER: "#FFB020", RED: "#FF453A", DIM: "#9A9A9A" };
+let data = null;
+const pref = { exch: localStorage.getItem("nsebse.exch") || "NSE", liquid: localStorage.getItem("nsebse.liquid") !== "0" };
+
+const f2 = v => v == null ? "–" : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f1 = v => v == null ? "–" : v.toFixed(1);
+const sgn = (v, d = 2) => (v >= 0 ? "+" : "") + v.toFixed(d);
+const pct = (v, base) => (v - base) / base * 100;
+const fmt = v => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
+const crore = r => { const cr = r / 1e7; return cr >= 100 ? `₹${Math.round(cr).toLocaleString("en-IN")} cr` : `₹${cr.toFixed(1)} cr`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+async function load() {
+  $("sub").textContent = "Loading the latest bhavcopy…";
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    data = await r.json();
+    render();
+  } catch (e) { $("sub").textContent = `Couldn't load prices (${e.message}). Check the internet and tap Refresh.`; }
+}
+
+function render() {
+  $("nse").classList.toggle("on", pref.exch === "NSE"); $("bse").classList.toggle("on", pref.exch === "BSE");
+  $("liq").classList.toggle("on", pref.liquid);
+  if (!data) return;
+  let ex = data.exchanges[pref.exch], fallback = "";
+  if (!ex) { const other = pref.exch === "NSE" ? "BSE" : "NSE"; ex = data.exchanges[other]; fallback = `  ·  ${pref.exch} didn't answer, showing ${other}`; }
+  const gen = new Date(data.generated).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("sub").textContent = `${ex.source}  ·  ${day(ex.date)}  ·  ${ex.shares.toLocaleString("en-US")} shares${fallback}  ·  updated ${gen}`;
+  const list = $("list"); list.replaceChildren();
+  const key = pref.liquid ? "liquid" : "all", shown = [];
+  for (const gainers of [true, false]) {
+    const h = document.createElement("h2"); h.className = gainers ? "g" : "l"; h.textContent = gainers ? "Top 5 gainers" : "Top 5 losers"; list.append(h);
+    const syms = ex.lists[key + (gainers ? "_gainers" : "_losers")];
+    if (!syms.length) { const p = document.createElement("p"); p.className = "dim"; p.textContent = "No shares match."; list.append(p); }
+    syms.forEach((s, i) => { const st = ex.stocks[s]; shown.push(st); list.append(card(i + 1, st)); });
+  }
+  summary(shown);
+  requestAnimationFrame(drawAll);
+}
+
+function summary(shown) {
+  let tested = 0, in70 = 0, in95 = 0, done = 0;
+  for (const s of shown) if (s.tested) { done++; tested += s.tested; in70 += s.in70; in95 += s.in95; }
+  const how = "Dark band: the 70% range for each day. Light band: the 95% extension. Dot: the real close. The bright band on the right of each chart is the next trading day.";
+  $("summary").textContent = tested ? `Backtest over the last 120 days of these ${done} shares: the close stayed inside the 70% band ${Math.round(100 * in70 / tested)}% of the time and inside the 95% band ${Math.round(100 * in95 / tested)}%.\n\n${how}` : how;
+}
+
+function card(rank, s) {
+  const k = document.createElement("div"); k.className = "card";
+  const up = s.change >= 0;
+  let h = `<div class="l1"><b class="sym">${rank}.&nbsp; ${esc(s.sym)}</b><span>₹${f2(s.close)}</span><b class="${up ? "up" : "down"}">${sgn(s.change)}%</b></div>
+    <div class="name">${esc(s.name)}  ·  ${crore(s.turnover)} traded</div>`;
+  if (s.note) h += `<div class="note">⚠ ${esc(s.note)}</div>`;
+  if (s.error || !s.bars || s.bars.length < 2) {
+    h += `<div class="txt dim">${s.error ? "No price history (" + esc(s.error) + ")" : "Not enough history for a range yet."}</div>`;
+    k.innerHTML = h; return k;
+  }
+  h += `<canvas></canvas><div class="txt">${rangeText(s)}</div><div class="txt">${leanText(s)}</div><div class="more">Tap for the full backtest ›</div>
+    <div class="detail">${detail(s)}</div>`;
+  k.innerHTML = h;
+  k._s = s;
+  k.addEventListener("click", () => { k.classList.toggle("open"); k.querySelector(".more").textContent = k.classList.contains("open") ? "Tap to close ‹" : "Tap for the full backtest ›"; });
+  return k;
+}
+
+function rangeText(s) {
+  if (!s.next) return "Not enough history for a range yet.";
+  const [l70, h70, l95, h95] = s.next, c = s.close;
+  return `Next day 70%: ₹${f2(l70)} – ₹${f2(h70)}  (${sgn(pct(l70, c), 1)}% / ${sgn(pct(h70, c), 1)}%)<br>` +
+    `Extension 95%: ₹${f2(l95)} – ₹${f2(h95)}  (${sgn(pct(l95, c), 1)}% / ${sgn(pct(h95, c), 1)}%)<br>` +
+    `<span class="dim">Backtest: inside 70% on ${s.in70} of ${s.tested} days, inside 95% on ${s.in95}.</span>`;
+}
+
+function leanText(s) {
+  const l = s.lean, edge = Math.abs(l.pUp - 50), way = l.pUp > 50 ? "up" : "down";
+  const word = edge < 2 ? "No clear lean" : edge < 5 ? "Slight lean " + way : "Leans " + way;
+  const cls = !l.votes || edge < 2 ? "" : l.pUp > 50 ? "up" : "down";
+  let h = `<b class="${cls}">${l.votes ? `${word}  ·  ${Math.round(l.pUp)}% up / ${Math.round(100 - l.pUp)}% down` : "Direction: no rule makes a call today"}</b><br>`;
+  for (const g of s.signals) {
+    if (!g.short) continue;
+    if (!g.now) { h += `<span class="dim">·&nbsp; ${g.short} no call&nbsp;&nbsp; </span>`; continue; }
+    h += `<span class="${g.now > 0 ? "up" : "down"}">${g.now > 0 ? "▲" : "▼"}</span> ${g.short} <span class="dim">${g.calls ? Math.round(100 * g.right / g.calls) + "%" : "–"}&nbsp;&nbsp; </span>`;
+  }
+  return h + `<br><span class="dim">% = how often that rule called this share's next day right over the past year. The lean weighs each call by that record, so a rule right under 50% counts the other way. 50% is a coin toss.</span>`;
+}
+
+function detail(s) {
+  let h = `<table><tr><td>ATR(14)</td><td class="r">${f2(s.atr)} (${f2(100 * s.atr / s.close)}% of price)</td></tr>
+    <tr><td>Daily σ(20)</td><td class="r">${f2(s.sd)} (${f2(100 * s.sd / s.close)}%)</td></tr>`;
+  for (const [k, v] of s.readings) h += `<tr><td>${k}</td><td class="r">${Array.isArray(v) ? v.map(f2).join(k.startsWith("Boll") ? " – " : " / ") : f1(v)}</td></tr>`;
+  h += `<tr><td>Band widths</td><td class="r">70% = ${f1(s.q70)} units, 95% = ${f1(s.q95)} units</td></tr></table>
+    <p class="dim" style="margin:8px 0 4px">Each rule's record over the last year: how often its call matched the next day's direction.</p><table>`;
+  for (const g of s.signals) {
+    const now = g.short == null ? "" : g.now > 0 ? `<span class="up">says up</span>` : g.now < 0 ? `<span class="down">says down</span>` : `<span class="dim">no call</span>`;
+    h += `<tr><td>${esc(g.rule)}<br>${now}</td><td class="r">${g.calls ? Math.round(100 * g.right / g.calls) + "%" : "–"}<br><span class="dim">${g.right}/${g.calls}</span></td></tr>`;
+  }
+  return h + `</table><p class="dim" style="margin-top:8px">History: ${esc(s.source)}. A unit is the average of ATR(14) and the 20-day σ of daily changes; the 70% and 95% widths are read off this share's own past year, using only data from before each day.</p>`;
+}
+
+// ---- chart: a port of the Android ChartView ----
+function drawAll() { document.querySelectorAll(".card").forEach(k => { const c = k.querySelector("canvas"); if (c && k._s) chart(c, k._s); }); }
+
+function chart(cv, s) {
+  const dp = 1, r = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * r; cv.height = H * r;
+  const g = cv.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+  const bars = s.bars, n = bars.length, nx = s.next;
+  const padL = 4, padT = 10, padB = 18, w = W - padL - 4;
+  const zoneW = Math.min(w * 0.42, 150), pastW = w - zoneW, step = pastW / Math.max(1, n), zoneX = padL + pastW, plotH = H - padT - padB;
+  const x = i => padL + (i + 0.5) * step;
+  let lo = Infinity, hi = -Infinity;
+  for (const b of bars) { lo = Math.min(lo, b[1]); hi = Math.max(hi, b[1]); if (b[4] != null) { lo = Math.min(lo, b[4]); hi = Math.max(hi, b[5]); } }
+  if (nx) { lo = Math.min(lo, nx[2]); hi = Math.max(hi, nx[3]); }
+  if (hi <= lo) hi = lo + 1;
+  const padV = (hi - lo) * (0.06 + 36 / Math.max(1, plotH)); lo -= padV; hi += padV;
+  const y = v => padT + plotH - (v - lo) / (hi - lo) * plotH;
+  const rr = (x0, y0, x1, y1, rad, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, rad); g.fill(); };
+  const bw = Math.max(1.5, step * 0.72);
+  g.font = "9.5px Roboto, system-ui, sans-serif"; g.textAlign = "left";
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, yy = y(v);
+    g.strokeStyle = "#1F1F1F"; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, yy); g.lineTo(zoneX, yy); g.stroke();
+    if (k > 0 && k < 4) { g.fillStyle = "#6E6E6E"; g.fillText(fmt(v), padL + 2, yy - 3); }
+  }
+  rr(zoneX + 2, padT - 6, zoneX + zoneW, padT + plotH + 6, 8, "#0B1730");
+  g.font = "10.5px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = C.DIM;
+  const every = Math.max(1, Math.floor(n / 3));
+  for (let i = Math.floor(every / 2); i < n; i += every) g.fillText(new Date(bars[i][0] + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }), x(i), H - 4);
+  g.fillStyle = "#fff"; g.fillText("Next day", zoneX + zoneW / 2 + 1, H - 4);
+  for (let i = 0; i < n; i++) {
+    const b = bars[i]; if (b[2] == null) continue;
+    rr(x(i) - bw / 2, y(b[5]), x(i) + bw / 2, y(b[4]), 2, "rgba(61,139,255,0.165)");
+    rr(x(i) - bw / 2, y(b[3]), x(i) + bw / 2, y(b[2]), 2, "rgba(61,139,255,0.4)");
+  }
+  g.beginPath(); bars.forEach((b, i) => i ? g.lineTo(x(i), y(b[1])) : g.moveTo(x(i), y(b[1])));
+  g.strokeStyle = "#BDBDBD"; g.lineWidth = 1.4; g.lineJoin = "round"; g.stroke();
+  const rad = Math.min(3.2, Math.max(1.6, step * 0.32));
+  bars.forEach((b, i) => {
+    g.fillStyle = b[2] == null ? "#8A8A8A" : b[1] >= b[2] && b[1] <= b[3] ? C.GREEN : b[1] >= b[4] && b[1] <= b[5] ? C.AMBER : C.RED;
+    g.beginPath(); g.arc(x(i), y(b[1]), rad, 0, 7); g.fill();
+  });
+  if (!nx) return;
+  const [l70, h70, l95, h95] = nx, last = bars[n - 1][1], x0 = x(n - 1), bx = zoneX + 12, bw2 = 16;
+  const fan = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x0, y(last)); g.lineTo(bx, y(b)); g.lineTo(bx, y(a)); g.closePath(); g.fill(); };
+  fan(l95, h95, "rgba(61,139,255,0.1)"); fan(l70, h70, "rgba(61,139,255,0.2)");
+  rr(bx, y(h95), bx + bw2, y(l95), 3, "rgba(61,139,255,0.47)");
+  rr(bx, y(h70), bx + bw2, y(l70), 3, "rgba(61,139,255,0.93)");
+  g.setLineDash([4, 3]); g.strokeStyle = "#8A8A8A"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x0, y(last)); g.lineTo(bx + bw2 + 2, y(last)); g.stroke(); g.setLineDash([]);
+  const vals = [h95, h70, l70, l95], cols = ["#9FC3FF", "#FFFFFF", "#FFFFFF", "#9FC3FF"], ys = vals.map(v => y(v) + 4), gap = 13;
+  for (let k = 1; k < 4; k++) if (ys[k] - ys[k - 1] < gap) ys[k] = ys[k - 1] + gap;
+  const bottom = padT + plotH + 4; if (ys[3] > bottom) { const sh = ys[3] - bottom; for (let k = 0; k < 4; k++) ys[k] -= sh; }
+  const tx = bx + bw2 + 5; g.textAlign = "left";
+  vals.forEach((v, k) => { g.font = `${k === 1 || k === 2 ? "700 " : ""}10px Roboto, system-ui, sans-serif`; g.fillStyle = cols[k]; g.fillText(`${fmt(v)} ${sgn(pct(v, last), 1)}%`, tx, ys[k]); });
+  // the combined lean as an arrow standing on the band
+  const L = s.lean; if (!L.votes) return;
+  const edge = Math.abs(L.pUp - 50), up = L.pUp > 50, flat = edge < 2, col = flat ? "#9A9A9A" : up ? C.GREEN : C.RED;
+  const cx = bx + bw2 / 2, ah = 24, aw = 18, a0 = up || flat ? y(h95) - 3 - ah : y(l95) + 3;
+  g.fillStyle = col; g.beginPath();
+  if (flat) {
+    g.moveTo(cx, a0); g.lineTo(cx + aw / 2, a0 + ah * 0.34); g.lineTo(cx - aw / 2, a0 + ah * 0.34); g.closePath();
+    g.moveTo(cx, a0 + ah); g.lineTo(cx + aw / 2, a0 + ah * 0.66); g.lineTo(cx - aw / 2, a0 + ah * 0.66); g.closePath();
+    g.fill(); g.fillRect(cx - 2.5, a0 + ah * 0.3, 5, ah * 0.4);
+  } else {
+    const tip = up ? a0 : a0 + ah, mid = a0 + ah * 0.5, tail = up ? a0 + ah : a0;
+    g.moveTo(cx, tip); g.lineTo(cx + aw / 2, mid); g.lineTo(cx + aw / 5, mid); g.lineTo(cx + aw / 5, tail);
+    g.lineTo(cx - aw / 5, tail); g.lineTo(cx - aw / 5, mid); g.lineTo(cx - aw / 2, mid); g.closePath(); g.fill();
+  }
+  g.font = "700 10.5px Roboto, system-ui, sans-serif";
+  g.fillText(flat ? "no clear lean" : `${Math.round(up ? L.pUp : 100 - L.pUp)}% ${up ? "up" : "down"}`, tx,
+    up || flat ? Math.min(a0 + 8, ys[0] - 13) : Math.max(a0 + ah, ys[3] + 13));
+}
+
+$("nse").onclick = () => { pref.exch = "NSE"; localStorage.setItem("nsebse.exch", "NSE"); render(); };
+$("bse").onclick = () => { pref.exch = "BSE"; localStorage.setItem("nsebse.exch", "BSE"); render(); };
+$("liq").onclick = () => { pref.liquid = !pref.liquid; localStorage.setItem("nsebse.liquid", pref.liquid ? "1" : "0"); render(); };
+$("refresh").onclick = load;
+addEventListener("resize", drawAll);
+load();
+</script>
+</body>
+</html>
