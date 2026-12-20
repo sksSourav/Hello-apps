@@ -5,8 +5,9 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page and the web
 | Path | What | Where it comes from |
 |---|---|---|
 | `/` | landing page | `index.html` |
-| `/Hello-IRCTC-railways/` | railway map | the single-file build from https://sksSourav.github.io/Hello-IRCTC-railways/ (that site keeps working); downloaded at build time, `Hello-IRCTC-railways/index.html` here is only a redirect fallback |
+| `/Hello-IRCTC-railways/` | railway map | the single-file build from https://sksSourav.github.io/Hello-SKS-Apps/ (the railway repo, renamed from Hello-IRCTC-railways); downloaded at build time, `Hello-IRCTC-railways/index.html` here is only a redirect fallback |
 | `/Hello-Nsebse/` | NSE/BSE top movers with next-day ranges | `Hello-Nsebse/index.html` + `data.json` made by `scripts/nsebse.py` (port of the Android app's maths; runs on GitHub Actions after each market day, browsers can't read the bhavcopy files themselves) |
+| `/Hello-AI-Learning/` | 36-day AI course (lessons 1–10 written) | `Hello-AI-Learning/index.html`, a single self-contained page |
 | `/Hello-Spectrum/` | browser sensors | copy of `cross-platform/web/spectrum` from Hello-Android-Apps: refresh with `scripts/sync-spectrum.sh` |
 
 Build locally: `scripts/build.sh`, then `cd _site && python3 -m http.server`. The workflow in `.github/workflows/pages.yml`

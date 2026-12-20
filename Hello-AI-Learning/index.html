@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI from the ground up</title>
+<meta name="claude:search" content="A self-paced daily course that teaches artificial intelligence from chips to software in plain English. Each short lesson has hand-drawn style diagrams, the history of the idea, what it is today, a small Dutch language lesson and self-check questions. Covers hardware, math (logs, calculus, probability, statistics, linear algebra) and machine learning. Also called an AI textbook, study plan or course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Literata:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a left rail of days, one lesson at a time in a reading column. Blue = concept, orange = Dutch. */
+  --bg:#f2f5f8; --panel:#ffffff; --ink:#15212c; --muted:#566675; --line:#d3dce4;
+  --accent:#0a5f8a; --accent-soft:#dcecf6; --dutch:#d9500a; --dutch-soft:#fde9db; --ok:#18764a;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Literata",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1620; --panel:#16212c; --ink:#e6edf3; --muted:#9aabb9; --line:#2a3a48;
+    --accent:#62b9ea; --accent-soft:#15384e; --dutch:#ff8c50; --dutch-soft:#3b2415; --ok:#5fd09a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1620; --panel:#16212c; --ink:#e6edf3; --muted:#9aabb9; --line:#2a3a48;
+  --accent:#62b9ea; --accent-soft:#15384e; --dutch:#ff8c50; --dutch-soft:#3b2415; --ok:#5fd09a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.65}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top .brand{font-family:var(--display);font-weight:700;font-size:18px;text-decoration:none;color:var(--ink);letter-spacing:-.01em}
+.top .prog{margin-left:auto;display:flex;align-items:center;gap:10px;font:500 13px var(--display);color:var(--muted)}
+.bar{width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+#menuBtn{display:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;font:500 14px var(--display);cursor:pointer}
+
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);gap:0;max-width:1180px;margin:0 auto}
+nav.rail{position:sticky;top:53px;align-self:start;height:calc(100vh - 53px);overflow:auto;padding:18px 12px 40px 16px;border-right:1px solid var(--line)}
+nav.rail h2{font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px 8px}
+nav.rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+nav.rail a,nav.rail .soon{display:flex;gap:8px;align-items:baseline;padding:6px 8px;border-radius:8px;font:500 14px/1.35 var(--display);text-decoration:none;color:var(--ink)}
+nav.rail a:hover{background:var(--accent-soft)}
+nav.rail a[aria-current="page"]{background:var(--accent);color:var(--panel)}
+nav.rail .soon{color:var(--muted);cursor:default}
+nav.rail .n{min-width:22px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+nav.rail a[aria-current="page"] .n{color:inherit}
+nav.rail .done::after{content:"✓";margin-left:auto;color:var(--ok);font-weight:700}
+nav.rail a[aria-current="page"].done::after{color:inherit}
+.tag{font:600 10px var(--display);letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+
+main{padding:28px 28px 80px;min-width:0}
+.page{max-width:700px}
+.kicker{font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+h1,h2.title{font-family:var(--display);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}
+h2.title{font-size:clamp(28px,4.4vw,40px)}
+.lede{font-size:21px;line-height:1.5;color:var(--muted);margin:0 0 22px}
+.page h3{font:700 20px var(--display);letter-spacing:-.01em;margin:30px 0 8px;text-wrap:balance}
+.page p{margin:0 0 14px}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);padding:1px 6px;border-radius:5px}
+
+figure.fig{margin:22px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+figure.fig svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}
+figure.fig figcaption{font:500 14px/1.45 var(--display);color:var(--muted);margin-top:10px;text-align:center}
+.sv text{font-family:var(--display);font-size:13px;fill:var(--ink)}
+.sv .ln{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sv .thin{stroke:var(--line);stroke-width:1.2;fill:none}
+.sv .dash{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+.sv .acl{stroke:var(--accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sv .orl{stroke:var(--dutch);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sv .fa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+.sv .fo{fill:var(--dutch-soft);stroke:var(--dutch);stroke-width:1.6}
+.sv .fp{fill:var(--panel);stroke:var(--ink);stroke-width:1.6}
+.sv .fg{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.sv .dot{fill:var(--accent)}
+.sv .dot2{fill:var(--dutch)}
+.sv .tm{fill:var(--muted)}
+.sv .ta{fill:var(--accent);font-weight:700}
+.sv .to{fill:var(--dutch);font-weight:700}
+.sv .tb{font-weight:700}
+.sv .tc{text-anchor:middle}
+.sv .te{text-anchor:end}
+.sv .s11{font-size:11px}
+.sv .s16{font-size:16px}
+.sv .s22{font-size:22px}
+.sv .s28{font-size:28px;font-weight:700}
+
+.then-now{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0 4px}
+.then-now>div{padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.then-now h4{margin:0 0 8px;font:700 13px var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.then-now ul{margin:0;padding-left:18px}
+.then-now li{margin:0 0 7px;font-size:16px;line-height:1.5}
+.then-now p{font-size:16px;line-height:1.5;margin:0 0 8px}
+.then-now b{font-family:var(--display)}
+
+.why{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 18px;border-radius:0 12px 12px 0;margin:14px 0}
+.why h3{margin:0 0 4px !important;font-size:16px !important;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.why p:last-child{margin:0}
+
+aside.dutch{margin:34px 0 10px;padding:18px 20px 12px;background:var(--dutch-soft);border:1px solid var(--dutch);border-radius:14px}
+aside.dutch h3{margin:0 0 4px !important;color:var(--dutch);display:flex;align-items:center;gap:10px}
+aside.dutch h3 span{display:inline-flex;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--dutch);font-size:10px}
+aside.dutch .sub{font-size:15px;color:var(--muted);margin:0 0 10px}
+.dtab{width:100%;border-collapse:collapse;font-size:16px;margin:0 0 10px}
+.dtab th{font:600 11px var(--display);letter-spacing:.06em;text-transform:uppercase;text-align:left;color:var(--muted);padding:4px 8px 4px 0;border-bottom:1px solid var(--dutch)}
+.dtab td{padding:6px 8px 6px 0;border-bottom:1px solid color-mix(in srgb,var(--dutch) 25%,transparent);vertical-align:top}
+.dtab td:first-child{font-weight:600;font-family:var(--display)}
+.dtab td:nth-child(2){font-family:var(--mono);font-size:13.5px;color:var(--dutch)}
+.dex{font-size:16px}
+.dex i{color:var(--muted)}
+.table-wrap{overflow-x:auto}
+
+details.q{border:1px solid var(--line);background:var(--panel);border-radius:10px;margin:0 0 8px;padding:0}
+details.q summary{cursor:pointer;padding:10px 14px;font:500 16px var(--display);list-style:none}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::before{content:"?";display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;margin-right:10px;border-radius:50%;background:var(--accent);color:var(--panel);font-weight:700;font-size:13px}
+details.q[open] summary::before{content:"✓";background:var(--ok)}
+details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
+
+.deeper{margin:28px 0 8px;padding:16px 20px;border:1px dashed var(--muted);border-radius:14px}
+.deeper h3{margin:0 0 6px !important;font-size:15px !important;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.deeper p{font-size:16px;margin:0 0 10px}
+.deeper p:last-child{margin:0}
+
+.tt{margin:0 0 14px;width:100%;border-collapse:collapse;font-size:16px;max-width:420px}
+.tt th,.tt td{border:1px solid var(--line);padding:5px 10px;text-align:center;background:var(--panel)}
+.tt th{font:600 13px var(--display);background:var(--accent-soft)}
+
+.foot{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1px solid var(--accent);background:var(--panel);color:var(--accent);padding:9px 16px;border-radius:10px;font:600 15px var(--display);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);color:var(--panel)}
+.btn.read{border-color:var(--ok);color:var(--ok)}
+.btn.read[aria-pressed="true"]{background:var(--ok);color:var(--panel)}
+.foot .sp{flex:1}
+
+.timeline{list-style:none;margin:10px 0 0;padding:0 0 0 20px;border-left:3px solid var(--accent)}
+.timeline li{position:relative;margin:0 0 14px;padding-left:14px;font-size:16px;line-height:1.45}
+.timeline li::before{content:"";position:absolute;left:-30px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--panel);border:3px solid var(--accent)}
+.timeline b{font-family:var(--display);color:var(--accent);margin-right:8px}
+.road{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.road li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font:500 15px/1.35 var(--display)}
+.road a{text-decoration:none;color:var(--ink);flex:1}
+.road a:hover{text-decoration:underline}
+.road .n{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:24px}
+.road .live{color:var(--ok);font-size:12px;font-weight:700}
+.road .later{color:var(--muted);font-size:12px}
+.road li.off{background:transparent;color:var(--muted)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5}
+.how b{display:block;font:700 15px var(--display);margin-bottom:2px;color:var(--accent)}
+.how .nl b{color:var(--dutch)}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  #menuBtn{display:inline-block}
+  nav.rail{display:none;position:fixed;inset:53px 0 0 0;height:auto;z-index:4;background:var(--bg);border-right:0}
+  body.navopen nav.rail{display:block}
+  main{padding:22px 16px 70px}
+  .then-now{grid-template-columns:1fr}
+  .bar{width:70px}
+  body{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--dutch)"/></marker>
+</defs></svg>
+
+<header class="top">
+  <button id="menuBtn" aria-expanded="false" aria-controls="rail">Days</button>
+  <a class="brand" href="#start">AI from the ground up</a>
+  <div class="prog"><span id="progText">0 of 10 read</span><span class="bar" aria-hidden="true"><i id="progBar"></i></span></div>
+</header>
+
+<div class="shell">
+<nav class="rail" id="rail" aria-label="Lessons">
+  <h2>36-day plan</h2>
+  <ol id="railList"></ol>
+</nav>
+
+<main id="main">
+
+<!-- ===================== START ===================== -->
+<article class="page" id="start">
+  <p class="kicker">Start here</p>
+  <h1>AI from the ground up</h1>
+  <p class="lede">One short lesson a day, about ten minutes. We start with the metal and sand inside a computer and end with how a chatbot thinks. By the end you will know the theory, not just the buzzwords.</p>
+
+  <h3>How each lesson works</h3>
+  <div class="how">
+    <div><b>The idea</b>Plain English first. A drawing comes with it.</div>
+    <div><b>Then and now</b>Who invented it, why they needed it, and what it became.</div>
+    <div><b>Why AI needs it</b>The link back to the big goal.</div>
+    <div class="nl"><b>Nederlands corner</b>A tiny Dutch lesson with how to say it out loud.</div>
+    <div><b>Check yourself</b>Three questions. Tap to see the answer.</div>
+    <div><b>Going deeper</b>The proper terms, for when you want expert depth.</div>
+  </div>
+
+  <h3>The route</h3>
+  <p>Hardware first, because AI is physical: it runs on chips and uses power. Then the math, because every AI idea is written in it. Then the learning methods and the software. The days mix the three so you never sit in one topic for too long. Lessons 1 to 10 are ready now. The rest are planned and will be added next.</p>
+  <ol class="road" id="roadList"></ol>
+
+  <h3>Ten moments that built AI</h3>
+  <ul class="timeline">
+    <li><b>1854</b>George Boole turns logic into algebra.</li>
+    <li><b>1936</b>Alan Turing defines what “computing” means.</li>
+    <li><b>1943</b>McCulloch and Pitts write the first math model of a brain cell.</li>
+    <li><b>1950</b>Turing asks, “Can machines think?”</li>
+    <li><b>1956</b>The Dartmouth workshop gives the field its name: artificial intelligence.</li>
+    <li><b>1958</b>Frank Rosenblatt builds the perceptron, a machine that learns.</li>
+    <li><b>1986</b>Rumelhart, Hinton and Williams popularise backpropagation.</li>
+    <li><b>2012</b>AlexNet wins an image contest by a huge margin, running on gaming GPUs.</li>
+    <li><b>2017</b>Google researchers publish “Attention Is All You Need”: the Transformer.</li>
+    <li><b>2022</b>ChatGPT reaches the public and the world pays attention.</li>
+  </ul>
+
+  <h3>Books for later</h3>
+  <p>You do not need these yet. When you want the full theory, these are the standard texts, and each is available free online from its authors: <i>Mathematics for Machine Learning</i> (Deisenroth, Faisal, Ong), <i>Deep Learning</i> (Goodfellow, Bengio, Courville), <i>Information Theory, Inference, and Learning Algorithms</i> (MacKay), and <i>Understanding Deep Learning</i> (Prince).</p>
+
+  <div class="foot"><a class="btn primary" href="#day-1">Begin Day 1</a></div>
+</article>
+
+<!-- ===================== DAY 1 ===================== -->
+<article class="page" id="day-1" hidden>
+  <p class="kicker">Day 1 · Hardware</p>
+  <h2 class="title">Bits and transistors</h2>
+  <p class="lede">Every computer, from your phone to the biggest AI cluster, is built on one trick: a switch that is either on or off.</p>
+
+  <h3>The idea</h3>
+  <p>Think of a light switch. It has two states: off and on. We write off as <b>0</b> and on as <b>1</b>. That one choice is called a <b>bit</b>, short for “binary digit”.</p>
+  <p>One bit says very little. But line up eight and you can make 256 different patterns. Eight bits together are called a <b>byte</b>. Each place in the row is worth double the one to its right: 1, 2, 4, 8, 16, 32, 64, 128. Add up the places that are on, and you get a number.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 200" role="img" aria-label="Eight switches showing 01000001, which adds to 65, the letter A">
+      <text x="280" y="22" class="tc tb s16">One byte = eight switches</text>
+      <g class="tm tc s11">
+        <text x="63" y="60" class="tc tm">128</text><text x="125" y="60" class="tc tm">64</text><text x="187" y="60" class="tc tm">32</text><text x="249" y="60" class="tc tm">16</text>
+        <text x="311" y="60" class="tc tm">8</text><text x="373" y="60" class="tc tm">4</text><text x="435" y="60" class="tc tm">2</text><text x="497" y="60" class="tc tm">1</text>
+      </g>
+      <rect x="36" y="70" width="54" height="54" rx="8" class="fp"/><text x="63" y="106" class="tc s28">0</text>
+      <rect x="98" y="70" width="54" height="54" rx="8" class="fa"/><text x="125" y="106" class="tc s28 ta">1</text>
+      <rect x="160" y="70" width="54" height="54" rx="8" class="fp"/><text x="187" y="106" class="tc s28">0</text>
+      <rect x="222" y="70" width="54" height="54" rx="8" class="fp"/><text x="249" y="106" class="tc s28">0</text>
+      <rect x="284" y="70" width="54" height="54" rx="8" class="fp"/><text x="311" y="106" class="tc s28">0</text>
+      <rect x="346" y="70" width="54" height="54" rx="8" class="fp"/><text x="373" y="106" class="tc s28">0</text>
+      <rect x="408" y="70" width="54" height="54" rx="8" class="fp"/><text x="435" y="106" class="tc s28">0</text>
+      <rect x="470" y="70" width="54" height="54" rx="8" class="fa"/><text x="497" y="106" class="tc s28 ta">1</text>
+      <path class="acl" d="M125 130 V146 H497 V130"/>
+      <text x="311" y="172" class="tc s16 tb">64 + 1 = 65 → the letter “A”</text>
+    </svg>
+    <figcaption>Switches that are on (blue) add their place value. Computers agreed that 65 means “A”.</figcaption>
+  </figure>
+
+  <p>Photos, songs and AI models are all just very long rows of bits, with an agreed meaning for each pattern.</p>
+  <p>So what flips the switches? A <b>transistor</b>. It is a tiny switch that you flip with electricity instead of a finger. It has no moving parts, flips billions of times a second, and you can fit billions of them on a chip the size of a fingernail.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1854.</b> George Boole, an English teacher, shows that clear thinking (true or false, and, or, not) can be written as algebra using only 0 and 1. Nobody has a use for it yet.</li>
+        <li><b>1937.</b> Student Claude Shannon sees that electrical switches can do Boole’s algebra. A circuit can now “reason”.</li>
+        <li><b>1947.</b> Bell Labs builds the first transistor. It replaces glass vacuum tubes, which were hot and kept burning out. The 1945 ENIAC machine used about 18,000 of them.</li>
+        <li><b>1958–59.</b> Jack Kilby and Robert Noyce put many transistors on one slice of silicon: the integrated circuit.</li>
+        <li><b>1965.</b> Gordon Moore notices that chips keep doubling their transistor count about every two years. “Moore’s Law”.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>A top AI chip holds tens of billions of transistors. Nvidia’s H100 has about 80 billion. Each one is smaller than most viruses.</p>
+      <p>Shrinking is getting harder, so chip makers now win with cleverer layouts and special-purpose designs, not just smaller parts.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>An AI model is a huge pile of numbers. Numbers are bits. Running the model means flipping an astronomical number of switches, and every flip makes a little heat. That is why AI is limited by electricity and cooling as much as by clever ideas.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Greetings</h3>
+    <p class="sub">Tip: <b>kh</b> is the rough throat sound in Scottish “loch”. Dutch <i>g</i> and <i>ch</i> both make it. Stress is on the capital letters.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>Hallo</td><td>HAH-loh</td><td>Hello</td></tr>
+      <tr><td>Goedemorgen</td><td>KHOO-duh-MOR-khuh</td><td>Good morning</td></tr>
+      <tr><td>Hoe gaat het?</td><td>hoo khaat het</td><td>How are you?</td></tr>
+      <tr><td>Dank je wel</td><td>dahnk yuh vel</td><td>Thank you</td></tr>
+      <tr><td>Alsjeblieft</td><td>ahl-shuh-BLEEFT</td><td>Please / here you go</td></tr>
+      <tr><td>Tot morgen</td><td>tot MOR-khuh</td><td>See you tomorrow</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Goedemorgen! Vandaag leer ik hoe een computer werkt. <i>Good morning! Today I learn how a computer works.</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>How many different patterns can 8 bits make?</summary><p>256, because 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256.</p></details>
+  <details class="q"><summary>What number is 00001010?</summary><p>10. The switches on are in the 8 place and the 2 place: 8 + 2.</p></details>
+  <details class="q"><summary>Why did transistors replace vacuum tubes?</summary><p>They are smaller, cooler, more reliable, use less power, and can be made by the billion on one chip.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Information.</b> In Shannon’s 1948 paper, one bit is the information in one fair coin flip. To pick one option out of N equally likely options you need log<sub>2</sub>(N) bits. You will meet this again on Days 6 and 16.</p>
+    <p><b>A physical floor.</b> Landauer’s principle (1961) says erasing one bit must release at least kT·ln 2 of heat, about 3 × 10<sup>−21</sup> joules at room temperature. Real chips use far more than this, but it shows that computing has a fundamental energy price.</p></div>
+</article>
+
+<!-- ===================== DAY 2 ===================== -->
+<article class="page" id="day-2" hidden>
+  <p class="kicker">Day 2 · Hardware</p>
+  <h2 class="title">Logic gates and the CPU</h2>
+  <p class="lede">Switches become “thinking” when you wire them so that one switch’s state decides another’s.</p>
+
+  <h3>The idea</h3>
+  <p>Put two switches in a row on a wire to a lamp. The lamp lights only if the first <i>and</i> the second are on. That is an <b>AND gate</b>. Put them side by side instead, and the lamp lights if the first <i>or</i> the second is on. That is an <b>OR gate</b>. A third gate, <b>NOT</b>, simply flips 0 to 1 and 1 to 0.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 310" role="img" aria-label="AND is two switches in a row, OR is two switches side by side, and the CPU repeats fetch, decode, execute">
+      <text x="20" y="22" class="tb">AND: switches in a row</text>
+      <path class="ln" d="M20 70 H60 M100 70 H140 M180 70 H215"/>
+      <circle cx="60" cy="70" r="4" class="fp"/><circle cx="100" cy="70" r="4" class="fp"/><path class="ln" d="M60 70 L95 52"/><text x="78" y="44" class="tc tm">A</text>
+      <circle cx="140" cy="70" r="4" class="fp"/><circle cx="180" cy="70" r="4" class="fp"/><path class="ln" d="M140 70 L175 52"/><text x="158" y="44" class="tc tm">B</text>
+      <circle cx="233" cy="70" r="16" class="fo"/><path class="orl" d="M222 59 L244 81 M244 59 L222 81" style="stroke-width:1.6"/>
+      <text x="20" y="108" class="tm s11">Lamp lights only if A and B are on.</text>
+
+      <text x="300" y="22" class="tb">OR: switches side by side</text>
+      <path class="ln" d="M300 80 H320 M320 50 V110 M385 50 H440 M385 110 H440 M440 50 V110 M440 80 H468 M320 50 H345 M320 110 H345"/>
+      <circle cx="345" cy="50" r="4" class="fp"/><circle cx="385" cy="50" r="4" class="fp"/><path class="ln" d="M345 50 L378 34"/><text x="363" y="30" class="tc tm">A</text>
+      <circle cx="345" cy="110" r="4" class="fp"/><circle cx="385" cy="110" r="4" class="fp"/><path class="ln" d="M345 110 L378 94"/><text x="363" y="90" class="tc tm">B</text>
+      <circle cx="486" cy="80" r="16" class="fo"/><path class="orl" d="M475 69 L497 91 M497 69 L475 91" style="stroke-width:1.6"/>
+      <text x="300" y="138" class="tm s11">Lamp lights if A or B (or both) are on.</text>
+
+      <line x1="20" y1="156" x2="540" y2="156" class="thin"/>
+      <text x="20" y="180" class="tb">A CPU repeats three steps, billions of times a second</text>
+      <rect x="40" y="194" width="130" height="54" rx="10" class="fa"/><text x="105" y="217" class="tc tb">1 Fetch</text><text x="105" y="236" class="tc tm s11">get the next instruction</text>
+      <rect x="215" y="194" width="130" height="54" rx="10" class="fa"/><text x="280" y="217" class="tc tb">2 Decode</text><text x="280" y="236" class="tc tm s11">work out what it asks</text>
+      <rect x="390" y="194" width="130" height="54" rx="10" class="fa"/><text x="455" y="217" class="tc tb">3 Execute</text><text x="455" y="236" class="tc tm s11">do it with the gates</text>
+      <path class="ln" d="M170 221 H213" marker-end="url(#ah)"/><path class="ln" d="M345 221 H388" marker-end="url(#ah)"/>
+      <path class="ln" d="M455 250 V280 H105 V252" marker-end="url(#ah)"/>
+      <text x="280" y="298" class="tc tm s11">then fetch the next one</text>
+    </svg>
+    <figcaption>Gates are just switches wired together. A CPU is a vast number of gates running one loop.</figcaption>
+  </figure>
+
+  <p>Gates can add. To add two single bits, you need two answers: the digit to write and a “carry” to the next place. This tiny circuit is called a <b>half adder</b>.</p>
+  <div class="table-wrap"><table class="tt">
+    <tr><th>A</th><th>B</th><th>Sum digit<br>(A XOR B)</th><th>Carry<br>(A AND B)</th></tr>
+    <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+    <tr><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+    <tr><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+  </table></div>
+  <p>Look at the last row: 1 + 1 gives sum 0, carry 1. That is binary 10, which is two. Chain many adders and you can add any numbers. Multiply, compare, and move data are built the same way.</p>
+  <p>A <b>CPU</b> (central processing unit) is billions of gates wired to follow a list of instructions. Its <b>clock</b> ticks to keep everything in step. A 3 GHz chip ticks three billion times a second.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1837.</b> Charles Babbage designs the Analytical Engine, a mechanical computer with gears. It is never finished.</li>
+        <li><b>1936.</b> Alan Turing shows that one simple machine, following instructions, can do any calculation that can be done at all.</li>
+        <li><b>1945.</b> John von Neumann describes keeping the instructions and the data in the same memory. Almost every computer since follows this plan.</li>
+        <li><b>1971.</b> Intel’s 4004 puts a whole CPU on one chip, with 2,300 transistors.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>A modern CPU has billions of transistors and several to dozens of cores, each a full instruction follower. They are great at flexible, step-by-step work: running your operating system, your browser, your code.</p>
+      <p>For AI maths they are not the fastest tool. Day 4 shows why.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>An AI model, however clever, is finally a very long list of adds and multiplies. All of them are carried out by gates like these. Nothing mystical happens: it is arithmetic at enormous scale.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Numbers 0 to 10</h3>
+    <p class="sub">Dutch <b>ij</b> and <b>ei</b> sound like “ay” in “say”, with a slightly wider mouth.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>nul</td><td>nul</td><td>0</td></tr>
+      <tr><td>een</td><td>ayn</td><td>1</td></tr>
+      <tr><td>twee</td><td>tvay</td><td>2</td></tr>
+      <tr><td>drie</td><td>dree</td><td>3</td></tr>
+      <tr><td>vier</td><td>veer</td><td>4</td></tr>
+      <tr><td>vijf</td><td>vayf</td><td>5</td></tr>
+      <tr><td>zes</td><td>zes</td><td>6</td></tr>
+      <tr><td>zeven</td><td>ZAY-vuhn</td><td>7</td></tr>
+      <tr><td>acht</td><td>ahkht</td><td>8</td></tr>
+      <tr><td>negen</td><td>NAY-khuhn</td><td>9</td></tr>
+      <tr><td>tien</td><td>teen</td><td>10</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Een plus een is twee. In binair is dat tien. <i>One plus one is two. In binary that is ten (“10”).</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>Which gate lights the lamp only when both switches are on?</summary><p>AND. Two switches in a row.</p></details>
+  <details class="q"><summary>In the half adder, what does 1 + 1 produce?</summary><p>Sum digit 0 and carry 1, which together read “10” in binary, the number two.</p></details>
+  <details class="q"><summary>What are the three steps of the CPU loop?</summary><p>Fetch, decode, execute. Then repeat.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Universality.</b> The set {AND, NOT} can build every other logic gate. A single gate type, NAND, is enough on its own. So the whole of digital computing rests on one tiny building block.</p>
+    <p><b>Church–Turing thesis.</b> Anything that can be computed by any step-by-step method can be computed by a Turing machine. A real CPU is a physical, finite version of that idea.</p>
+    <p><b>The von Neumann bottleneck.</b> The processor and the memory are separate, and moving data between them costs more time and energy than the arithmetic itself. Much of AI hardware design is a fight against this one fact (Days 3 and 4).</p></div>
+</article>
+
+<!-- ===================== DAY 3 ===================== -->
+<article class="page" id="day-3" hidden>
+  <p class="kicker">Day 3 · Hardware</p>
+  <h2 class="title">Memory and storage</h2>
+  <p class="lede">A chip can calculate faster than it can fetch the numbers it needs. Where data lives matters as much as how fast we compute.</p>
+
+  <h3>The idea</h3>
+  <p>Imagine you are writing at a desk. A pen in your hand is instant. Papers on the desk take a second. A book on the shelf takes ten seconds. A book in the library down the road takes an hour. A book in a warehouse across town takes a day.</p>
+  <p>Computers work the same way. Small, fast, expensive memory sits right next to the processor. Big, slow, cheap storage sits further away. The layers are called the <b>memory hierarchy</b>.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 270" role="img" aria-label="Memory pyramid from registers to hard disk with speeds">
+      <rect x="135" y="14" width="110" height="42" rx="8" class="fo"/><text x="190" y="40" class="tc tb">Registers</text>
+      <rect x="105" y="62" width="170" height="42" rx="8" class="fo"/><text x="190" y="88" class="tc tb">Cache</text>
+      <rect x="75" y="110" width="230" height="42" rx="8" class="fa"/><text x="190" y="136" class="tc tb">RAM</text>
+      <rect x="45" y="158" width="290" height="42" rx="8" class="fa"/><text x="190" y="184" class="tc tb">SSD (flash)</text>
+      <rect x="15" y="206" width="350" height="42" rx="8" class="fp"/><text x="190" y="232" class="tc tb">Hard disk / cloud storage</text>
+      <g>
+        <text x="385" y="33" class="tb s11">In your hand</text><text x="385" y="48" class="tm s11">under 1 ns</text>
+        <text x="385" y="81" class="tb s11">On the desk</text><text x="385" y="96" class="tm s11">about 1–10 ns</text>
+        <text x="385" y="129" class="tb s11">Shelf in the room</text><text x="385" y="144" class="tm s11">about 100 ns</text>
+        <text x="385" y="177" class="tb s11">Library down the road</text><text x="385" y="192" class="tm s11">about 100 µs</text>
+        <text x="385" y="225" class="tb s11">Warehouse across town</text><text x="385" y="240" class="tm s11">about 10 ms</text>
+      </g>
+      <path class="ln" d="M538 232 V30" marker-end="url(#ah)"/><text x="530" y="262" class="te tm s11">smaller, faster, pricier ↑</text>
+    </svg>
+    <figcaption>Each step down holds far more but takes far longer to reach. (ns = billionth of a second, µs = millionth, ms = thousandth.)</figcaption>
+  </figure>
+
+  <p><b>RAM</b> is the working desk: fast, but it forgets everything when the power goes off. <b>Storage</b> (an SSD or hard disk) is slower but remembers. The gap between the speed of the processor and the speed of memory is called the <b>memory wall</b>.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>Early 1950s.</b> Magnetic core memory: tiny iron rings threaded by hand with wires, one ring per bit. Reliable, but slow to build.</li>
+        <li><b>1956.</b> IBM’s RAMAC is the first hard disk drive. It stores about 5 million characters on fifty big spinning platters, and fills a room.</li>
+        <li><b>1966.</b> Robert Dennard at IBM invents DRAM: one transistor and one tiny capacitor per bit. It is cheap enough to scale, and it is still the basis of RAM.</li>
+        <li><b>Early 1980s.</b> Fujio Masuoka at Toshiba invents flash memory, the basis of SSDs and USB sticks.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Your laptop has billions of bytes of RAM. AI chips go further: they glue stacked memory chips (called HBM, high-bandwidth memory) right beside the processor to feed it faster.</p>
+      <p>Even so, for modern AI, memory speed is often the bottleneck, not the arithmetic.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>A model with 70 billion numbers, stored at 2 bytes each, takes 140 gigabytes. A single top GPU has about 80 GB of fast memory. So the model must be split over several chips, and every chip spends much of its time waiting for numbers to arrive.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · de and het</h3>
+    <p class="sub">Dutch nouns come in two kinds. Most take <b>de</b>; some take <b>het</b>. There is no reliable rule, so learn each noun with its word. (“A” is <b>een</b> for both.) Dutch <b>eu</b> is like “uh” with rounded lips.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>de computer</td><td>duh kom-PYOO-ter</td><td>the computer</td></tr>
+      <tr><td>de chip</td><td>duh chip</td><td>the chip</td></tr>
+      <tr><td>het geheugen</td><td>het khuh-HUH-khuh</td><td>the memory</td></tr>
+      <tr><td>het scherm</td><td>het skherm</td><td>the screen</td></tr>
+      <tr><td>de schijf</td><td>duh skhayf</td><td>the disk</td></tr>
+      <tr><td>het toetsenbord</td><td>het TOOT-sen-bort</td><td>the keyboard</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Het geheugen is vol. <i>The memory is full.</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>Why do computers have layers of memory instead of one big fast one?</summary><p>Fast memory is expensive and takes space. So we keep a little of it close to the processor, and a lot of slower, cheaper storage further away.</p></details>
+  <details class="q"><summary>What is the memory wall?</summary><p>Processors have grown faster than memory, so they often sit idle waiting for data.</p></details>
+  <details class="q"><summary>A model has 10 billion numbers at 2 bytes each. How much memory does it need?</summary><p>20 billion bytes, which is 20 GB.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Bandwidth versus latency.</b> Latency is how long the first byte takes to arrive. Bandwidth is how many bytes per second flow once it starts. AI cares most about bandwidth.</p>
+    <p><b>Memory-bound work.</b> To produce each new word, a language model must read all of its weights from memory. Speed is then set by bytes per second, not by arithmetic. The measure is <i>arithmetic intensity</i>: operations done per byte moved. The <i>roofline model</i> (Williams, Waterman and Patterson, 2009) plots this to show whether a task is limited by memory or by compute.</p></div>
+</article>
+
+<!-- ===================== DAY 4 ===================== -->
+<article class="page" id="day-4" hidden>
+  <p class="kicker">Day 4 · Hardware</p>
+  <h2 class="title">GPUs and parallel work</h2>
+  <p class="lede">AI did not take off because computers got smarter. It took off when we found a chip that can do thousands of simple sums at once.</p>
+
+  <h3>The idea</h3>
+  <p>A CPU is like one master chef. Brilliant, can cook anything, but one dish at a time. A <b>GPU</b> (graphics processing unit) is like a kitchen with thousands of junior cooks, who each only know how to chop. If the job is “chop ten million carrots”, the crowd wins by miles. If the job is “invent a new recipe”, the chef wins.</p>
+  <p>The core work of AI is multiplying giant grids of numbers (Day 10). That is the same simple step repeated on millions of numbers that do not depend on each other. It is a perfect job for the crowd.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 235" role="img" aria-label="A CPU has four large cores, a GPU has thousands of tiny cores">
+      <text x="135" y="26" class="tc tb">CPU: a few strong cores</text>
+      <rect x="20" y="38" width="230" height="182" rx="12" class="fg"/>
+      <rect x="35" y="52" width="90" height="70" rx="8" class="fa"/><rect x="145" y="52" width="90" height="70" rx="8" class="fa"/>
+      <rect x="35" y="136" width="90" height="70" rx="8" class="fa"/><rect x="145" y="136" width="90" height="70" rx="8" class="fa"/>
+      <text x="80" y="92" class="tc s11 tm">core</text><text x="190" y="92" class="tc s11 tm">core</text><text x="80" y="176" class="tc s11 tm">core</text><text x="190" y="176" class="tc s11 tm">core</text>
+      <text x="415" y="26" class="tc tb">GPU: thousands of small cores</text>
+      <rect x="290" y="38" width="250" height="182" rx="12" class="fg"/>
+      <defs><pattern id="cores" width="14" height="14" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="10" height="10" rx="2" style="fill:var(--dutch)"/></pattern></defs>
+      <rect x="294" y="56" width="238" height="154" fill="url(#cores)"/>
+    </svg>
+    <figcaption>Each orange square is a tiny core. A real GPU has many thousands, all working on different pieces of the same sum.</figcaption>
+  </figure>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1990s.</b> Video games need to colour millions of screen pixels, 60 times a second. Each pixel’s colour can be worked out separately. So graphics cards grow many simple cores.</li>
+        <li><b>1999.</b> Nvidia sells the GeForce 256 and calls it the first “GPU”.</li>
+        <li><b>2007.</b> Nvidia releases CUDA, a toolkit that lets ordinary programmers use GPUs for any maths, not just games.</li>
+        <li><b>2012.</b> AlexNet, by Krizhevsky, Sutskever and Hinton, is trained on two gaming GPUs. It cuts the error on a famous image contest from about 26% to about 15%. The deep learning boom starts.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Data-centre GPUs add special units (“tensor cores”) built just for grid maths. Training a leading AI model uses thousands of them wired together for weeks.</p>
+      <p>Companies also build their own AI chips, such as Google’s TPU. They follow the same idea: many simple units, fed by fast memory.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>The theory of neural networks existed for decades before 2012. What was missing was cheap, fast arithmetic at massive scale. GPUs supplied it. Hardware did not just support the AI revolution; it triggered it.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · I, you, we</h3>
+    <p class="sub">Dutch has a short and a long form for some words. Use the long form (jij, zij, wij) to stress who is meant.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>ik</td><td>ik</td><td>I</td></tr>
+      <tr><td>jij / je</td><td>yay / yuh</td><td>you (friendly)</td></tr>
+      <tr><td>hij, zij / ze</td><td>hay, zay / zuh</td><td>he, she</td></tr>
+      <tr><td>wij / we</td><td>vay / vuh</td><td>we</td></tr>
+      <tr><td>jullie</td><td>YUL-ee</td><td>you (plural)</td></tr>
+      <tr><td>zij / ze</td><td>zay / zuh</td><td>they</td></tr>
+    </table></div>
+    <p class="dex"><b>The verb “leren” (to learn):</b> ik leer, jij leert, hij leert, wij leren, jullie leren, zij leren. <b>Try it:</b> Wij leren samen. <i>We learn together.</i> (samen = SAH-muhn)</p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>Why are GPUs good at AI maths?</summary><p>AI maths is the same simple step repeated on millions of independent numbers, and a GPU has thousands of cores that do exactly that at once.</p></details>
+  <details class="q"><summary>What did AlexNet prove in 2012?</summary><p>That deep neural networks trained on GPUs could beat all older methods at recognising images, by a large margin.</p></details>
+  <details class="q"><summary>When would a CPU beat a GPU?</summary><p>For tasks with many steps that depend on each other, or with lots of branching decisions.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Amdahl’s law.</b> If a fraction p of a job can run in parallel on n workers, the best speed-up is 1 ÷ ((1 − p) + p ÷ n). With p = 0.95, even infinite workers give at most 20 times faster. The serial part always limits you.</p>
+    <p><b>SIMD and SIMT.</b> “Single instruction, multiple data”. One instruction is applied to many numbers at once. GPUs run groups of threads in lockstep (Nvidia calls them warps of 32). Matrix multiplication suits this perfectly because every output cell needs the same recipe.</p></div>
+</article>
+
+<!-- ===================== DAY 5 ===================== -->
+<article class="page" id="day-5" hidden>
+  <p class="kicker">Day 5 · Hardware</p>
+  <h2 class="title">How machines store numbers</h2>
+  <p class="lede">A computer cannot keep infinite digits. How it rounds is a quiet design choice that shapes the cost of every AI model.</p>
+
+  <h3>The idea</h3>
+  <p>Scientists write huge or tiny numbers in a short form, like 6.02 × 10<sup>23</sup>. Computers do the same in binary. This is called <b>floating point</b>, because the decimal point “floats” to wherever it is needed. A floating-point number has three parts:</p>
+  <ul>
+    <li><b>Sign</b>: positive or negative (1 bit).</li>
+    <li><b>Exponent</b>: how big the number is, the “× 10 to the power” part.</li>
+    <li><b>Mantissa</b>: the digits themselves. More mantissa bits means more exact.</li>
+  </ul>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 230" role="img" aria-label="Bit layouts of FP32, FP16, BF16 and INT8, drawn to scale">
+      <g class="s11">
+        <text x="14" y="42" class="tb">FP32</text><text x="14" y="92" class="tb">FP16</text><text x="14" y="142" class="tb">BF16</text><text x="14" y="192" class="tb">INT8</text>
+      </g>
+      <!-- 12px per bit; start x=70 -->
+      <rect x="70" y="24" width="12" height="28" class="fp"/><rect x="82" y="24" width="96" height="28" class="fo"/><rect x="178" y="24" width="276" height="28" class="fa"/>
+      <text x="130" y="43" class="tc s11">exponent 8</text><text x="316" y="43" class="tc s11">mantissa 23</text>
+      <rect x="70" y="74" width="12" height="28" class="fp"/><rect x="82" y="74" width="60" height="28" class="fo"/><rect x="142" y="74" width="120" height="28" class="fa"/>
+      <text x="112" y="93" class="tc s11">exp 5</text><text x="202" y="93" class="tc s11">mantissa 10</text>
+      <rect x="70" y="124" width="12" height="28" class="fp"/><rect x="82" y="124" width="96" height="28" class="fo"/><rect x="178" y="124" width="84" height="28" class="fa"/>
+      <text x="130" y="143" class="tc s11">exponent 8</text><text x="220" y="143" class="tc s11">mantissa 7</text>
+      <rect x="70" y="174" width="96" height="28" class="fp"/><text x="118" y="193" class="tc s11">a whole number</text>
+      <text x="70" y="222" class="tm s11">First thin box = sign bit. Each bit is drawn the same width, so shorter bars use less memory.</text>
+      <text x="470" y="43" class="tm s11">32 bits</text><text x="278" y="93" class="tm s11">16 bits</text><text x="278" y="143" class="tm s11">16 bits</text><text x="182" y="193" class="tm s11">8 bits</text>
+    </svg>
+    <figcaption>BF16 keeps the wide range of FP32 but gives up exactness. For neural networks, that is usually a good trade.</figcaption>
+  </figure>
+
+  <p>Some numbers cannot be stored exactly. In binary, 0.1 is like 1/3 in decimal: it repeats forever. So on most computers 0.1 + 0.2 gives 0.30000000000000004. The error is tiny, but real.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1960s–70s.</b> Every computer maker has its own number format. The same program gives different answers on different machines.</li>
+        <li><b>1985.</b> The IEEE 754 standard, shaped by William Kahan, makes all machines round the same way. It is still used.</li>
+        <li><b>2010s.</b> Researchers find that neural networks tolerate sloppy numbers. Google designs “bfloat16” for its TPUs. Training with a mix of 16-bit and 32-bit numbers (“mixed precision”) becomes standard around 2017.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Models are trained in 16-bit or even 8-bit, and then squeezed to 8-bit or 4-bit for use. This is called <b>quantisation</b>.</p>
+      <p>Each halving of bits halves the memory and roughly doubles the speed.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>A model with 70 billion numbers needs 280 GB at 32 bits, 140 GB at 16 bits, 70 GB at 8 bits and 35 GB at 4 bits. The smaller versions fit on far cheaper hardware, and surprisingly lose little quality.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Big, small, fast, slow</h3>
+    <p class="sub">Describing words (adjectives) mostly stay the same after “is”.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>groot</td><td>khroht</td><td>big</td></tr>
+      <tr><td>klein</td><td>klayn</td><td>small</td></tr>
+      <tr><td>snel</td><td>snel</td><td>fast</td></tr>
+      <tr><td>langzaam</td><td>LAHNG-zaam</td><td>slow</td></tr>
+      <tr><td>veel / weinig</td><td>vayl / VAY-nikh</td><td>much / little</td></tr>
+      <tr><td>warm / koud</td><td>varm / kowt</td><td>warm / cold</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> De chip is snel, maar het geheugen is klein. <i>The chip is fast, but the memory is small.</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>What are the three parts of a floating-point number?</summary><p>Sign, exponent and mantissa.</p></details>
+  <details class="q"><summary>Why does 0.1 + 0.2 not equal exactly 0.3 on a computer?</summary><p>0.1 and 0.2 repeat forever in binary, so they are stored as close approximations, and the small errors show up in the sum.</p></details>
+  <details class="q"><summary>How much memory does a 10-billion-number model need at 8 bits?</summary><p>8 bits is 1 byte, so 10 billion bytes, or 10 GB.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Machine epsilon</b> is the gap between 1 and the next number a format can store. FP32: 2<sup>−23</sup> ≈ 1.2 × 10<sup>−7</sup>. FP16: 2<sup>−10</sup> ≈ 9.8 × 10<sup>−4</sup>. BF16: 2<sup>−7</sup> ≈ 7.8 × 10<sup>−3</sup>. It sets the best relative accuracy you can hope for.</p>
+    <p><b>Order matters.</b> Floating-point addition is not associative: (a + b) + c can differ slightly from a + (b + c). Because GPUs add in parallel in a changing order, two runs of the same program can give slightly different results.</p>
+    <p><b>Mixed precision.</b> Training keeps a master copy of the weights in FP32, does the heavy maths in 16-bit, and for FP16 scales the loss to stop tiny gradients from rounding to zero (underflow).</p></div>
+</article>
+
+<!-- ===================== DAY 6 ===================== -->
+<article class="page" id="day-6" hidden>
+  <p class="kicker">Day 6 · Math</p>
+  <h2 class="title">Exponents and logarithms</h2>
+  <p class="lede">An exponent says “multiply by itself this many times”. A logarithm asks the question the other way round.</p>
+
+  <h3>The idea</h3>
+  <p><b>Exponent.</b> 2<sup>10</sup> means ten 2s multiplied together: 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 1,024. Doubling grows very fast.</p>
+  <p><b>Logarithm.</b> It asks: “How many times must I double 1 to reach 1,024?” The answer is 10. We write log<sub>2</sub>(1,024) = 10. In the same way log<sub>10</sub>(1,000) = 3, because 10 × 10 × 10 = 1,000. A logarithm turns “how big?” into “how many steps?”.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 230" role="img" aria-label="Curve of log base 2 of x with points at 1, 2, 4, 8 and 16">
+      <path class="thin" d="M40 170 H400 M40 170 V30"/>
+      <path class="thin" d="M60 165 V175 M80 165 V175 M120 165 V175 M200 165 V175 M360 165 V175"/>
+      <text x="60" y="190" class="tc s11 tm">1</text><text x="80" y="190" class="tc s11 tm">2</text><text x="120" y="190" class="tc s11 tm">4</text><text x="200" y="190" class="tc s11 tm">8</text><text x="360" y="190" class="tc s11 tm">16</text>
+      <text x="220" y="212" class="tc tm">x</text>
+      <text x="30" y="173" class="te s11 tm">0</text><text x="30" y="133" class="te s11 tm">1</text><text x="30" y="103" class="te s11 tm">2</text><text x="30" y="73" class="te s11 tm">3</text><text x="30" y="43" class="te s11 tm">4</text>
+      <path class="acl" d="M60 160 L80 130 L120 100 L200 70 L360 40"/>
+      <circle cx="60" cy="160" r="5" class="dot"/><circle cx="80" cy="130" r="5" class="dot"/><circle cx="120" cy="100" r="5" class="dot"/><circle cx="200" cy="70" r="5" class="dot"/><circle cx="360" cy="40" r="5" class="dot"/>
+      <text x="412" y="52" class="tb ta">log₂(x)</text>
+      <text x="412" y="76" class="s11 tm">Doubling x adds only 1.</text>
+      <text x="412" y="94" class="s11 tm">The curve climbs ever</text><text x="412" y="110" class="s11 tm">more slowly: it tames</text><text x="412" y="126" class="s11 tm">huge numbers.</text>
+    </svg>
+    <figcaption>Going from 1 to 16 takes four doublings. Going from 8 to 16 takes just one more.</figcaption>
+  </figure>
+
+  <h3>The three rules that matter</h3>
+  <p><b>log(a × b) = log(a) + log(b).</b> Example: log<sub>10</sub>(1,000 × 100) = 3 + 2 = 5. Logs turn multiplication into addition.</p>
+  <p><b>log(a ÷ b) = log(a) − log(b).</b> Division becomes subtraction.</p>
+  <p><b>log(a<sup>k</sup>) = k × log(a).</b> A power becomes a simple multiple.</p>
+  <p>Besides base 2 and base 10, there is a special base, <b>e</b> ≈ 2.718, that appears naturally in growth and calculus. Log in base e is the <b>natural log</b>, written ln. AI code uses it almost everywhere.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1614.</b> Scottish nobleman John Napier publishes the first log tables. Astronomers were drowning in multiplication of huge numbers by hand. Logs let them add instead.</li>
+        <li><b>1620s.</b> Edmund Gunter and William Oughtred build rulers marked in logs: the slide rule. Engineers use it for 350 years, including on the Apollo missions.</li>
+        <li><b>1700s.</b> Leonhard Euler works out the number e and the natural log.</li>
+        <li><b>1970s.</b> Pocket calculators replace the slide rule.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Logs are no longer a shortcut for hand calculation. They are the natural language for things that multiply or span huge ranges: earthquake size, sound loudness (decibels), acidity (pH), and, in AI, probability and information.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>A model that scores a 200-word sentence multiplies 200 probabilities. If each is 0.01, the answer is 10<sup>−400</sup>, smaller than a normal computer can store (about 10<sup>−308</sup>). It rounds to zero and the model breaks. Take logs and the sum is 200 × (−2) = −400, which is perfectly fine. Nearly every AI loss function uses logs for this reason.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Days of the week</h3>
+    <p class="sub">Days are not capitalised in Dutch. All end in <b>-dag</b>, said “dakh”.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>maandag</td><td>MAHN-dakh</td><td>Monday</td></tr>
+      <tr><td>dinsdag</td><td>DINS-dakh</td><td>Tuesday</td></tr>
+      <tr><td>woensdag</td><td>VOONS-dakh</td><td>Wednesday</td></tr>
+      <tr><td>donderdag</td><td>DON-der-dakh</td><td>Thursday</td></tr>
+      <tr><td>vrijdag</td><td>VRAY-dakh</td><td>Friday</td></tr>
+      <tr><td>zaterdag</td><td>ZAH-ter-dakh</td><td>Saturday</td></tr>
+      <tr><td>zondag</td><td>ZON-dakh</td><td>Sunday</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Op maandag begin ik met logaritmen. <i>On Monday I start with logarithms.</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>What is log<sub>2</sub>(8)?</summary><p>3, because 2 × 2 × 2 = 8.</p></details>
+  <details class="q"><summary>What is log<sub>10</sub>(100,000)?</summary><p>5, because 10 multiplied five times is 100,000.</p></details>
+  <details class="q"><summary>Why do AI systems add logs of probabilities instead of multiplying the probabilities?</summary><p>Multiplying many small numbers rounds to zero in a computer. Adding their logs stays in a safe range, and gives the same ordering of answers.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Likelihood.</b> For independent data, the probability of the whole set is a product. Taking logs gives a sum: the <i>log-likelihood</i>. Maximising likelihood is the same as minimising the <i>cross-entropy</i> loss that trains most models.</p>
+    <p><b>Perplexity</b> of a language model is e raised to its average cross-entropy (in nats), or 2 raised to it (in bits). It reads as “the model is as unsure as if choosing among this many equally likely words”.</p>
+    <p><b>Stability.</b> The log-sum-exp trick computes log(Σeˣ) safely by subtracting the largest x first. It is hidden inside every softmax you will meet.</p></div>
+</article>
+
+<!-- ===================== DAY 7 ===================== -->
+<article class="page" id="day-7" hidden>
+  <p class="kicker">Day 7 · Math</p>
+  <h2 class="title">Vectors</h2>
+  <p class="lede">A vector is a list of numbers. It can also be seen as an arrow, or as a point. That one idea lets a computer treat meaning as geometry.</p>
+
+  <h3>The idea</h3>
+  <p>The pair (2, 1) can mean “go 2 steps right and 1 step up”. Draw it from the start point and you get an arrow. It could equally describe a person by two measurements. Add more numbers and you can describe things with many features: (height, weight, age, …).</p>
+  <p>The most useful operation is the <b>dot product</b>. Multiply the matching numbers and add them up. For a = (2, 1) and b = (1, 3):</p>
+  <p style="text-align:center"><code>a · b = 2×1 + 1×3 = 5</code></p>
+  <p>The dot product is large when two arrows point the same way, zero when they are at right angles, and negative when they point opposite ways. So it measures <b>similarity</b>.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 250" role="img" aria-label="Two arrows a and b, and a map where similar words sit close together">
+      <path class="thin" d="M40 200 H210 M40 200 V50"/>
+      <path class="acl" d="M40 200 L118 161" marker-end="url(#aa)"/>
+      <path class="orl" d="M40 200 L79 83" marker-end="url(#ao)"/>
+      <text x="126" y="158" class="ta">a = (2, 1)</text>
+      <text x="90" y="80" class="to">b = (1, 3)</text>
+      <text x="40" y="232" class="s11 tm">a · b = 5 → angle 45° → quite similar</text>
+
+      <text x="300" y="26" class="tb">Words as points</text>
+      <text x="300" y="44" class="s11 tm">close together = similar meaning</text>
+      <ellipse cx="362" cy="100" rx="58" ry="42" class="dash"/>
+      <ellipse cx="478" cy="182" rx="58" ry="42" class="dash"/>
+      <circle cx="338" cy="90" r="5" class="dot"/><text x="347" y="94">cat</text>
+      <circle cx="388" cy="116" r="5" class="dot"/><text x="397" y="120">dog</text>
+      <circle cx="352" cy="66" r="5" class="dot"/><text x="361" y="70">kitten</text>
+      <circle cx="452" cy="172" r="5" class="dot2"/><text x="461" y="176">car</text>
+      <circle cx="498" cy="154" r="5" class="dot2"/><text x="474" y="148">truck</text>
+      <circle cx="472" cy="202" r="5" class="dot2"/><text x="481" y="206">bus</text>
+    </svg>
+    <figcaption>Left: two arrows and their dot product. Right: in an AI system, each word becomes a long vector, and similar words land near each other.</figcaption>
+  </figure>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1840s.</b> William Rowan Hamilton and Hermann Grassmann look for a way to do algebra with directions in space.</li>
+        <li><b>1880s.</b> Physicists Josiah Willard Gibbs and Oliver Heaviside strip the idea down to the simple vectors and dot products taught today, to write the laws of electricity and magnetism cleanly.</li>
+        <li><b>2013.</b> Tomas Mikolov and colleagues at Google publish word2vec: words as vectors. It famously captures “king − man + woman ≈ queen”.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>A vector with hundreds or thousands of numbers is called an <b>embedding</b>. Language models, search engines, image tools and recommendation systems all turn their inputs into embeddings, then compare them with dot products.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>Computers cannot read meaning, but they can multiply numbers. A vector turns a word, a picture or a song into numbers where “similar” means “nearby”. Everything a model does afterward is maths on those vectors.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Question words</h3>
+    <p class="sub">Dutch <b>w</b> is said like English “v”, softer than the German one.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>wat</td><td>vat</td><td>what</td></tr>
+      <tr><td>wie</td><td>vee</td><td>who</td></tr>
+      <tr><td>waar</td><td>vaar</td><td>where</td></tr>
+      <tr><td>wanneer</td><td>vah-NAYR</td><td>when</td></tr>
+      <tr><td>waarom</td><td>VAAR-om</td><td>why</td></tr>
+      <tr><td>hoe</td><td>hoo</td><td>how</td></tr>
+      <tr><td>hoeveel</td><td>hoo-VAYL</td><td>how many</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Wat is een vector? Hoe meet je gelijkenis? <i>What is a vector? How do you measure similarity?</i></p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>What is (3, 4) · (2, 1)?</summary><p>3×2 + 4×1 = 6 + 4 = 10.</p></details>
+  <details class="q"><summary>Two vectors have a dot product of zero. What does that tell you?</summary><p>They are at right angles: they share nothing in common direction.</p></details>
+  <details class="q"><summary>What is an embedding?</summary><p>A vector of numbers that stands for a word, picture or other item, so that similar items get similar vectors.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Length and angle.</b> The length of a vector is ‖v‖ = √(v · v). The <i>cosine similarity</i> is cos θ = (a · b) ÷ (‖a‖ ‖b‖). For our arrows: 5 ÷ (√5 × √10) = 5 ÷ 7.07 ≈ 0.71, which is 45°. It ignores size and compares direction only, which is why search engines love it.</p>
+    <p><b>High dimensions.</b> In thousands of dimensions, two random directions are almost always nearly at right angles. That leaves room for a huge number of distinct concepts to sit near-independent of each other in one embedding space.</p></div>
+</article>
+
+<!-- ===================== DAY 8 ===================== -->
+<article class="page" id="day-8" hidden>
+  <p class="kicker">Day 8 · Math</p>
+  <h2 class="title">Slopes: the derivative</h2>
+  <p class="lede">Calculus starts with one question: if I nudge the input a tiny bit, how much does the output change?</p>
+
+  <h3>The idea</h3>
+  <p>Think of a car’s speedometer. Distance changes over time. The speedometer tells you <i>how fast</i> the distance is changing <i>right now</i>. That “rate of change at one moment” is the <b>derivative</b>.</p>
+  <p>On a graph, the derivative is the <b>slope</b> of the curve at a single point: the steepness of the hill under your feet. Draw a straight line that just touches the curve there (a <i>tangent</i>), and its steepness is the answer.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 200" role="img" aria-label="Parabola y equals x squared with a tangent line of slope 4 at x equals 2">
+      <path class="thin" d="M60 170 H340 M200 175 V25"/>
+      <polyline class="ln" points="80,35 100,76.25 120,110 140,136.25 160,155 180,166.25 200,170 220,166.25 240,155 260,136.25 280,110 300,76.25 320,35"/>
+      <path class="orl" d="M240 170 L320 50" style="stroke-dasharray:6 4"/>
+      <circle cx="280" cy="110" r="6" class="dot2"/>
+      <path class="dash" d="M280 110 H320 V50"/>
+      <text x="300" y="127" class="tc s11 tm">1 across</text>
+      <text x="327" y="86" class="s11 tm">4 up</text>
+      <text x="88" y="32" class="tb">y = x²</text>
+      <text x="360" y="70" class="tb to">At x = 2 the slope is 4</text>
+      <text x="360" y="92" class="s11 tm">Step 1 right, climb 4.</text>
+      <text x="360" y="124" class="tb ta">Rule: the slope of x² is 2x</text>
+      <text x="360" y="144" class="s11 tm">At x = 2, that is 2 × 2 = 4.</text>
+      <text x="360" y="162" class="s11 tm">At x = 0 it is 0: flat bottom.</text>
+    </svg>
+    <figcaption>The dashed orange line touches the curve at one point. Its steepness is the derivative there.</figcaption>
+  </figure>
+
+  <p><b>Why the slope of x² is 2x.</b> Take a tiny step h from x. The new height is (x + h)² = x² + 2xh + h². The gain is 2xh + h². Divide by the step h and you get 2x + h. Now let h shrink to almost nothing: the h disappears and 2x remains.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1660s–80s.</b> Isaac Newton in England and Gottfried Leibniz in Germany each invent calculus. Newton wanted to describe motion and planets; Leibniz built a clear notation. They quarrel bitterly over who was first.</li>
+        <li><b>1800s.</b> Augustin-Louis Cauchy and Karl Weierstrass give it a rigorous footing, using the idea of a limit. The “h shrinks to nothing” trick above is now exact.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Calculus runs physics, engineering, economics and, above all for us, machine learning. Software can now compute derivatives automatically, for functions with billions of inputs. This is called <b>automatic differentiation</b>.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>Training a model means making its mistakes smaller. The derivative tells you which way is downhill: “if I nudge this one number up, does the mistake grow or shrink, and by how much?” Do that for every number in the model and you can improve them all (Days 11 to 18).</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Understanding</h3>
+    <p class="sub">Very useful when someone speaks too fast.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>Ik begrijp het</td><td>ik buh-KHRAYP het</td><td>I understand it</td></tr>
+      <tr><td>Ik begrijp het niet</td><td>ik buh-KHRAYP het neet</td><td>I don’t understand</td></tr>
+      <tr><td>Kunt u dat herhalen?</td><td>kunt oo dat her-HAH-luh</td><td>Can you repeat that? (polite)</td></tr>
+      <tr><td>Wat betekent dat?</td><td>vat buh-TAY-kent dat</td><td>What does that mean?</td></tr>
+      <tr><td>Langzamer, alstublieft</td><td>LAHNG-zah-mer, ahl-stoo-BLEEFT</td><td>Slower, please</td></tr>
+    </table></div>
+    <p class="dex"><b>Note:</b> <b>u</b> is the polite “you”; <b>je / jij</b> is friendly. Use <b>u</b> with strangers. <b>Try it:</b> Nu begrijp ik de helling! <i>Now I understand the slope!</i> (helling = HEL-ing)</p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>In plain words, what is a derivative?</summary><p>How fast the output changes when you nudge the input, at one exact point. It is the slope of the curve there.</p></details>
+  <details class="q"><summary>What is the slope of y = x² at x = 3?</summary><p>2 × 3 = 6.</p></details>
+  <details class="q"><summary>Where is the slope of y = x² equal to zero?</summary><p>At x = 0, the flat bottom of the bowl. That lowest point is the minimum.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Definition.</b> f′(x) = lim<sub>h→0</sub> [f(x + h) − f(x)] ÷ h. A function is <i>differentiable</i> at x if this limit exists.</p>
+    <p><b>Local linearity.</b> Close to a point, a smooth curve looks like a straight line: f(x + h) ≈ f(x) + f′(x)·h. The derivative is the best straight-line approximation. This single idea powers all gradient-based learning.</p>
+    <p><b>Power rule.</b> d/dx xⁿ = n·xⁿ⁻¹. Our x² case is n = 2.</p></div>
+</article>
+
+<!-- ===================== DAY 9 ===================== -->
+<article class="page" id="day-9" hidden>
+  <p class="kicker">Day 9 · Math</p>
+  <h2 class="title">Probability</h2>
+  <p class="lede">Probability is the math of things we are not sure about. Modern AI is built on it: a model never “knows”, it estimates how likely each answer is.</p>
+
+  <h3>The idea</h3>
+  <p>A probability is a number from 0 to 1. <b>0</b> means impossible. <b>1</b> means certain. A fair coin landing heads is <b>0.5</b>. Often we write it as a percentage: 50%.</p>
+  <p>When all outcomes are equally likely: probability = (ways it can happen) ÷ (all possible outcomes).</p>
+  <p>Two rules cover a lot of ground:</p>
+  <ul>
+    <li><b>“Or”</b> for outcomes that cannot both happen: add. A die shows 1 or 2: 1/6 + 1/6 = 2/6.</li>
+    <li><b>“And”</b> for events that do not affect each other (independent): multiply. Two heads in a row: ½ × ½ = ¼.</li>
+  </ul>
+
+  <figure class="fig">
+    <svg class="sv" id="diceSvg" viewBox="0 0 560 270" role="img" aria-label="Grid of all 36 outcomes of two dice, with the six that sum to 7 highlighted"></svg>
+    <figcaption>Each cell shows the total of two dice. Six of the 36 cells (orange) make 7, so P(7) = 6/36 = 1/6. A total of 2 appears only once.</figcaption>
+  </figure>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>1654.</b> A French gambler, the Chevalier de Méré, asks Blaise Pascal how to fairly split the prize of an unfinished game. Pascal and Pierre de Fermat solve it in letters. Probability theory is born.</li>
+        <li><b>1713.</b> Jacob Bernoulli proves the law of large numbers: flip a coin enough times and the share of heads settles near the true probability.</li>
+        <li><b>1933.</b> Andrey Kolmogorov builds probability on three clean rules, giving it the solid footing of the rest of mathematics.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>Probability sits under insurance, medicine, weather, finance and machine learning. A classifier says “92% cat”. A language model gives a probability to every possible next word, then picks one.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>The real world is messy: photos are blurry, sentences are ambiguous. A system that can say “probably this, maybe that” is more honest and more useful than one that must be sure. Training, testing and uncertainty all rest on probability.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Chance words</h3>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>de kans</td><td>duh kahns</td><td>the chance, probability</td></tr>
+      <tr><td>zeker</td><td>ZAY-ker</td><td>certain, sure</td></tr>
+      <tr><td>waarschijnlijk</td><td>vaar-SKHAYN-luhk</td><td>probably</td></tr>
+      <tr><td>misschien</td><td>mis-KHEEN</td><td>maybe</td></tr>
+      <tr><td>onmogelijk</td><td>on-moh-KHUH-luhk</td><td>impossible</td></tr>
+      <tr><td>altijd / soms / nooit</td><td>AHL-tayt / soms / noyt</td><td>always / sometimes / never</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> De kans op munt is vijftig procent. <i>The chance of tails is fifty percent.</i> (munt means coin, here “tails”; procent = pro-SENT)</p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>What is the probability of rolling a 6 on one die?</summary><p>1/6, about 0.17 or 17%.</p></details>
+  <details class="q"><summary>What is the probability of two heads in two fair flips?</summary><p>½ × ½ = ¼ = 25%. The flips are independent, so multiply.</p></details>
+  <details class="q"><summary>Why is a total of 7 the most likely roll of two dice?</summary><p>Six different pairs make 7. Every other total has fewer pairs.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Kolmogorov’s axioms.</b> (1) P(A) ≥ 0. (2) P(whole sample space) = 1. (3) For disjoint events, P(A or B or …) = the sum of their probabilities (extended to countably many).</p>
+    <p><b>Two readings.</b> The <i>frequentist</i> says probability is the long-run share of times something happens. The <i>Bayesian</i> says it is a degree of belief, updated by evidence (Day 13). Machine learning uses both.</p>
+    <p><b>Language models.</b> Using the chain rule of probability, a model writes P(w₁, w₂, …, wₙ) = P(w₁) · P(w₂ | w₁) · P(w₃ | w₁, w₂) · … , one next-word prediction at a time. That is why Day 6’s logs matter: this is a long product.</p></div>
+</article>
+
+<!-- ===================== DAY 10 ===================== -->
+<article class="page" id="day-10" hidden>
+  <p class="kicker">Day 10 · Math</p>
+  <h2 class="title">Matrices</h2>
+  <p class="lede">A matrix is a grid of numbers. Multiplying grids is the single operation an AI chip spends most of its life doing.</p>
+
+  <h3>The idea</h3>
+  <p>If a vector is a row of numbers, a <b>matrix</b> is a table of them: rows and columns. A matrix can act like a machine: you feed it a vector and it produces a new vector. It can stretch, rotate, mix or squash.</p>
+  <p>To multiply a matrix by a vector, take each row, pair it with the vector’s numbers, multiply the pairs and add. That is a dot product (Day 7) for every row.</p>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 200" role="img" aria-label="Matrix times vector: [[1,2],[3,4]] times [5,6] equals [17,39]">
+      <rect x="48" y="52" width="84" height="36" rx="6" class="fa"/><rect x="48" y="96" width="84" height="36" rx="6" class="fo"/>
+      <path class="ln" d="M54 42 H44 V142 H54 M126 42 H136 V142 H126"/>
+      <text x="70" y="77" class="tc s22">1</text><text x="110" y="77" class="tc s22">2</text><text x="70" y="121" class="tc s22">3</text><text x="110" y="121" class="tc s22">4</text>
+      <text x="168" y="102" class="tc s28 tm">×</text>
+      <path class="ln" d="M204 42 H194 V142 H204 M226 42 H236 V142 H226"/>
+      <text x="215" y="77" class="tc s22">5</text><text x="215" y="121" class="tc s22">6</text>
+      <text x="268" y="102" class="tc s28 tm">=</text>
+      <path class="ln" d="M304 42 H294 V142 H304 M326 42 H336 V142 H326"/>
+      <text x="315" y="77" class="tc s22 ta">17</text><text x="315" y="121" class="tc s22 to">39</text>
+      <text x="368" y="76" class="ta">1×5 + 2×6 = 17</text>
+      <text x="368" y="120" class="to">3×5 + 4×6 = 39</text>
+      <text x="280" y="178" class="tc tm s11">Each answer is one row dotted with the vector. A neural-network layer does exactly this, with thousands of rows and columns.</text>
+    </svg>
+    <figcaption>One row at a time: pair, multiply, add.</figcaption>
+  </figure>
+
+  <p>Matrices can also multiply each other, which means applying one machine after another. Order matters: A × B is usually not the same as B × A.</p>
+
+  <h3>Then and now</h3>
+  <div class="then-now">
+    <div><h4>Why it was invented</h4>
+      <ul>
+        <li><b>About 200 BCE.</b> The Chinese text <i>Nine Chapters on the Mathematical Art</i> solves several equations at once by working on a table of numbers. It is the seed of the idea.</li>
+        <li><b>1850.</b> James Joseph Sylvester coins the word “matrix”.</li>
+        <li><b>1858.</b> Arthur Cayley writes the rules for adding and multiplying them, the algebra we still use.</li>
+        <li><b>1925.</b> Werner Heisenberg’s quantum mechanics turns out to be written in matrices.</li>
+      </ul></div>
+    <div><h4>What it is today</h4>
+      <p>A large language model is mostly a stack of enormous matrices. A model with 70 billion “parameters” is 70 billion numbers stored in grids. GPUs and TPUs are essentially machines for multiplying them fast.</p></div>
+  </div>
+
+  <div class="why"><h3>Why AI needs it</h3><p>This is the link from Day 4. The reason GPUs power AI is that a neural network layer is one big matrix multiplication, which breaks into millions of independent dot products, all doable at once.</p></div>
+
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Numbers 11 to 20</h3>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>elf</td><td>elf</td><td>11</td></tr>
+      <tr><td>twaalf</td><td>tvaalf</td><td>12</td></tr>
+      <tr><td>dertien</td><td>DER-teen</td><td>13</td></tr>
+      <tr><td>veertien</td><td>VAIR-teen</td><td>14</td></tr>
+      <tr><td>vijftien</td><td>VAYF-teen</td><td>15</td></tr>
+      <tr><td>zestien</td><td>ZES-teen</td><td>16</td></tr>
+      <tr><td>zeventien</td><td>ZAY-vuhn-teen</td><td>17</td></tr>
+      <tr><td>achttien</td><td>AHKH-teen</td><td>18</td></tr>
+      <tr><td>negentien</td><td>NAY-khuhn-teen</td><td>19</td></tr>
+      <tr><td>twintig</td><td>TVIN-tukh</td><td>20</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Een matrix heeft rijen en kolommen. <i>A matrix has rows and columns.</i> (rij = ray, plural rijen = RAY-uhn; kolom = koh-LOM)</p>
+  </aside>
+
+  <h3>Check yourself</h3>
+  <details class="q"><summary>What is [2, 0; 1, 3] × [4, 5] (rows: 2,0 and 1,3)?</summary><p>Row 1: 2×4 + 0×5 = 8. Row 2: 1×4 + 3×5 = 19. Result: [8, 19].</p></details>
+  <details class="q"><summary>Is A × B always equal to B × A?</summary><p>No. The order matters.</p></details>
+  <details class="q"><summary>Why do GPUs make matrix multiplication fast?</summary><p>Every output number is its own independent dot product, so thousands can be calculated at the same time.</p></details>
+
+  <div class="deeper"><h3>Going deeper</h3>
+    <p><b>Matrices are linear maps.</b> Multiplying by a matrix is a transformation that keeps straight lines straight and the origin fixed. Multiplying two matrices equals applying the two transformations in a row.</p>
+    <p><b>Cost.</b> Multiplying an m×k matrix by a k×n matrix takes m·k·n multiply-and-add steps, about 2·m·k·n floating-point operations (FLOPs). A single layer with 4,096 inputs and 4,096 outputs holds 4,096² ≈ 16.8 million weights.</p>
+    <p><b>Why add something non-linear?</b> Stacked matrices alone collapse into one matrix. Neural networks add a bend (a non-linearity) between layers so that depth means something (Day 24).</p></div>
+</article>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var DAYS=[
+    [1,"Bits and transistors","Hardware",1],[2,"Logic gates and the CPU","Hardware",1],[3,"Memory and storage","Hardware",1],
+    [4,"GPUs and parallel work","Hardware",1],[5,"How machines store numbers","Hardware",1],
+    [6,"Exponents and logarithms","Math",1],[7,"Vectors","Math",1],[8,"Slopes: the derivative","Math",1],
+    [9,"Probability","Math",1],[10,"Matrices","Math",1],
+    [11,"Gradients: slopes in many directions","Math",0],[12,"The chain rule","Math",0],
+    [13,"Conditional probability and Bayes","Math",0],[14,"Distributions and the bell curve","Math",0],
+    [15,"Statistics: mean, variance, sampling","Math",0],[16,"Entropy and information","Math",0],
+    [17,"Eigenvectors and SVD","Math",0],[18,"Gradient descent","Math",0],
+    [19,"AI chips, data centres and energy","Hardware",0],
+    [20,"What machine learning is","Software",0],[21,"Linear regression","Software",0],
+    [22,"Classification and logistic regression","Software",0],[23,"Overfitting and validation","Software",0],
+    [24,"The artificial neuron","Software",0],[25,"Backpropagation","Software",0],
+    [26,"Deep networks and CNNs","Software",0],[27,"Sequences and RNNs","Software",0],
+    [28,"Attention","Software",0],[29,"The Transformer","Software",0],
+    [30,"Tokens and language models","Software",0],[31,"Training large language models","Software",0],
+    [32,"Diffusion and image generation","Software",0],[33,"Reinforcement learning","Software",0],
+    [34,"The software stack: Python, PyTorch, CUDA","Software",0],
+    [35,"Evaluation, bias and safety","Software",0],[36,"Frontiers and a theory reading list","Software",0]
+  ];
+  var KEY="ai-course-read-v1", read={};
+  try{ read=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ read={}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(read)); }catch(e){} }
+  var LIVE=DAYS.filter(function(d){return d[3];}).length;
+
+  // build rail + roadmap
+  var rail=document.getElementById("railList"), road=document.getElementById("roadList");
+  DAYS.forEach(function(d){
+    var n=d[0], li=document.createElement("li"), r=document.createElement("li");
+    var tag='<span class="tag">'+d[2]+'</span>';
+    if(d[3]){
+      li.innerHTML='<a href="#day-'+n+'" data-day="'+n+'"><span class="n">'+n+'</span><span>'+d[1]+'</span></a>';
+      r.innerHTML='<span class="n">'+n+'</span><a href="#day-'+n+'">'+d[1]+'</a>'+tag+'<span class="live">Ready</span>';
+    }else{
+      li.innerHTML='<span class="soon"><span class="n">'+n+'</span><span>'+d[1]+'</span></span>';
+      r.className="off";
+      r.innerHTML='<span class="n">'+n+'</span><span style="flex:1">'+d[1]+'</span>'+tag+'<span class="later">Planned</span>';
+    }
+    rail.appendChild(li); road.appendChild(r);
+  });
+
+  // lesson footers
+  document.querySelectorAll('article.page[id^="day-"]').forEach(function(a){
+    var n=+a.id.slice(4), f=document.createElement("div"); f.className="foot";
+    var prev=n>1?'<a class="btn" href="#day-'+(n-1)+'">← Day '+(n-1)+'</a>':'<a class="btn" href="#start">← Start</a>';
+    var nextLive=DAYS[n]&&DAYS[n][3];
+    var next=nextLive?'<a class="btn primary" href="#day-'+(n+1)+'">Day '+(n+1)+' →</a>':'<span style="font:500 14px var(--display);color:var(--muted)">Day '+(n+1)+' is being written</span>';
+    f.innerHTML=prev+'<span class="sp"></span><button class="btn read" type="button" data-read="'+n+'" aria-pressed="false">Mark as read</button>'+next;
+    a.appendChild(f);
+  });
+
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-read]");
+    if(b){ var n=b.getAttribute("data-read"); if(read[n]) delete read[n]; else read[n]=1; save(); paint(); return; }
+    if(e.target.closest("nav.rail a")) document.body.classList.remove("navopen");
+  });
+  var mb=document.getElementById("menuBtn");
+  mb.addEventListener("click",function(){ var o=document.body.classList.toggle("navopen"); mb.setAttribute("aria-expanded",o); });
+
+  function paint(){
+    var count=0;
+    document.querySelectorAll("nav.rail a[data-day]").forEach(function(a){ a.classList.toggle("done",!!read[a.getAttribute("data-day")]); });
+    document.querySelectorAll("[data-read]").forEach(function(b){
+      var on=!!read[b.getAttribute("data-read")]; b.setAttribute("aria-pressed",on); b.textContent=on?"Read ✓":"Mark as read";
+    });
+    DAYS.forEach(function(d){ if(d[3]&&read[d[0]]) count++; });
+    document.getElementById("progText").textContent=count+" of "+LIVE+" read";
+    document.getElementById("progBar").style.width=(100*count/LIVE)+"%";
+  }
+
+  function route(){
+    var h=(location.hash||"").slice(1)||"start";
+    var el=document.getElementById(h);
+    if(!el||!el.classList.contains("page")){ h="start"; }
+    document.querySelectorAll("article.page").forEach(function(p){ p.hidden=(p.id!==h); });
+    document.querySelectorAll("nav.rail a[data-day]").forEach(function(a){
+      if("day-"+a.getAttribute("data-day")===h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    });
+    window.scrollTo(0,0);
+    var t=h==="start"?"AI from the ground up":(document.querySelector("#"+h+" h2.title")||{}).textContent;
+    if(t&&h!=="start") document.title="Day "+h.slice(4)+": "+t+" · AI from the ground up"; else document.title="AI from the ground up";
+  }
+  window.addEventListener("hashchange",route);
+
+  // dice grid (Day 9)
+  (function(){
+    var s=document.getElementById("diceSvg"), ns="http://www.w3.org/2000/svg", x0=70, y0=40, c=36, html="";
+    html+='<text x="'+(x0+108)+'" y="18" class="tc tb">Die 1</text>';
+    html+='<text x="20" y="'+(y0+112)+'" class="tb">Die 2</text>';
+    for(var i=0;i<6;i++){
+      html+='<text x="'+(x0+i*c+17)+'" y="'+(y0-6)+'" class="tc tm s11">'+(i+1)+'</text>';
+      html+='<text x="'+(x0-10)+'" y="'+(y0+i*c+22)+'" class="tc tm s11">'+(i+1)+'</text>';
+      for(var j=0;j<6;j++){
+        var sum=i+j+2, hit=sum===7;
+        html+='<rect x="'+(x0+j*c)+'" y="'+(y0+i*c)+'" width="34" height="34" rx="6" class="'+(hit?'fo':'fp')+'"/>';
+        html+='<text x="'+(x0+j*c+17)+'" y="'+(y0+i*c+22)+'" class="tc s16'+(hit?' tb to':'')+'">'+sum+'</text>';
+      }
+    }
+    html+='<text x="330" y="70" class="tb s16">36 equally likely pairs</text>';
+    html+='<text x="330" y="100" class="to tb">6 pairs make 7</text>';
+    html+='<text x="330" y="124" class="s11 tm">1+6, 2+5, 3+4, 4+3, 5+2, 6+1</text>';
+    html+='<text x="330" y="160" class="tb ta">P(7) = 6 ÷ 36 = 1/6 ≈ 17%</text>';
+    html+='<text x="330" y="190" class="s11 tm">Only one pair makes 2 (1+1),</text><text x="330" y="206" class="s11 tm">so P(2) = 1/36 ≈ 3%.</text>';
+    s.innerHTML=html;
+  })();
+
+  paint(); route();
+})();
+</script>
+</body>
+</html>
