@@ -484,6 +484,66 @@ Read the remainders from bottom to top: 1101</pre>
     <figcaption>Gates are just switches wired together. A CPU is a vast number of gates running one loop.</figcaption>
   </figure>
 
+  <h3>How a NOT gate is built from switches</h3>
+  <p>AND and OR only pass a signal along, so a plain switch cannot flip anything. To make <b>NOT</b> you need a switch that works the opposite way: it conducts when the input is <i>off</i> and stops when the input is <i>on</i>. There are two classic ways to build one.</p>
+  <ul>
+    <li><b>Relay (1830s onward).</b> An electromagnet pulls a metal contact. If the contact is wired “normally closed”, power to the magnet pulls it open. Input on, lamp off. Input off, lamp on. Konrad Zuse’s 1941 Z3 computer was built from about two thousand relays like this.</li>
+    <li><b>Two transistors (today, called CMOS).</b> One transistor sits between the power line and the output and conducts when the input is 0. A second sits between the output and ground and conducts when the input is 1. Only one is on at a time, so the output is always connected firmly to either power or ground. Every gate in a modern chip is made of pairs like this.</li>
+  </ul>
+
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 292" role="img" aria-label="Two ways to build a NOT gate: a relay with a normally closed contact, and two transistor switches between power and ground">
+      <text x="20" y="22" class="tb">1. Relay with a normally closed contact</text>
+      <text x="300" y="22" class="tb">2. Two transistor switches (CMOS)</text>
+
+      <!-- relay circuit -->
+      <text x="72" y="52" class="tm s11">power +</text>
+      <path class="ln" d="M60 58 V86 M60 114 V150"/>
+      <circle cx="60" cy="100" r="14" class="fo"/><path class="orl" d="M50 90 L70 110 M70 90 L50 110" style="stroke-width:1.6"/>
+      <text x="82" y="104" class="s11 tm">lamp = output Q</text>
+      <circle cx="60" cy="150" r="4" class="fp"/><circle cx="60" cy="190" r="4" class="fp"/>
+      <path class="acl" d="M60 154 V186"/>
+      <path class="orl" d="M60 150 L88 174" style="stroke-dasharray:5 4"/>
+      <text x="96" y="186" class="s11 to">pulled open</text>
+      <path class="ln" d="M60 194 V214 M48 214 H72 M53 220 H67 M57 226 H63"/>
+      <text x="76" y="222" class="s11 tm">ground</text>
+      <rect x="150" y="146" width="56" height="44" rx="8" class="fa"/><text x="178" y="165" class="tc s11 tb">coil</text><text x="178" y="179" class="tc s11 tm">magnet</text>
+      <path class="dash" d="M150 168 H92"/>
+      <path class="ln" d="M178 190 V222" marker-start="url(#ah)"/>
+      <text x="178" y="240" class="tc tb s16 ta">A</text>
+      <text x="178" y="254" class="tc s11 tm">input</text>
+      <text x="20" y="272" class="s11 tm">A = 0: contact closed, lamp lights (Q = 1).</text>
+      <text x="20" y="288" class="s11 tm">A = 1: contact opens, lamp dark (Q = 0).</text>
+
+      <!-- CMOS circuit -->
+      <path class="ln" d="M420 40 V62 M420 106 V150 M420 194 V214 M408 214 H432 M413 220 H427 M417 226 H423"/>
+      <text x="420" y="34" class="tc tb s11">power +V</text>
+      <rect x="402" y="62" width="36" height="44" rx="8" class="fa"/><text x="420" y="89" class="tc tb">S1</text>
+      <rect x="402" y="150" width="36" height="44" rx="8" class="fa"/><text x="420" y="177" class="tc tb">S2</text>
+      <circle cx="420" cy="128" r="4" class="dot"/><path class="ln" d="M420 128 H500"/>
+      <text x="508" y="132" class="tb s16 ta">Q</text>
+      <text x="508" y="146" class="s11 tm">output</text>
+      <!-- input A wire -->
+      <path class="ln" d="M312 128 H360 M360 84 V172 M360 84 H390 M360 172 H402"/>
+      <circle cx="394" cy="84" r="4" class="fp"/>
+      <text x="304" y="124" class="te tb s16 ta">A</text>
+      <text x="304" y="140" class="te s11 tm">input</text>
+      <text x="448" y="82" class="tb s11">S1 conducts</text><text x="448" y="96" class="s11 tm">when A = 0</text>
+      <text x="448" y="170" class="tb s11">S2 conducts</text><text x="448" y="184" class="s11 tm">when A = 1</text>
+      <text x="420" y="244" class="tc s11 tm">The small circle on S1 means “reverse the control”.</text>
+      <text x="300" y="262" class="s11 tm">A = 0: S1 on, S2 off, Q joins +V (Q = 1).</text>
+      <text x="300" y="280" class="s11 tm">A = 1: S1 off, S2 on, Q joins ground (Q = 0).</text>
+    </svg>
+    <figcaption>Both circuits do the same job: whatever comes in, the opposite goes out.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table class="tt" style="max-width:220px">
+    <tr><th>A (in)</th><th>Q = NOT A (out)</th></tr>
+    <tr><td>0</td><td>1</td></tr>
+    <tr><td>1</td><td>0</td></tr>
+  </table></div>
+  <p>Notice what the two-transistor version also gives you: a strong, clean output. Because the output is always tied to power or ground, never left floating, noise cannot easily blur a 1 into a 0. That is one reason digital circuits are so reliable.</p>
+
   <p>Gates can add. To add two single bits, you need two answers: the digit to write and a “carry” to the next place. This tiny circuit is called a <b>half adder</b>.</p>
   <div class="table-wrap"><table class="tt">
     <tr><th>A</th><th>B</th><th>Sum digit<br>(A XOR B)</th><th>Carry<br>(A AND B)</th></tr>
