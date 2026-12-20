@@ -103,7 +103,7 @@ def parse(raw, exch):
             continue
         if (ser not in NSE_SHARES) if exch == "NSE" else (ser in BSE_DEBT):
             continue
-        r = dict(sym=at(f, iSym), name=at(f, iName), series=ser, open=num(at(f, iO)), high=num(at(f, iH)),
+        r = dict(sym=at(f, iSym), isin=at(f, c("ISIN")), name=at(f, iName), series=ser, open=num(at(f, iO)), high=num(at(f, iH)),
                  low=num(at(f, iL)), close=num(at(f, iC)), prev=num(at(f, iP)), volume=num(at(f, iV)), turnover=num(at(f, iT)))
         if not r["sym"] or r["close"] <= 0 or r["prev"] <= 0 or r["sym"] in by:
             continue
@@ -122,7 +122,9 @@ def latest(exch):
             try:
                 rows, by = parse(bhav_csv(exch, d), exch)
                 if len(rows) > 50:
-                    return dict(exchange=exch, source=f"{exch} bhavcopy", date=d, rows=rows, by=by)
+                    day = dict(exchange=exch, source=f"{exch} bhavcopy", date=d, rows=rows, by=by)
+                    mark_new_listings(day)
+                    return day
             except Missing:
                 pass
             except Exception as e:  # network trouble: remember it, try the day before
@@ -131,10 +133,45 @@ def latest(exch):
     raise RuntimeError(str(last) if last else "no bhavcopy in the last 12 days")
 
 
-def movers(day, gainers, liquid_only, count=COUNT):
-    out = [r for r in day["rows"]
-           if not (liquid_only and (r["turnover"] < 5e7 or r["close"] < 20))
-           and (r["change"] > 0 if gainers else r["change"] < 0)]
+def mark_new_listings(day):
+    """Marks shares that didn't trade on the previous trading day. On a share's first day the 'previous close'
+    is its issue price, so the change is the listing gain (ATOMBERG +40% on 18 Dec 2026); for a share that
+    hadn't traded it is several days' move. Neither is one day's move, and brokers' top gainers leave them out."""
+    d = day["date"] - dt.timedelta(days=1)
+    for _ in range(8):
+        if d.weekday() < 5:
+            try:
+                _, before = parse(bhav_csv(day["exchange"], d), day["exchange"])
+                if len(before) > 50:
+                    for r in day["rows"]:
+                        r["new"] = r["sym"] not in before
+                    return
+            except Exception:
+                pass
+        d -= dt.timedelta(days=1)
+
+
+NIFTY500_URL = "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv"
+
+
+def nifty500():
+    """ISINs of the Nifty 500, NSE's broad index: the list most brokers' top gainers and losers use."""
+    rd = csv.DictReader(io.StringIO(get(NIFTY500_URL).decode("utf-8", "replace")))
+    return {(row.get("ISIN Code") or "").strip() for row in rd} - {""}
+
+
+def movers(day, gainers, universe, count=COUNT, index=None):
+    """universe: 'n500' (Nifty 500 members), 'liquid' (≥ ₹5 crore traded, price ≥ ₹20) or 'all'.
+    New listings are always left out (see mark_new_listings)."""
+    def keep(r):
+        if r.get("new"):
+            return False
+        if universe == "n500":
+            return r["isin"] in index
+        if universe == "liquid":
+            return r["turnover"] >= 5e7 and r["close"] >= 20
+        return True
+    out = [r for r in day["rows"] if keep(r) and (r["change"] > 0 if gainers else r["change"] < 0)]
     out.sort(key=lambda r: -r["change"] if gainers else r["change"])
     return out[:count]
 
@@ -427,10 +464,17 @@ def build_exchange(exch):
     day = latest(exch)
     picks = {}
     lists = {}
-    for liq in (True, False):
+    try:
+        index = nifty500()
+    except Exception as e:
+        print(exch, "no Nifty 500 list:", e, file=sys.stderr)
+        index = None
+    for uni in ("n500", "liquid"):
+        if uni == "n500" and not index:
+            continue
         for gainers in (True, False):
-            rows = movers(day, gainers, liq)
-            lists[("liquid" if liq else "all") + ("_gainers" if gainers else "_losers")] = [r["sym"] for r in rows]
+            rows = movers(day, gainers, uni, index=index)
+            lists[uni + ("_gainers" if gainers else "_losers")] = [r["sym"] for r in rows]
             for r in rows:
                 picks[r["sym"]] = r
     stocks = {}
@@ -447,7 +491,7 @@ def build_exchange(exch):
             stocks[sym] = dict(sym=sym, name=r["name"], close=r["close"], prev=r["prev"], change=round(r["change"], 4),
                                turnover=r["turnover"], **res)
     return dict(exchange=exch, source=day["source"], date=day["date"].isoformat(), shares=len(day["rows"]),
-                lists=lists, stocks=stocks)
+                left_out=sum(1 for r in day["rows"] if r.get("new")), lists=lists, stocks=stocks)
 
 
 def main():

@@ -43,7 +43,7 @@
   <a class="back" href="../">‹ Hello apps</a>
   <div class="top"><h1>Hello Nsebse</h1><button class="chip" id="refresh">↻ Refresh</button></div>
   <p class="sub" id="sub">Loading the latest bhavcopy…</p>
-  <div><button class="chip on" id="nse">NSE</button><button class="chip" id="bse">BSE</button><button class="chip on" id="liq">Liquid only</button></div>
+  <div><button class="chip on" id="nse">NSE</button><button class="chip" id="bse">BSE</button><button class="chip on" id="liq" title="On: only Nifty 500 shares, like most brokers' top gainers. Off: every share with at least ₹5 crore traded and price ≥ ₹20">Nifty 500</button></div>
   <div class="box" id="summary"></div>
   <div id="list"></div>
   <p class="disc">Not investment advice. The ranges come only from each share's past volatility (ATR and Bollinger width).
@@ -56,7 +56,7 @@
 const $ = id => document.getElementById(id);
 const C = { GREEN: "#34C759", AMBER: "#FFB020", RED: "#FF453A", DIM: "#9A9A9A" };
 let data = null;
-const pref = { exch: localStorage.getItem("nsebse.exch") || "NSE", liquid: localStorage.getItem("nsebse.liquid") !== "0" };
+const pref = { exch: localStorage.getItem("nsebse.exch") || "NSE", n500: localStorage.getItem("nsebse.n500") !== "0" };
 
 const f2 = v => v == null ? "–" : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const f1 = v => v == null ? "–" : v.toFixed(1);
@@ -79,14 +79,16 @@ async function load() {
 
 function render() {
   $("nse").classList.toggle("on", pref.exch === "NSE"); $("bse").classList.toggle("on", pref.exch === "BSE");
-  $("liq").classList.toggle("on", pref.liquid);
+  $("liq").classList.toggle("on", pref.n500);
   if (!data) return;
   let ex = data.exchanges[pref.exch], fallback = "";
   if (!ex) { const other = pref.exch === "NSE" ? "BSE" : "NSE"; ex = data.exchanges[other]; fallback = `  ·  ${pref.exch} didn't answer, showing ${other}`; }
   const gen = new Date(data.generated).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   $("sub").textContent = `${ex.source}  ·  ${day(ex.date)}  ·  ${ex.shares.toLocaleString("en-US")} shares${fallback}  ·  updated ${gen}`;
   const list = $("list"); list.replaceChildren();
-  const key = pref.liquid ? "liquid" : "all", shown = [];
+  const key = pref.n500 && ex.lists.n500_gainers ? "n500" : "liquid", shown = [];
+  const scope = key === "n500" ? "Nifty 500 shares" : (pref.n500 ? "Nifty 500 list unavailable, " : "") + "shares with ≥ ₹5 cr traded";
+  $("sub").textContent += `  ·  ${scope}` + (ex.left_out ? `, leaving out ${ex.left_out} that didn't trade the day before (new listings)` : "");
   for (const gainers of [true, false]) {
     const h = document.createElement("h2"); h.className = gainers ? "g" : "l"; h.textContent = gainers ? "Top 5 gainers" : "Top 5 losers"; list.append(h);
     const syms = ex.lists[key + (gainers ? "_gainers" : "_losers")];
@@ -232,7 +234,7 @@ function chart(cv, s) {
 
 $("nse").onclick = () => { pref.exch = "NSE"; localStorage.setItem("nsebse.exch", "NSE"); render(); };
 $("bse").onclick = () => { pref.exch = "BSE"; localStorage.setItem("nsebse.exch", "BSE"); render(); };
-$("liq").onclick = () => { pref.liquid = !pref.liquid; localStorage.setItem("nsebse.liquid", pref.liquid ? "1" : "0"); render(); };
+$("liq").onclick = () => { pref.n500 = !pref.n500; localStorage.setItem("nsebse.n500", pref.n500 ? "1" : "0"); render(); };
 $("refresh").onclick = load;
 addEventListener("resize", drawAll);
 load();
