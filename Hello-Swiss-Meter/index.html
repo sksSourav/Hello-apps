@@ -489,7 +489,7 @@ function drawMotion() {
   T(!isNaN(sp) ? `${sp.toFixed(0)} km/h` : "– km/h", 0, DG.DOWN - 6, 14, !isNaN(sp) ? "#ededed" : "#9a9a9a", true);   // speed in numbers, under the dial
   g.restore();
   // small gimbal in the dial's lower left corner, small level in its lower right (drawn at 36 px, shrunk to 3/4)
-  const cx0 = W / 2, cy0 = 8 + DG.UP * sc, f = 0.75 * sc, GR = 36, gx = cx0 - (DG.HALF_W - 50) * sc, gy = cy0 + 118 * sc;
+  const cx0 = W / 2, cy0 = 8 + DG.UP * sc, f = 0.75 * sc, GR = 36, gx = cx0 - (DG.HALF_W - 50) * sc, gy = cy0 + 140 * sc;
   const shrink = (x, y) => { g.save(); g.translate(x, y); g.scale(f, f); g.translate(-x, -y); };
   shrink(gx, gy);
   // seen from above and to the side: yaw ring on the ground, pitch ring along the phone, roll ring across it.
