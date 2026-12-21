@@ -1003,7 +1003,9 @@ power ≈ 150 watts</pre>
   <h2 class="title">Logic gates and the CPU</h2>
   <p class="lede">Switches become “thinking” when you wire them so that one switch’s state decides another’s.</p>
 
-  <h3>The idea</h3>
+  <div class="deeper"><h3>In this chapter</h3><p><button type="button" class="chip" data-scroll="c3-idea">1. Three basic gates</button> <button type="button" class="chip" data-scroll="c3-not">2. Building NOT</button> <button type="button" class="chip" data-scroll="c3-family">3. The gate family</button> <button type="button" class="chip" data-scroll="c3-nand">4. NAND rules them all</button> <button type="button" class="chip" data-scroll="c3-algebra">5. The algebra of logic</button> <button type="button" class="chip" data-scroll="c3-adder">6. Adding numbers</button> <button type="button" class="chip" data-scroll="c3-memory">7. Gates that remember</button> <button type="button" class="chip" data-scroll="c3-cpu">8. Inside a CPU</button> <button type="button" class="chip" data-scroll="c3-program">9. Running a tiny program</button> <button type="button" class="chip" data-scroll="c3-speed">10. Making it fast</button> <button type="button" class="chip" data-scroll="c3-practice">11. Practice problems</button></p></div>
+
+  <h3 id="c3-idea">The idea</h3>
   <p>Put two switches in a row on a wire to a lamp. The lamp lights only if the first <i>and</i> the second are on. That is an <b>AND gate</b>. Put them side by side instead, and the lamp lights if the first <i>or</i> the second is on. That is an <b>OR gate</b>. A third gate, <b>NOT</b>, simply flips 0 to 1 and 1 to 0.</p>
 
   <figure class="fig">
@@ -1034,7 +1036,7 @@ power ≈ 150 watts</pre>
     <figcaption>Gates are just switches wired together. A CPU is a vast number of gates running one loop.</figcaption>
   </figure>
 
-  <h3>How a NOT gate is built from switches</h3>
+  <h3 id="c3-not">How a NOT gate is built from switches</h3>
   <p>AND and OR only pass a signal along, so a plain switch cannot flip anything. To make <b>NOT</b> you need a switch that works the opposite way: it conducts when the input is <i>off</i> and stops when the input is <i>on</i>. There are two classic ways to build one.</p>
   <ul>
     <li><b>Relay (1830s onward).</b> An electromagnet pulls a metal contact. If the contact is wired “normally closed”, power to the magnet pulls it open. Input on, lamp off. Input off, lamp on. Konrad Zuse’s 1941 Z3 computer was built from about two thousand relays like this.</li>
@@ -1105,6 +1107,302 @@ power ≈ 150 watts</pre>
   <p>Look at the last row: 1 + 1 gives sum 0, carry 1. That is binary 10, which is two. Chain many adders and you can add any numbers. Multiply, compare, and move data are built the same way.</p>
   <p>A <b>CPU</b> (central processing unit) is billions of gates wired to follow a list of instructions. Its <b>clock</b> ticks to keep everything in step. A 3 GHz chip ticks three billion times a second.</p>
 
+  <h3 id="c3-family">The gate family</h3>
+  <p>Engineers draw each gate with its own shape. A small circle means “then flip the answer”.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 200" role="img" aria-label="Symbols for AND, OR, NOT, NAND, NOR and XOR gates">
+<path class="fa" d="M55 14 H83 A22 20 0 0 1 83 54 H55 Z" />
+<path class="ln" d="M33 24 H55" />
+<path class="ln" d="M33 44 H55" />
+<path class="ln" d="M105 34 H127" />
+<text x="77" y="74" class="tc tb">AND</text>
+<text x="77" y="90" class="tc s11 tm">1 if both are 1</text>
+<path class="fa" d="M245 14 Q281 14 297 34 Q281 54 245 54 Q259 34 245 14 Z" />
+<path class="ln" d="M223 24 H251" />
+<path class="ln" d="M223 44 H251" />
+<path class="ln" d="M297 34 H319" />
+<text x="267" y="74" class="tc tb">OR</text>
+<text x="267" y="90" class="tc s11 tm">1 if either is 1</text>
+<path class="fa" d="M435 14 L479 34 L435 54 Z" />
+<circle cx="484" cy="34" r="5" class="fp"/>
+<path class="ln" d="M413 34 H435" />
+<path class="ln" d="M489 34 H511" />
+<text x="457" y="74" class="tc tb">NOT</text>
+<text x="457" y="90" class="tc s11 tm">flips the input</text>
+<path class="fa" d="M55 114 H83 A22 20 0 0 1 83 154 H55 Z" />
+<circle cx="110" cy="134" r="5" class="fp"/>
+<path class="ln" d="M33 124 H55" />
+<path class="ln" d="M33 144 H55" />
+<path class="ln" d="M115 134 H137" />
+<text x="77" y="174" class="tc tb">NAND</text>
+<text x="77" y="190" class="tc s11 tm">0 only if both are 1</text>
+<path class="fa" d="M245 114 Q281 114 297 134 Q281 154 245 154 Q259 134 245 114 Z" />
+<circle cx="302" cy="134" r="5" class="fp"/>
+<path class="ln" d="M223 124 H251" />
+<path class="ln" d="M223 144 H251" />
+<path class="ln" d="M307 134 H329" />
+<text x="267" y="174" class="tc tb">NOR</text>
+<text x="267" y="190" class="tc s11 tm">1 only if both are 0</text>
+<path class="fa" d="M435 114 Q471 114 487 134 Q471 154 435 154 Q449 134 435 114 Z" />
+<path class="ln" d="M427 114 Q441 134 427 154" />
+<path class="ln" d="M405 124 H433" />
+<path class="ln" d="M405 144 H433" />
+<path class="ln" d="M487 134 H509" />
+<text x="457" y="174" class="tc tb">XOR</text>
+<text x="457" y="190" class="tc s11 tm">1 if they differ</text>
+    </svg>
+    <figcaption>Inputs enter on the left and the answer leaves on the right.</figcaption>
+  </figure>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>NAND</th><th>NOR</th><th>XOR</th></tr>
+    <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+    <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+    <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+    <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+  </table></div>
+  <h3 id="c3-nand">NAND rules them all</h3>
+  <p>In CMOS chips, NAND is one of the cheapest gates to build: four transistors. An AND needs six, because it is a NAND followed by a NOT.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 262" role="img" aria-label="A CMOS NAND gate: two p-type transistors in parallel above two n-type transistors in series">
+<text x="280" y="16" class="tc tb">NAND from four transistors</text>
+<path class="ln" d="M170 38 H390" />
+<text x="398" y="42" class="s11 tb">power +V</text>
+<path class="ln" d="M200 38 V56 M200 96 V116" />
+<rect x="180" y="56" width="40" height="40" rx="8" class="fo"/>
+<text x="200" y="81" class="tc tb">P1</text>
+<path class="ln" d="M360 38 V56 M360 96 V116" />
+<rect x="340" y="56" width="40" height="40" rx="8" class="fo"/>
+<text x="360" y="81" class="tc tb">P2</text>
+<text x="172" y="80" class="te s11">on if A = 0</text>
+<text x="388" y="80" class="s11">on if B = 0</text>
+<path class="ln" d="M200 116 H360 M280 116 V136 M280 116 H440" />
+<circle cx="280" cy="116" r="4" class="dot"/>
+<text x="448" y="121" class="tb s16 ta">Q</text>
+<rect x="260" y="136" width="40" height="36" rx="8" class="fa"/>
+<text x="280" y="159" class="tc tb">N1</text>
+<text x="310" y="159" class="s11">on if A = 1</text>
+<path class="ln" d="M280 172 V190" />
+<rect x="260" y="190" width="40" height="36" rx="8" class="fa"/>
+<text x="280" y="213" class="tc tb">N2</text>
+<text x="310" y="213" class="s11">on if B = 1</text>
+<path class="ln" d="M280 226 V242 M268 242 H292 M273 248 H287 M277 254 H283" />
+<text x="20" y="150" class="s11 tm">Top pair side by side:</text>
+<text x="20" y="166" class="s11 tm">either can pull Q to 1.</text>
+<text x="20" y="196" class="s11 tm">Bottom pair in a row:</text>
+<text x="20" y="212" class="s11 tm">both needed to pull Q to 0.</text>
+    </svg>
+    <figcaption>Only when A and B are both 1 does the path to ground open and pull Q down to 0.</figcaption>
+  </figure>
+  <p>Every other gate can be made from NAND alone:</p>
+<pre class="calc">NOT A    = A NAND A
+A AND B  = NOT (A NAND B)
+A OR B   = (NOT A) NAND (NOT B)</pre>
+  <p>Charles Sanders Peirce saw around 1880 that a single operation is enough, and Henry Sheffer published the idea in 1913.</p>
+  <h3 id="c3-algebra">The algebra of logic</h3>
+  <p>Logic has rules like ordinary algebra. Write AND as ·, OR as + and NOT as a bar, shown here as ¬.</p>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>Rule</th><th>In symbols</th><th>In words</th></tr>
+    <tr><td>Identity</td><td>A · 1 = A, A + 0 = A</td><td>a neutral input changes nothing</td></tr>
+    <tr><td>Domination</td><td>A · 0 = 0, A + 1 = 1</td><td>one input decides it all</td></tr>
+    <tr><td>Complement</td><td>A · ¬A = 0, A + ¬A = 1</td><td>something is true or it is not</td></tr>
+    <tr><td>Distribution</td><td>A·(B + C) = A·B + A·C</td><td>multiply out, as in school</td></tr>
+    <tr><td>De Morgan</td><td>¬(A·B) = ¬A + ¬B</td><td>“not both” means “one or the other is missing”</td></tr>
+  </table></div>
+  <p>Augustus De Morgan stated his laws in the 1840s. Chip design software uses rules like these to shrink a circuit: fewer gates means less area, less power and more speed.</p>
+  <h3 id="c3-adder">Adding numbers</h3>
+  <p>The half adder above cannot accept a carry from the column to its right. A <b>full adder</b> takes three inputs: A, B and the incoming carry.</p>
+<pre class="calc">sum       = A XOR B XOR carry_in
+carry_out = (A AND B) OR (carry_in AND (A XOR B))</pre>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 172" role="img" aria-label="Four full adders in a chain adding 6 and 7, with the carry passing from right to left">
+<text x="280" y="18" class="tc tb">6 + 7 = 13, or 0110 + 0111 = 1101</text>
+<rect x="440" y="70" width="70" height="50" rx="8" class="fa"/>
+<text x="475" y="100" class="tc s11 tb">adder 0</text>
+<text x="475" y="42" class="tc s11">A=0  B=1</text>
+<path class="ln" d="M475 50 V68" marker-end="url(#ah)"/>
+<path class="ln" d="M475 120 V142" marker-end="url(#ah)"/>
+<text x="475" y="160" class="tc tb ta">S = 1</text>
+<path class="orl" d="M440 95 H392" marker-end="url(#ao)"/>
+<text x="415" y="88" class="tc s11 to">c=0</text>
+<rect x="320" y="70" width="70" height="50" rx="8" class="fa"/>
+<text x="355" y="100" class="tc s11 tb">adder 1</text>
+<text x="355" y="42" class="tc s11">A=1  B=1</text>
+<path class="ln" d="M355 50 V68" marker-end="url(#ah)"/>
+<path class="ln" d="M355 120 V142" marker-end="url(#ah)"/>
+<text x="355" y="160" class="tc tb ta">S = 0</text>
+<path class="orl" d="M320 95 H272" marker-end="url(#ao)"/>
+<text x="295" y="88" class="tc s11 to">c=1</text>
+<rect x="200" y="70" width="70" height="50" rx="8" class="fa"/>
+<text x="235" y="100" class="tc s11 tb">adder 2</text>
+<text x="235" y="42" class="tc s11">A=1  B=1</text>
+<path class="ln" d="M235 50 V68" marker-end="url(#ah)"/>
+<path class="ln" d="M235 120 V142" marker-end="url(#ah)"/>
+<text x="235" y="160" class="tc tb ta">S = 1</text>
+<path class="orl" d="M200 95 H152" marker-end="url(#ao)"/>
+<text x="175" y="88" class="tc s11 to">c=1</text>
+<rect x="80" y="70" width="70" height="50" rx="8" class="fa"/>
+<text x="115" y="100" class="tc s11 tb">adder 3</text>
+<text x="115" y="42" class="tc s11">A=0  B=0</text>
+<path class="ln" d="M115 50 V68" marker-end="url(#ah)"/>
+<path class="ln" d="M115 120 V142" marker-end="url(#ah)"/>
+<text x="115" y="160" class="tc tb ta">S = 1</text>
+<path class="orl" d="M80 95 H42" marker-end="url(#ao)"/>
+<text x="60" y="88" class="tc s11 to">c=0</text>
+    </svg>
+    <figcaption>A ripple-carry adder. Read it from the right, as you would add by hand. “c” is the carry.</figcaption>
+  </figure>
+  <p>The catch: the leftmost adder must wait for the carry to ripple through all the others. Real chips use <b>carry-lookahead</b> circuits that work out carries in advance, spending extra gates to save time.</p>
+  <h3 id="c3-memory">Gates that remember</h3>
+  <p>So far the output depends only on what goes in right now. Feed a gate’s output back into its own inputs and something new appears: <b>memory</b>. This is a <b>latch</b>.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 206" role="img" aria-label="Two cross-connected NOR gates forming a set-reset latch that stores one bit">
+<path class="fa" d="M240 30 Q276 30 292 50 Q276 70 240 70 Q254 50 240 30 Z" />
+<circle cx="297" cy="50" r="5" class="fp"/>
+<path class="fa" d="M240 130 Q276 130 292 150 Q276 170 240 170 Q254 150 240 130 Z" />
+<circle cx="297" cy="150" r="5" class="fp"/>
+<path class="ln" d="M150 40 H246 M150 160 H246" />
+<text x="140" y="45" class="te tb">R (reset)</text>
+<text x="140" y="165" class="te tb">S (set)</text>
+<path class="ln" d="M302 50 H430 M302 150 H430" />
+<text x="440" y="55" class="tb ta">Q (stored bit)</text>
+<text x="440" y="155" class="tb">not Q</text>
+<path class="orl" d="M350 50 V76 L200 124 V140 H247" />
+<path class="acl" d="M350 150 V124 L200 76 V60 H247" />
+<circle cx="350" cy="50" r="4" class="dot2"/>
+<circle cx="350" cy="150" r="4" class="dot"/>
+<text x="280" y="196" class="tc s11 tm">Each NOR gate feeds the other, so the pair holds its state.</text>
+    </svg>
+    <figcaption>Pulse S and Q becomes 1. Pulse R and Q becomes 0. Leave both at 0 and it remembers.</figcaption>
+  </figure>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>S</th><th>R</th><th>Q afterwards</th></tr>
+    <tr><td>1</td><td>0</td><td>1 (set)</td></tr>
+    <tr><td>0</td><td>1</td><td>0 (reset)</td></tr>
+    <tr><td>0</td><td>0</td><td>unchanged (remembers)</td></tr>
+    <tr><td>1</td><td>1</td><td>not allowed</td></tr>
+  </table></div>
+  <p>Eccles and Jordan built the first such “flip-flop” with vacuum tubes in 1918. Add a clock signal and you get a <b>flip-flop</b> that changes only on the tick. A row of 64 flip-flops makes one 64-bit <b>register</b>. The clock lets signals settle before anything is saved, so the whole chip moves in step.</p>
+  <h3 id="c3-cpu">Inside a CPU</h3>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 256" role="img" aria-label="Block diagram of a CPU: program counter, instruction register, control unit, registers and arithmetic unit, connected to memory">
+<rect x="165" y="10" width="388" height="236" rx="14" class="fg"/>
+<text x="542" y="30" class="te tb s16">CPU</text>
+<rect x="8" y="30" width="112" height="200" rx="8" class="fp"/>
+<text x="64" y="130" class="tc tb">Memory</text>
+<text x="64" y="145" class="tc s11 tm">code and data</text>
+<rect x="185" y="50" width="112" height="42" rx="8" class="fa"/>
+<text x="241" y="71" class="tc tb">Program counter</text>
+<text x="241" y="86" class="tc s11 tm">next address</text>
+<rect x="185" y="112" width="112" height="42" rx="8" class="fa"/>
+<text x="241" y="133" class="tc tb">Instruction reg.</text>
+<text x="241" y="148" class="tc s11 tm">current order</text>
+<rect x="185" y="180" width="112" height="46" rx="8" class="fo"/>
+<text x="241" y="203" class="tc tb">Control unit</text>
+<text x="241" y="218" class="tc s11 tm">decodes</text>
+<rect x="328" y="80" width="90" height="108" rx="8" class="fa"/>
+<text x="373" y="134" class="tc tb">Registers</text>
+<text x="373" y="149" class="tc s11 tm">tiny, fast</text>
+<rect x="450" y="96" width="86" height="76" rx="8" class="fo"/>
+<text x="493" y="134" class="tc tb">ALU</text>
+<text x="493" y="149" class="tc s11 tm">does maths</text>
+<path class="ln" d="M185 70 H123" marker-end="url(#ah)"/>
+<text x="143" y="62" class="tc s11 tm">where?</text>
+<path class="ln" d="M120 132 H183" marker-end="url(#ah)"/>
+<text x="143" y="124" class="tc s11 tm">what</text>
+<path class="ln" d="M241 154 V178" marker-end="url(#ah)"/>
+<path class="dash" d="M297 204 H493 V175" marker-end="url(#ah)"/>
+<text x="395" y="220" class="tc s11 tm">commands</text>
+<path class="ln" d="M418 115 H448" marker-end="url(#ah)"/>
+<path class="ln" d="M450 155 H420" marker-end="url(#ah)"/>
+<path class="ln" d="M122 38 H373 V78" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="250" y="30" class="tc s11 tm">load / store</text>
+    </svg>
+    <figcaption>Solid lines carry data and addresses. The dashed line carries commands.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Program counter:</b> remembers where the next instruction is.</li>
+    <li><b>Instruction register:</b> holds the instruction being worked on.</li>
+    <li><b>Control unit:</b> reads it and switches the right circuits on.</li>
+    <li><b>Registers:</b> a few very fast slots for numbers in use.</li>
+    <li><b>ALU (arithmetic logic unit):</b> the adders and gates that do the work.</li>
+  </ul>
+  <h3 id="c3-program">Running a tiny program</h3>
+  <p>Suppose memory slot 100 holds 6 and slot 101 holds 7. We want their sum in slot 102. In a simple made-up machine language:</p>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>Step</th><th>Instruction</th><th>What happens</th></tr>
+    <tr><td>1</td><td><code>LOAD R1, [100]</code></td><td>register 1 now holds 6</td></tr>
+    <tr><td>2</td><td><code>LOAD R2, [101]</code></td><td>register 2 now holds 7</td></tr>
+    <tr><td>3</td><td><code>ADD R3, R1, R2</code></td><td>the ALU puts 13 in register 3</td></tr>
+    <tr><td>4</td><td><code>STORE R3, [102]</code></td><td>memory slot 102 now holds 13</td></tr>
+  </table></div>
+  <p>Each line is itself stored as a pattern of bits. When you write <code>c = a + b</code> in Python, layers of software turn it into many instructions like these. Grace Hopper wrote one of the first tools that translated human-friendly code into machine code (A-0, 1952). The first stored program ran on the Manchester “Baby” computer in 1948.</p>
+  <h3 id="c3-speed">Making it fast</h3>
+  <p><b>Pipelining</b> works like a car factory. Do not wait for one instruction to finish before starting the next: give each stage its own job.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 194" role="img" aria-label="Pipeline diagram with four instructions overlapping across eight clock ticks">
+<text x="10" y="18" class="tb s11">Clock tick →</text>
+<text x="114" y="18" class="tc s11 tm">1</text>
+<text x="170" y="18" class="tc s11 tm">2</text>
+<text x="226" y="18" class="tc s11 tm">3</text>
+<text x="282" y="18" class="tc s11 tm">4</text>
+<text x="338" y="18" class="tc s11 tm">5</text>
+<text x="394" y="18" class="tc s11 tm">6</text>
+<text x="450" y="18" class="tc s11 tm">7</text>
+<text x="506" y="18" class="tc s11 tm">8</text>
+<text x="10" y="49" class="s11">instruction 1</text>
+<rect x="89" y="30" width="52" height="28" rx="5" class="fa"/>
+<text x="115" y="48" class="tc s11">fetch</text>
+<rect x="145" y="30" width="52" height="28" rx="5" class="fa"/>
+<text x="171" y="48" class="tc s11">decode</text>
+<rect x="201" y="30" width="52" height="28" rx="5" class="fo"/>
+<text x="227" y="48" class="tc s11">run</text>
+<rect x="257" y="30" width="52" height="28" rx="5" class="fa"/>
+<text x="283" y="48" class="tc s11">memory</text>
+<rect x="313" y="30" width="52" height="28" rx="5" class="fa"/>
+<text x="339" y="48" class="tc s11">save</text>
+<text x="10" y="83" class="s11">instruction 2</text>
+<rect x="145" y="64" width="52" height="28" rx="5" class="fa"/>
+<text x="171" y="82" class="tc s11">fetch</text>
+<rect x="201" y="64" width="52" height="28" rx="5" class="fa"/>
+<text x="227" y="82" class="tc s11">decode</text>
+<rect x="257" y="64" width="52" height="28" rx="5" class="fo"/>
+<text x="283" y="82" class="tc s11">run</text>
+<rect x="313" y="64" width="52" height="28" rx="5" class="fa"/>
+<text x="339" y="82" class="tc s11">memory</text>
+<rect x="369" y="64" width="52" height="28" rx="5" class="fa"/>
+<text x="395" y="82" class="tc s11">save</text>
+<text x="10" y="117" class="s11">instruction 3</text>
+<rect x="201" y="98" width="52" height="28" rx="5" class="fa"/>
+<text x="227" y="116" class="tc s11">fetch</text>
+<rect x="257" y="98" width="52" height="28" rx="5" class="fa"/>
+<text x="283" y="116" class="tc s11">decode</text>
+<rect x="313" y="98" width="52" height="28" rx="5" class="fo"/>
+<text x="339" y="116" class="tc s11">run</text>
+<rect x="369" y="98" width="52" height="28" rx="5" class="fa"/>
+<text x="395" y="116" class="tc s11">memory</text>
+<rect x="425" y="98" width="52" height="28" rx="5" class="fa"/>
+<text x="451" y="116" class="tc s11">save</text>
+<text x="10" y="151" class="s11">instruction 4</text>
+<rect x="257" y="132" width="52" height="28" rx="5" class="fa"/>
+<text x="283" y="150" class="tc s11">fetch</text>
+<rect x="313" y="132" width="52" height="28" rx="5" class="fa"/>
+<text x="339" y="150" class="tc s11">decode</text>
+<rect x="369" y="132" width="52" height="28" rx="5" class="fo"/>
+<text x="395" y="150" class="tc s11">run</text>
+<rect x="425" y="132" width="52" height="28" rx="5" class="fa"/>
+<text x="451" y="150" class="tc s11">memory</text>
+<rect x="481" y="132" width="52" height="28" rx="5" class="fa"/>
+<text x="507" y="150" class="tc s11">save</text>
+<text x="280" y="184" class="tc s11 tm">Four instructions finish in 8 ticks instead of 20.</text>
+    </svg>
+    <figcaption>A simplified five-stage pipeline.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Branch prediction:</b> at an “if”, the CPU guesses which way to go and carries on. A wrong guess means throwing work away. In 2018 the Spectre flaw showed that this guessing could leak secrets.</li>
+    <li><b>Caches</b> keep recent data close (Chapter 4).</li>
+    <li><b>Several cores</b> run different tasks at once (Chapter 5).</li>
+  </ul>
+  <p>The list of instructions a CPU understands is its <b>instruction set</b>. The big families today are <b>x86</b> (most PCs, from 1978), <b>ARM</b> (most phones, from 1985) and <b>RISC-V</b> (free and open, from 2010).</p>
   <h3>Then and now</h3>
   <div class="then-now">
     <div><h4>Why it was invented</h4>
@@ -1141,11 +1439,34 @@ power ≈ 150 watts</pre>
     <p class="dex"><b>Try it:</b> Een plus een is twee. In binair is dat tien. <i>One plus one is two. In binary that is ten (“10”).</i></p>
   </aside>
 
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Words of logic</h3>
+    <p class="sub">Note: <b>waar</b> means both “where” and “true”. The sentence tells you which.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>en</td><td>en</td><td>and</td></tr>
+      <tr><td>of</td><td>of</td><td>or</td></tr>
+      <tr><td>niet</td><td>neet</td><td>not</td></tr>
+      <tr><td>waar / onwaar</td><td>vaar / ON-vaar</td><td>true / false</td></tr>
+      <tr><td>als … dan</td><td>als … dahn</td><td>if … then</td></tr>
+      <tr><td>de poort</td><td>duh pohrt</td><td>the gate</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Als A en B waar zijn, dan brandt de lamp. <i>If A and B are true, then the lamp is lit.</i></p>
+  </aside>
+
   <h3>Check yourself</h3>
   <details class="q"><summary>Which gate lights the lamp only when both switches are on?</summary><p>AND. Two switches in a row.</p></details>
   <details class="q"><summary>In the half adder, what does 1 + 1 produce?</summary><p>Sum digit 0 and carry 1, which together read “10” in binary, the number two.</p></details>
   <details class="q"><summary>What are the three steps of the CPU loop?</summary><p>Fetch, decode, execute. Then repeat.</p></details>
 
+  <h3 id="c3-practice">Practice problems</h3>
+  <details class="q"><summary>What is 1 XOR 1?</summary><p>0, because the inputs are the same.</p></details>
+  <details class="q"><summary>What is 1 NAND 0?</summary><p>1. NAND gives 0 only when both inputs are 1.</p></details>
+  <details class="q"><summary>Simplify A · 1 + A · 0.</summary><p>A · 1 is A, and A · 0 is 0, so the answer is A.</p></details>
+  <details class="q"><summary>Use De Morgan on “not (A or B)”.</summary><p>(not A) and (not B).</p></details>
+  <details class="q"><summary>A full adder gets A = 1, B = 1, carry in = 1. What comes out?</summary><p>Sum 1, carry out 1: binary 11, which is three.</p></details>
+  <details class="q"><summary>In a latch, S = 0 and R = 0. What is Q?</summary><p>Whatever it was before. That is the memory.</p></details>
+  <details class="q"><summary>Without a pipeline, how many ticks do 4 five-stage instructions take?</summary><p>4 × 5 = 20.</p></details>
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Universality.</b> The set {AND, NOT} can build every other logic gate. A single gate type, NAND, is enough on its own. So the whole of digital computing rests on one tiny building block.</p>
     <p><b>Church–Turing thesis.</b> Anything that can be computed by any step-by-step method can be computed by a Turing machine. A real CPU is a physical, finite version of that idea.</p>
