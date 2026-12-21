@@ -133,6 +133,8 @@ details.q p{margin:0;padding:0 14px 12px 46px;font-size:16px}
 
 pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow-x:auto;line-height:1.7;margin:0 0 14px}
 .sv .bin{font-family:var(--mono);font-size:13px}
+.chip{font:500 14px var(--display);border:1px solid var(--line);background:var(--panel);color:var(--accent);border-radius:99px;padding:4px 12px;margin:0 4px 8px 0;cursor:pointer}
+.page h3[id]{scroll-margin-top:70px}
 .tt{margin:0 0 14px;width:100%;border-collapse:collapse;font-size:16px;max-width:420px}
 .tt th,.tt td{border:1px solid var(--line);padding:5px 10px;text-align:center;background:var(--panel)}
 .tt th{font:600 13px var(--display);background:var(--accent-soft)}
@@ -189,7 +191,7 @@ pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1
 
 <div class="shell">
 <nav class="rail" id="rail" aria-label="Lessons">
-  <h2>Chapter 0 + 36 days</h2>
+  <h2>37 chapters</h2>
   <ol id="railList"></ol>
 </nav>
 
@@ -199,7 +201,7 @@ pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1
 <article class="page" id="start">
   <p class="kicker">Start here</p>
   <h1>AI from the ground up</h1>
-  <p class="lede">One short lesson a day, about ten minutes. We start with the metal and sand inside a computer and end with how a chatbot thinks. By the end you will know the theory, not just the buzzwords.</p>
+  <p class="lede">One chapter at a time, as deep as the topic needs. We start with the metal and sand inside a computer and end with how a chatbot thinks. By the end you will know the theory, not just the buzzwords.</p>
 
   <h3>How each lesson works</h3>
   <div class="how">
@@ -212,7 +214,7 @@ pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1
   </div>
 
   <h3>The route</h3>
-  <p>Hardware first, because AI is physical: it runs on chips and uses power. Then the math, because every AI idea is written in it. Then the learning methods and the software. The days mix the three so you never sit in one topic for too long. Chapter 0 (how numbers are written in binary and other bases) and lessons 1 to 10 are ready now. The rest are planned and will be added next.</p>
+  <p>Hardware first, because AI is physical: it runs on chips and uses power. Then the math, because every AI idea is written in it. Then the learning methods and the software. The chapters mix the three so you never sit in one topic for too long. Chapters 1 to 11 are ready now. The rest are planned and will be added next.</p>
   <ol class="road" id="roadList"></ol>
 
   <h3>Ten moments that built AI</h3>
@@ -232,16 +234,53 @@ pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1
   <h3>Books for later</h3>
   <p>You do not need these yet. When you want the full theory, these are the standard texts, and each is available free online from its authors: <i>Mathematics for Machine Learning</i> (Deisenroth, Faisal, Ong), <i>Deep Learning</i> (Goodfellow, Bengio, Courville), <i>Information Theory, Inference, and Learning Algorithms</i> (MacKay), and <i>Understanding Deep Learning</i> (Prince).</p>
 
-  <div class="foot"><a class="btn primary" href="#day-0">Begin Chapter 0</a><a class="btn" href="#day-1">Skip to Day 1</a></div>
+  <div class="foot"><a class="btn primary" href="#chapter-1">Begin Chapter 1</a><a class="btn" href="#chapter-2">Skip to Chapter 2</a></div>
 </article>
 
-<!-- ===================== CHAPTER 0 ===================== -->
-<article class="page" id="day-0" hidden>
-  <p class="kicker">Chapter 0 · Foundations</p>
+<!-- ===================== CHAPTER 1 ===================== -->
+<article class="page" id="chapter-1" hidden>
+  <p class="kicker">Chapter 1 · Foundations</p>
   <h2 class="title">Counting in twos: binary and other bases</h2>
   <p class="lede">Before any chip or AI model, there is one simple question: how can a few symbols stand for every number? The answer is place value, and it works in any base, not just ten.</p>
 
-  <h3>The idea: place value</h3>
+  <div class="deeper"><h3>In this chapter</h3><p><button type="button" class="chip" data-scroll="c1-families">1. Number families</button> <button type="button" class="chip" data-scroll="c1-history">2. Before place value, and zero</button> <button type="button" class="chip" data-scroll="c1-basics">3. Place value</button> <button type="button" class="chip" data-scroll="c1-convert">4. Converting both ways</button> <button type="button" class="chip" data-scroll="c1-arith">5. Binary arithmetic</button> <button type="button" class="chip" data-scroll="c1-fractions">6. Fractions and reals</button> <button type="button" class="chip" data-scroll="c1-signed">7. Negative numbers and overflow</button> <button type="button" class="chip" data-scroll="c1-float">8. Floating point, bit by bit</button> <button type="button" class="chip" data-scroll="c1-bases">9. Ternary and other bases</button> <button type="button" class="chip" data-scroll="c1-codes">10. Text, colour and other codes</button> <button type="button" class="chip" data-scroll="c1-practice">11. Practice problems</button></p></div>
+
+  <h3 id="c1-families">What kinds of numbers are there?</h3>
+  <p>Before asking how to write numbers, it helps to know which numbers we want to write. Mathematicians sort them into families, each one built to answer a question the smaller family could not.</p>
+  <ul>
+    <li><b>Natural numbers</b> count things: 1, 2, 3. (Many books also include 0.)</li>
+    <li><b>Integers</b> add zero and negatives, so that 3 − 5 has an answer.</li>
+    <li><b>Rational numbers</b> are fractions of integers, so that 1 ÷ 3 has an answer.</li>
+    <li><b>Irrational numbers</b> fill the holes. The diagonal of a 1 × 1 square has length √2, and no fraction equals it. The Greeks proved this about 2,400 years ago and found it deeply unsettling.</li>
+    <li><b>Real numbers</b> are the rationals and irrationals together: the whole, unbroken line.</li>
+  </ul>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 270" role="img" aria-label="Nested boxes: natural inside integers inside rationals; rationals and irrationals make the real numbers">
+<rect x="20" y="10" width="520" height="250" rx="18" class="fg"/>
+<text x="36" y="34" class="tb">Real numbers ℝ: every point on the number line</text>
+<rect x="36" y="48" width="330" height="196" rx="16" class="fa"/>
+<text x="50" y="70" class="tb">Rational ℚ: fractions</text>
+<text x="50" y="88" class="s11 tm">½, −3/4, 0.125, 0.333…</text>
+<rect x="50" y="100" width="270" height="130" rx="14" class="fp"/>
+<text x="64" y="122" class="tb">Integers ℤ</text>
+<text x="64" y="140" class="s11 tm">…, −2, −1, 0, 1, 2, …</text>
+<rect x="64" y="154" width="200" height="62" rx="12" class="fo"/>
+<text x="78" y="178" class="tb">Natural ℕ: counting</text>
+<text x="78" y="198" class="s11 tm">1, 2, 3, …</text>
+<rect x="384" y="48" width="142" height="196" rx="16" class="fp"/>
+<text x="455" y="74" class="tc tb">Irrational</text>
+<text x="455" y="108" class="tc s22">√2</text>
+<text x="455" y="144" class="tc s22">π</text>
+<text x="455" y="178" class="tc s22">e</text>
+<text x="455" y="210" class="tc s11 tm">never end,</text>
+<text x="455" y="226" class="tc s11 tm">never repeat</text>
+    </svg>
+    <figcaption>Each box contains the ones inside it. A computer can hold only a finite sample of the outer boxes.</figcaption>
+  </figure>
+  <h3 id="c1-history">Before place value, and the invention of zero</h3>
+  <p>Place value was not obvious. The simplest system is <b>tally marks</b> (base 1): five sheep are five scratches. It works, but a thousand sheep need a thousand scratches. <b>Roman numerals</b> group tallies into symbols (I, V, X, L, C, D, M), which is shorter but awful for arithmetic: try multiplying XLVII by XIX on paper.</p>
+  <p>A place-value system needs a way to say “nothing in this column”, or 205 and 25 look the same. The Babylonians, working in base 60 about 4,000 years ago, first left a gap and much later used a placeholder sign. The Maya had their own zero. In India, zero became a full number: in 628 CE <b>Brahmagupta</b> wrote rules for adding and subtracting with it. <b>Al-Khwarizmi</b> in Baghdad (about 825) explained the Indian system, and <b>Fibonacci</b>’s book of 1202 helped carry it into Europe. The word “algorithm” comes from al-Khwarizmi’s name.</p>
+  <h3 id="c1-basics">The idea: place value</h3>
   <p>In the number 352, the digit 3 does not mean “three”. It means three hundreds. Each place is worth ten times the place to its right: 352 = 3×100 + 5×10 + 2×1. We use ten digits (0 to 9) and tens as our step, probably because we have ten fingers. That is a habit of the body, not a law of nature.</p>
   <p>Pick any whole number <b>b</b> as the base. Then the places are worth 1, b, b×b, b×b×b… and you need exactly b digits, from 0 up to b − 1. In <b>base 2</b> (binary) there are only two digits, 0 and 1, and the places are worth 1, 2, 4, 8, 16… A binary digit is a <b>bit</b>.</p>
 
@@ -276,10 +315,47 @@ pre.calc{font-family:var(--mono);font-size:14px;background:var(--panel);border:1
  1 ÷ 2 = 0 remainder 1
 Read the remainders from bottom to top: 1101</pre>
 
+  <h3 id="c1-convert">Converting both ways</h3>
+  <p><b>Binary to decimal, the quick way.</b> Read from the left. Start at 0. For each bit: double what you have, then add the bit. For 101101:</p>
+<pre class="calc">bit      1    0    1    1    0    1
+total    1    2    5   11   22   45
+Check: 32 + 8 + 4 + 1 = 45</pre>
+  <p>This trick is called <b>Horner’s method</b>, and it works for every base: multiply by the base, add the digit.</p>
+  <p><b>Decimal fraction to binary.</b> Halving finds whole-number bits. For the part after the point, do the opposite: keep doubling, and write down the whole part each time. For 0.625:</p>
+<pre class="calc">0.625 × 2 = 1.25   write 1, keep 0.25
+0.25  × 2 = 0.5    write 0, keep 0.5
+0.5   × 2 = 1.0    write 1, keep 0    (finished)
+0.625 = 0.101 in binary</pre>
+  <p>Now try 0.1 the same way and watch it loop:</p>
+<pre class="calc">0.1 → 0.2 (0) → 0.4 (0) → 0.8 (0) → 1.6 (1) → 1.2 (1) → 0.4 (0) → 0.8 (0) → …
+0.1 = 0.0 0011 0011 0011 … in binary. The block 0011 repeats forever.</pre>
   <h3>Why binary arithmetic is so easy</h3>
-  <p>The whole addition table has four lines: 0+0 = 0, 0+1 = 1, 1+0 = 1, and 1+1 = 10 (“zero, carry one”). The times table is even shorter: anything times 0 is 0, anything times 1 is itself. Doubling a number just slides every bit one place left: 1101 (13) becomes 11010 (26). Halving slides them right. A switch circuit can do all this (Day 2).</p>
+  <p>The whole addition table has four lines: 0+0 = 0, 0+1 = 1, 1+0 = 1, and 1+1 = 10 (“zero, carry one”). The times table is even shorter: anything times 0 is 0, anything times 1 is itself. Doubling a number just slides every bit one place left: 1101 (13) becomes 11010 (26). Halving slides them right. A switch circuit can do all this (Chapter 3).</p>
 
-  <h3>Fractions and real numbers</h3>
+  <h3 id="c1-arith">Binary arithmetic, column by column</h3>
+  <p>Everything you learned at school still works. You only carry sooner: at 2 instead of at 10.</p>
+  <p><b>Addition</b> (11 + 6 = 17):</p>
+<pre class="calc">carry   1 1 1
+          1 0 1 1    (11)
+        + 0 1 1 0    ( 6)
+        ---------
+        1 0 0 0 1    (17)</pre>
+  <p><b>Multiplication</b> (5 × 3 = 15). Each line is either a copy of the top number or all zeros, shifted left:</p>
+<pre class="calc">          1 0 1      (5)
+        ×   1 1      (3)
+        -------
+          1 0 1      5 × 1
+        1 0 1 0      5 × 2
+        -------
+        1 1 1 1      (15)</pre>
+  <p><b>Division</b> (15 ÷ 5 = 3). Ask at each step: does the divisor fit? The answer is only ever 1 (yes) or 0 (no).</p>
+<pre class="calc">1111 ÷ 101
+101 does not fit into 1, or 11
+101 fits into 111  → write 1, remainder 111 − 101 = 10
+bring down 1 → 101 → 101 fits → write 1, remainder 0
+answer: 11   (3)</pre>
+  <p>Multiplication is just “shift and add”. An AI chip’s multiply units are refined versions of this, and they do it trillions of times a second.</p>
+  <h3 id="c1-fractions">Fractions and real numbers</h3>
   <p>To the right of the point, places are worth half, a quarter, an eighth, and so on. So 0.1101 in binary means ½ + ¼ + 1⁄16 = 0.8125.</p>
 
   <figure class="fig">
@@ -294,12 +370,200 @@ Read the remainders from bottom to top: 1101</pre>
     <figcaption>Blue boxes are bits that are on. The grey sliver is the part not yet pinned down.</figcaption>
   </figure>
 
-  <p><b>Not every number fits neatly.</b> The decimal 0.1 (one tenth) becomes 0.0001100110011…₂, repeating forever, like 1/3 = 0.333… in decimal. A fraction ends cleanly in a base only if every prime factor of its bottom number divides that base. The bottom of 1/10 is 10 = 2 × 5, and 5 does not divide 2, so it repeats. This is the root of Day 5’s 0.1 + 0.2 mystery.</p>
+  <p><b>Not every number fits neatly.</b> The decimal 0.1 (one tenth) becomes 0.0001100110011…₂, repeating forever, like 1/3 = 0.333… in decimal. A fraction ends cleanly in a base only if every prime factor of its bottom number divides that base. The bottom of 1/10 is 10 = 2 × 5, and 5 does not divide 2, so it repeats. This is the root of Chapter 6’s 0.1 + 0.2 mystery.</p>
   <p><b>Irrational numbers</b> such as π and √2 never end and never repeat, in any base. In binary, π = 11.001001000011111101101…₂ and it goes on forever. A computer keeps only the first few dozen bits and rounds.</p>
-  <p><b>Negative numbers.</b> Computers use <b>two’s complement</b>. To make −5 from 5 in 8 bits: write 00000101, flip every bit to get 11111010, add 1 to get 11111011. Now 5 + (−5) = 100000000, and the ninth bit falls off the end, leaving 0. Addition works with no special case for signs.</p>
-  <p><b>Two ways to store a real number.</b> <i>Fixed point</i>: agree in advance where the point sits (for example, keep money as whole cents). <i>Floating point</i>: store the digits and the point’s position separately, as in Day 5.</p>
+  <p><b>Two ways to store a real number.</b> <i>Fixed point</i>: agree in advance where the point sits (for example, keep money as whole cents). <i>Floating point</i>: store the digits and the point’s position separately, as in Chapter 6.</p>
 
-  <h3>Beyond two: ternary and other bases</h3>
+  <h3 id="c1-signed">Negative numbers and overflow</h3>
+  <p>A bit pattern has no minus sign, so engineers had to choose a convention. With 8 bits there are 256 patterns.</p>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>Method</th><th>How −5 looks</th><th>Catch</th></tr>
+    <tr><td>Sign and size</td><td>1000 0101</td><td>two zeros (+0 and −0), awkward adding</td></tr>
+    <tr><td>Flip all bits</td><td>1111 1010</td><td>still two zeros</td></tr>
+    <tr><td>Two’s complement</td><td>1111 1011</td><td>one zero; ordinary addition just works</td></tr>
+  </table></div>
+  <p>In two’s complement the leftmost bit is worth a <i>negative</i> amount: in 8 bits it is −128. So 1111 1011 = −128 + 64 + 32 + 16 + 8 + 2 + 1 = −5. The range is −128 to +127. Unsigned (no negatives), the same 8 bits run from 0 to 255.</p>
+  <p><b>Subtraction becomes addition.</b> 13 − 6 is 13 + (−6): 00001101 + 11111010 = 1 00000111. Drop the ninth bit and you have 7. One adder circuit does both jobs.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 340" role="img" aria-label="A wheel of all sixteen 4-bit patterns with their two's complement values">
+<circle cx="280" cy="170" r="108" class="thin"/>
+<circle cx="280.0" cy="62.0" r="15" class="fa"/>
+<text x="280" y="67" class="tc tb">0</text>
+<text x="280" y="28" class="tc bin">0000</text>
+<circle cx="321.3" cy="70.2" r="15" class="fa"/>
+<text x="321.3" y="75.2" class="tc tb">1</text>
+<text x="335.9" y="39.1" class="tc bin">0001</text>
+<circle cx="356.4" cy="93.6" r="15" class="fa"/>
+<text x="356.4" y="98.6" class="tc tb">2</text>
+<text x="383.2" y="70.8" class="tc bin">0010</text>
+<circle cx="379.8" cy="128.7" r="15" class="fa"/>
+<text x="379.8" y="133.7" class="tc tb">3</text>
+<text x="414.9" y="118.1" class="tc bin">0011</text>
+<circle cx="388.0" cy="170.0" r="15" class="fa"/>
+<text x="388" y="175" class="tc tb">4</text>
+<text x="426" y="174" class="tc bin">0100</text>
+<circle cx="379.8" cy="211.3" r="15" class="fa"/>
+<text x="379.8" y="216.3" class="tc tb">5</text>
+<text x="414.9" y="229.9" class="tc bin">0101</text>
+<circle cx="356.4" cy="246.4" r="15" class="fa"/>
+<text x="356.4" y="251.4" class="tc tb">6</text>
+<text x="383.2" y="277.2" class="tc bin">0110</text>
+<circle cx="321.3" cy="269.8" r="15" class="fa"/>
+<text x="321.3" y="274.8" class="tc tb">7</text>
+<text x="335.9" y="308.9" class="tc bin">0111</text>
+<circle cx="280.0" cy="278.0" r="15" class="fo"/>
+<text x="280" y="283" class="tc tb">−8</text>
+<text x="280" y="320" class="tc bin">1000</text>
+<circle cx="238.7" cy="269.8" r="15" class="fo"/>
+<text x="238.7" y="274.8" class="tc tb">−7</text>
+<text x="224.1" y="308.9" class="tc bin">1001</text>
+<circle cx="203.6" cy="246.4" r="15" class="fo"/>
+<text x="203.6" y="251.4" class="tc tb">−6</text>
+<text x="176.8" y="277.2" class="tc bin">1010</text>
+<circle cx="180.2" cy="211.3" r="15" class="fo"/>
+<text x="180.2" y="216.3" class="tc tb">−5</text>
+<text x="145.1" y="229.9" class="tc bin">1011</text>
+<circle cx="172.0" cy="170.0" r="15" class="fo"/>
+<text x="172" y="175" class="tc tb">−4</text>
+<text x="134" y="174" class="tc bin">1100</text>
+<circle cx="180.2" cy="128.7" r="15" class="fo"/>
+<text x="180.2" y="133.7" class="tc tb">−3</text>
+<text x="145.1" y="118.1" class="tc bin">1101</text>
+<circle cx="203.6" cy="93.6" r="15" class="fo"/>
+<text x="203.6" y="98.6" class="tc tb">−2</text>
+<text x="176.8" y="70.8" class="tc bin">1110</text>
+<circle cx="238.7" cy="70.2" r="15" class="fo"/>
+<text x="238.7" y="75.2" class="tc tb">−1</text>
+<text x="224.1" y="39.1" class="tc bin">1111</text>
+<text x="280" y="160" class="tc tb s16">4 bits</text>
+<text x="280" y="182" class="tc tm">−8 to +7</text>
+<text x="280" y="202" class="tc tm s11">clockwise = add 1</text>
+    </svg>
+    <figcaption>Numbers live on a wheel. Step clockwise past +7 and you land on −8. That jump is called overflow.</figcaption>
+  </figure>
+  <p><b>Overflow causes real accidents.</b> In 1996 Europe’s first Ariane 5 rocket was destroyed seconds after launch: a 64-bit floating-point number was converted into a 16-bit signed integer that could not hold it. And systems that count seconds since 1970 in a signed 32-bit integer run out on 19 January 2038.</p>
+  <h3 id="c1-float">Floating point, bit by bit</h3>
+  <p>Let us store −6.25 the way most computers do (the IEEE 754 standard).</p>
+  <ol>
+    <li>Write the size in binary: 6.25 = 110.01.</li>
+    <li>Slide the point until one 1 is in front: 1.1001 × 2². (This is scientific notation in base 2.)</li>
+    <li>Sign bit: 1, because the number is negative.</li>
+    <li>Exponent: add a fixed “bias” of 127, so 2 becomes 129 = 10000001. The bias avoids needing a sign for the exponent.</li>
+    <li>Mantissa: keep the digits after the point, 1001, and fill the rest with zeros. The leading “1.” is not stored, since it is always there: a free extra bit.</li>
+  </ol>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 152" role="img" aria-label="The 32 bits of minus 6.25 split into sign, exponent and mantissa">
+<text x="280" y="20" class="tc tb s16">−6.25 stored in 32 bits (FP32)</text>
+<rect x="24" y="38" width="15" height="30" rx="3" class="fp"/>
+<text x="31.5" y="58" class="tc bin">1</text>
+<rect x="40" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="47.5" y="58" class="tc bin">1</text>
+<rect x="56" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="63.5" y="58" class="tc bin">0</text>
+<rect x="72" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="79.5" y="58" class="tc bin">0</text>
+<rect x="88" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="95.5" y="58" class="tc bin">0</text>
+<rect x="104" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="111.5" y="58" class="tc bin">0</text>
+<rect x="120" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="127.5" y="58" class="tc bin">0</text>
+<rect x="136" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="143.5" y="58" class="tc bin">0</text>
+<rect x="152" y="38" width="15" height="30" rx="3" class="fo"/>
+<text x="159.5" y="58" class="tc bin">1</text>
+<rect x="168" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="175.5" y="58" class="tc bin">1</text>
+<rect x="184" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="191.5" y="58" class="tc bin">0</text>
+<rect x="200" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="207.5" y="58" class="tc bin">0</text>
+<rect x="216" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="223.5" y="58" class="tc bin">1</text>
+<rect x="232" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="239.5" y="58" class="tc bin">0</text>
+<rect x="248" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="255.5" y="58" class="tc bin">0</text>
+<rect x="264" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="271.5" y="58" class="tc bin">0</text>
+<rect x="280" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="287.5" y="58" class="tc bin">0</text>
+<rect x="296" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="303.5" y="58" class="tc bin">0</text>
+<rect x="312" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="319.5" y="58" class="tc bin">0</text>
+<rect x="328" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="335.5" y="58" class="tc bin">0</text>
+<rect x="344" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="351.5" y="58" class="tc bin">0</text>
+<rect x="360" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="367.5" y="58" class="tc bin">0</text>
+<rect x="376" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="383.5" y="58" class="tc bin">0</text>
+<rect x="392" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="399.5" y="58" class="tc bin">0</text>
+<rect x="408" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="415.5" y="58" class="tc bin">0</text>
+<rect x="424" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="431.5" y="58" class="tc bin">0</text>
+<rect x="440" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="447.5" y="58" class="tc bin">0</text>
+<rect x="456" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="463.5" y="58" class="tc bin">0</text>
+<rect x="472" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="479.5" y="58" class="tc bin">0</text>
+<rect x="488" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="495.5" y="58" class="tc bin">0</text>
+<rect x="504" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="511.5" y="58" class="tc bin">0</text>
+<rect x="520" y="38" width="15" height="30" rx="3" class="fa"/>
+<text x="527.5" y="58" class="tc bin">0</text>
+<text x="31" y="86" class="tc s11 tm">sign</text>
+<text x="104" y="86" class="tc s11 to">exponent = 129</text>
+<text x="352" y="86" class="tc s11 ta">mantissa (the digits after “1.”)</text>
+<text x="280" y="118" class="tc">value = (−1)¹ × 1.1001₂ × 2^(129 − 127) = −110.01₂ = −6.25</text>
+<text x="280" y="140" class="tc tm s11">In hexadecimal: C0 C8 00 00</text>
+    </svg>
+    <figcaption>One sign bit, 8 exponent bits, 23 mantissa bits.</figcaption>
+  </figure>
+  <p><b>Special patterns.</b> An exponent of all ones means infinity (if the mantissa is zero) or <b>NaN</b>, “not a number” (if it is not). NaN appears when you ask for something like 0 ÷ 0, and it is a famous way for AI training to fail. An exponent of all zeros holds zero and the very tiny “subnormal” numbers.</p>
+  <p><b>Floats are not evenly spaced.</b> To see why, imagine a toy format with only 2 mantissa bits and four exponents. Here is every positive normal value it can hold:</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 152" role="img" aria-label="Number line showing floating point values packed densely near zero and sparsely for large numbers">
+<text x="280" y="22" class="tc tb">Every positive number in a tiny float format (2 mantissa bits)</text>
+<path class="ln" d="M30 80 H534"/>
+<path class="acl" d="M66 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M75 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M84 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M93 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M102 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M120 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M138 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M156 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M174 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M210 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M246 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M282 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M318 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M390 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M462 66 V94" style="stroke-width:2"/>
+<path class="acl" d="M534 66 V94" style="stroke-width:2"/>
+<text x="30" y="112" class="tc s11 tm">0</text>
+<text x="102" y="112" class="tc s11 tm">1</text>
+<text x="174" y="112" class="tc s11 tm">2</text>
+<text x="246" y="112" class="tc s11 tm">3</text>
+<text x="318" y="112" class="tc s11 tm">4</text>
+<text x="390" y="112" class="tc s11 tm">5</text>
+<text x="462" y="112" class="tc s11 tm">6</text>
+<text x="534" y="112" class="tc s11 tm">7</text>
+<text x="75" y="50" class="tc s11 to">crowded</text>
+<text x="440" y="50" class="tc s11 to">spread out</text>
+<text x="280" y="138" class="tc s11 tm">Gap between neighbours doubles each time the number doubles.</text>
+    </svg>
+    <figcaption>Floats give the same relative precision everywhere, so absolute gaps grow with size.</figcaption>
+  </figure>
+  <p>In FP32 the gap near 1 is about 0.00000012, but above 16,777,216 (2<sup>24</sup>) the gap is at least 2, so the computer cannot even store 16,777,217.</p>
+  <h3 id="c1-bases">Beyond two: ternary and other bases</h3>
   <p>Base 3 is <b>ternary</b>, with digits 0, 1, 2 called <b>trits</b>. It has a lovely trick: one third is exactly 0.1 in base 3, with no repeating. Which numbers look “neat” depends on the base you choose.</p>
   <p><b>Balanced ternary</b> uses the digits −1, 0 and +1 instead. Any whole number, positive or negative, needs no minus sign: 4 = 1×3 + 1×1, and 5 = 1×9 + (−1)×3 + (−1)×1.</p>
   <div class="table-wrap"><table class="tt" style="max-width:none">
@@ -315,6 +579,17 @@ Read the remainders from bottom to top: 1101</pre>
   </table></div>
   <p><b>Hexadecimal</b> is just shorthand for binary: one hex digit (0–9, then A–F for 10–15) packs exactly four bits. The blue on the Hello apps page, #3D8BFF, is three bytes: 3D = 61, 8B = 139, FF = 255, which means 61 red, 139 green, 255 blue.</p>
 
+  <p><b>Writing 8 in balanced ternary.</b> Write −1 as T. Powers of three are 1, 3, 9, 27. 8 = 9 − 1 = (1)(0)(T), so “10T”. To negate any number, just swap 1 and T: −8 is “T01”. Elegant: no sign bit at all.</p>
+  <p><b>Ordinary ternary.</b> 100 = 81 + 18 + 1 = 1×81 + 0×27 + 2×9 + 0×3 + 1×1, so 100 is 10201 in base 3 (five trits, against seven bits).</p>
+  <h3 id="c1-codes">Text, colour and other codes</h3>
+  <p>Bits have no meaning on their own. The same 32 bits can be a number, four letters or a pixel. An <b>encoding</b> is the agreement that says which.</p>
+  <ul>
+    <li><b>ASCII (1963)</b> gives 128 codes to English letters, digits and symbols: A is 65, a is 97.</li>
+    <li><b>Unicode</b> gives a number to characters of nearly every script. <b>UTF-8</b> (1992) stores them in one to four bytes; the euro sign € is the three bytes E2 82 AC.</li>
+    <li><b>Colour</b>: three bytes for red, green and blue give about 16.7 million colours.</li>
+    <li><b>Gray code</b> counts so that only one bit changes at each step: 000, 001, 011, 010, 110, 111, 101, 100. It stops false readings in sensors. Bell Labs researcher Frank Gray patented it (granted 1953).</li>
+  </ul>
+  <p>Language models add one more encoding: text is chopped into <b>tokens</b>, each with an ID number, and each ID points to a vector of floating-point numbers. So a sentence becomes integers, then reals, then bits.</p>
   <h3>Then and now</h3>
   <div class="then-now">
     <div><h4>Where it came from</h4>
@@ -323,7 +598,7 @@ Read the remainders from bottom to top: 1101</pre>
         <li><b>Around 200 BCE.</b> In India, Pingala describes poetry rhythms of short and long syllables as patterns that work like binary numbers. (Dates are uncertain.)</li>
         <li><b>Ancient China.</b> The I Ching has 64 patterns, each of six solid or broken lines. In the 11th century Shao Yong arranges them in exactly the order of counting 0 to 63 in binary.</li>
         <li><b>1670–1703.</b> Juan Caramuel writes about base 2, and Gottfried Leibniz works out binary arithmetic in 1679. In 1701 a Jesuit friend sends him the I Ching diagram and he is thrilled to see his idea in it. He publishes in 1703. He even saw 1 as God and 0 as the void.</li>
-        <li><b>1854 and 1937.</b> Boole gives binary logic; Shannon shows switches can compute it (Day 1).</li>
+        <li><b>1854 and 1937.</b> Boole gives binary logic; Shannon shows switches can compute it (Chapter 2).</li>
         <li><b>1941–45.</b> Konrad Zuse’s Z3 uses binary floating point. The 1945 ENIAC was still decimal, but von Neumann’s plan for its successor chose binary, and binary won.</li>
         <li><b>1958.</b> Nikolay Brusentsov’s team in Moscow builds Setun, a working ternary computer.</li>
       </ul></div>
@@ -337,7 +612,7 @@ Read the remainders from bottom to top: 1101</pre>
     <figcaption>The idea Leibniz recognised: lines top to bottom are bits, solid = 1, broken = 0. Three lines count from 0 to 7. Six lines count to 63, the I Ching’s 64 patterns.</figcaption>
   </figure>
 
-  <div class="why"><h3>Why AI needs it</h3><p>An AI model is a list of real numbers, and every real number must be squeezed into a finite string of bits. How many bits you give each one (32, 16, 8, even 1.58) decides how big the model is, how fast it runs and how much it forgets. This chapter is the root of Days 1, 5, 6 and 16.</p></div>
+  <div class="why"><h3>Why AI needs it</h3><p>An AI model is a list of real numbers, and every real number must be squeezed into a finite string of bits. How many bits you give each one (32, 16, 8, even 1.58) decides how big the model is, how fast it runs and how much it forgets. This chapter is the root of Chapters 2, 6, 7 and 17.</p></div>
 
   <aside class="dutch">
     <h3><span>NL</span> Nederlands corner · Numbers above 20</h3>
@@ -358,12 +633,36 @@ Read the remainders from bottom to top: 1101</pre>
     <p class="dex"><b>Try it:</b> Dertien is 1101 in het binaire talstelsel. <i>Thirteen is 1101 in the binary number system.</i> (binaire = bee-NAIR-uh)</p>
   </aside>
 
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Doing sums</h3>
+    <p class="sub">Words for arithmetic, useful right after this chapter.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>plus / min</td><td>plus / min</td><td>plus / minus</td></tr>
+      <tr><td>keer</td><td>kayr</td><td>times</td></tr>
+      <tr><td>gedeeld door</td><td>khuh-DAYLT dohr</td><td>divided by</td></tr>
+      <tr><td>is gelijk aan</td><td>is khuh-LAYK ahn</td><td>equals</td></tr>
+      <tr><td>de helft</td><td>duh helft</td><td>the half</td></tr>
+      <tr><td>de breuk</td><td>duh bruhk</td><td>the fraction</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> Vijf keer drie is vijftien. <i>Five times three is fifteen.</i></p>
+  </aside>
+
   <h3>Check yourself</h3>
   <details class="q"><summary>Write 21 in binary.</summary><p>10101, because 16 + 4 + 1 = 21.</p></details>
   <details class="q"><summary>What is 0.011 in binary?</summary><p>¼ + ⅛ = 0.375.</p></details>
   <details class="q"><summary>Why does 0.1 repeat forever in binary but 0.5 does not?</summary><p>0.5 is ½, and 2 divides base 2. 0.1 is 1/10, and 10 contains a factor of 5, which does not divide 2.</p></details>
   <details class="q"><summary>How is 1/3 written in base 3?</summary><p>0.1, exactly, with no repeating.</p></details>
 
+  <h3 id="c1-practice">Practice problems</h3>
+  <details class="q"><summary>Convert 110110 to decimal using double-and-add.</summary><p>1, 3, 6, 13, 27, 54. The answer is 54.</p></details>
+  <details class="q"><summary>Write 100 in binary and in hexadecimal.</summary><p>64 + 32 + 4 = 100, so 01100100, which is 64 in hex.</p></details>
+  <details class="q"><summary>Add 0111 and 0101.</summary><p>1100, which is 7 + 5 = 12.</p></details>
+  <details class="q"><summary>Write −1 in 8-bit two’s complement.</summary><p>11111111.</p></details>
+  <details class="q"><summary>What is 127 + 1 in signed 8-bit arithmetic?</summary><p>−128. The result overflows and wraps around the wheel.</p></details>
+  <details class="q"><summary>Write 0.375 in binary.</summary><p>0.011, because ¼ + ⅛ = 0.375.</p></details>
+  <details class="q"><summary>Write 2.5 as sign, exponent (with bias 127) and mantissa.</summary><p>2.5 = 1.01 × 2¹. Sign 0, exponent 128 = 10000000, mantissa 0100…0.</p></details>
+  <details class="q"><summary>How many different values can 16 bits represent?</summary><p>2¹⁶ = 65,536.</p></details>
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Radix economy.</b> To write numbers up to N in base b you need about log<sub>b</sub>(N) digits, each costing b states. So cost grows like b ÷ ln b, which is smallest at b = e ≈ 2.718. Base 2 scores 2.885, base 3 scores 2.731, base 4 ties base 2 at 2.885, and base 10 scores 4.343. Ternary is slightly the most economical in theory, but binary’s reliability won in practice.</p>
     <p><b>Most real numbers can never be stored.</b> The set of all finite bit strings can be listed one after another (it is <i>countable</i>). Cantor’s 1891 diagonal argument shows the real numbers cannot be listed (they are <i>uncountable</i>). So almost every real number has no finite description at all. Turing’s 1936 paper, <i>On Computable Numbers</i>, begins here: only a countable few reals can be computed.</p>
@@ -372,8 +671,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 1 ===================== -->
-<article class="page" id="day-1" hidden>
-  <p class="kicker">Day 1 · Hardware</p>
+<article class="page" id="chapter-2" hidden>
+  <p class="kicker">Chapter 2 · Hardware</p>
   <h2 class="title">Bits and transistors</h2>
   <p class="lede">Every computer, from your phone to the biggest AI cluster, is built on one trick: a switch that is either on or off.</p>
 
@@ -443,13 +742,13 @@ Read the remainders from bottom to top: 1101</pre>
   <details class="q"><summary>Why did transistors replace vacuum tubes?</summary><p>They are smaller, cooler, more reliable, use less power, and can be made by the billion on one chip.</p></details>
 
   <div class="deeper"><h3>Going deeper</h3>
-    <p><b>Information.</b> In Shannon’s 1948 paper, one bit is the information in one fair coin flip. To pick one option out of N equally likely options you need log<sub>2</sub>(N) bits. You will meet this again on Days 6 and 16.</p>
+    <p><b>Information.</b> In Shannon’s 1948 paper, one bit is the information in one fair coin flip. To pick one option out of N equally likely options you need log<sub>2</sub>(N) bits. You will meet this again on Chapters 7 and 17.</p>
     <p><b>A physical floor.</b> Landauer’s principle (1961) says erasing one bit must release at least kT·ln 2 of heat, about 3 × 10<sup>−21</sup> joules at room temperature. Real chips use far more than this, but it shows that computing has a fundamental energy price.</p></div>
 </article>
 
 <!-- ===================== DAY 2 ===================== -->
-<article class="page" id="day-2" hidden>
-  <p class="kicker">Day 2 · Hardware</p>
+<article class="page" id="chapter-3" hidden>
+  <p class="kicker">Chapter 3 · Hardware</p>
   <h2 class="title">Logic gates and the CPU</h2>
   <p class="lede">Switches become “thinking” when you wire them so that one switch’s state decides another’s.</p>
 
@@ -566,7 +865,7 @@ Read the remainders from bottom to top: 1101</pre>
       </ul></div>
     <div><h4>What it is today</h4>
       <p>A modern CPU has billions of transistors and several to dozens of cores, each a full instruction follower. They are great at flexible, step-by-step work: running your operating system, your browser, your code.</p>
-      <p>For AI maths they are not the fastest tool. Day 4 shows why.</p></div>
+      <p>For AI maths they are not the fastest tool. Chapter 5 shows why.</p></div>
   </div>
 
   <div class="why"><h3>Why AI needs it</h3><p>An AI model, however clever, is finally a very long list of adds and multiplies. All of them are carried out by gates like these. Nothing mystical happens: it is arithmetic at enormous scale.</p></div>
@@ -599,12 +898,12 @@ Read the remainders from bottom to top: 1101</pre>
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Universality.</b> The set {AND, NOT} can build every other logic gate. A single gate type, NAND, is enough on its own. So the whole of digital computing rests on one tiny building block.</p>
     <p><b>Church–Turing thesis.</b> Anything that can be computed by any step-by-step method can be computed by a Turing machine. A real CPU is a physical, finite version of that idea.</p>
-    <p><b>The von Neumann bottleneck.</b> The processor and the memory are separate, and moving data between them costs more time and energy than the arithmetic itself. Much of AI hardware design is a fight against this one fact (Days 3 and 4).</p></div>
+    <p><b>The von Neumann bottleneck.</b> The processor and the memory are separate, and moving data between them costs more time and energy than the arithmetic itself. Much of AI hardware design is a fight against this one fact (Chapters 4 and 5).</p></div>
 </article>
 
 <!-- ===================== DAY 3 ===================== -->
-<article class="page" id="day-3" hidden>
-  <p class="kicker">Day 3 · Hardware</p>
+<article class="page" id="chapter-4" hidden>
+  <p class="kicker">Chapter 4 · Hardware</p>
   <h2 class="title">Memory and storage</h2>
   <p class="lede">A chip can calculate faster than it can fetch the numbers it needs. Where data lives matters as much as how fast we compute.</p>
 
@@ -675,14 +974,14 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 4 ===================== -->
-<article class="page" id="day-4" hidden>
-  <p class="kicker">Day 4 · Hardware</p>
+<article class="page" id="chapter-5" hidden>
+  <p class="kicker">Chapter 5 · Hardware</p>
   <h2 class="title">GPUs and parallel work</h2>
   <p class="lede">AI did not take off because computers got smarter. It took off when we found a chip that can do thousands of simple sums at once.</p>
 
   <h3>The idea</h3>
   <p>A CPU is like one master chef. Brilliant, can cook anything, but one dish at a time. A <b>GPU</b> (graphics processing unit) is like a kitchen with thousands of junior cooks, who each only know how to chop. If the job is “chop ten million carrots”, the crowd wins by miles. If the job is “invent a new recipe”, the chef wins.</p>
-  <p>The core work of AI is multiplying giant grids of numbers (Day 10). That is the same simple step repeated on millions of numbers that do not depend on each other. It is a perfect job for the crowd.</p>
+  <p>The core work of AI is multiplying giant grids of numbers (Chapter 11). That is the same simple step repeated on millions of numbers that do not depend on each other. It is a perfect job for the crowd.</p>
 
   <figure class="fig">
     <svg class="sv" viewBox="0 0 560 235" role="img" aria-label="A CPU has four large cores, a GPU has thousands of tiny cores">
@@ -741,8 +1040,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 5 ===================== -->
-<article class="page" id="day-5" hidden>
-  <p class="kicker">Day 5 · Hardware</p>
+<article class="page" id="chapter-6" hidden>
+  <p class="kicker">Chapter 6 · Hardware</p>
   <h2 class="title">How machines store numbers</h2>
   <p class="lede">A computer cannot keep infinite digits. How it rounds is a quiet design choice that shapes the cost of every AI model.</p>
 
@@ -817,8 +1116,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 6 ===================== -->
-<article class="page" id="day-6" hidden>
-  <p class="kicker">Day 6 · Math</p>
+<article class="page" id="chapter-7" hidden>
+  <p class="kicker">Chapter 7 · Math</p>
   <h2 class="title">Exponents and logarithms</h2>
   <p class="lede">An exponent says “multiply by itself this many times”. A logarithm asks the question the other way round.</p>
 
@@ -891,8 +1190,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 7 ===================== -->
-<article class="page" id="day-7" hidden>
-  <p class="kicker">Day 7 · Math</p>
+<article class="page" id="chapter-8" hidden>
+  <p class="kicker">Chapter 8 · Math</p>
   <h2 class="title">Vectors</h2>
   <p class="lede">A vector is a list of numbers. It can also be seen as an arrow, or as a point. That one idea lets a computer treat meaning as geometry.</p>
 
@@ -966,8 +1265,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 8 ===================== -->
-<article class="page" id="day-8" hidden>
-  <p class="kicker">Day 8 · Math</p>
+<article class="page" id="chapter-9" hidden>
+  <p class="kicker">Chapter 9 · Math</p>
   <h2 class="title">Slopes: the derivative</h2>
   <p class="lede">Calculus starts with one question: if I nudge the input a tiny bit, how much does the output change?</p>
 
@@ -1007,7 +1306,7 @@ Read the remainders from bottom to top: 1101</pre>
       <p>Calculus runs physics, engineering, economics and, above all for us, machine learning. Software can now compute derivatives automatically, for functions with billions of inputs. This is called <b>automatic differentiation</b>.</p></div>
   </div>
 
-  <div class="why"><h3>Why AI needs it</h3><p>Training a model means making its mistakes smaller. The derivative tells you which way is downhill: “if I nudge this one number up, does the mistake grow or shrink, and by how much?” Do that for every number in the model and you can improve them all (Days 11 to 18).</p></div>
+  <div class="why"><h3>Why AI needs it</h3><p>Training a model means making its mistakes smaller. The derivative tells you which way is downhill: “if I nudge this one number up, does the mistake grow or shrink, and by how much?” Do that for every number in the model and you can improve them all (Chapters 12 to 19).</p></div>
 
   <aside class="dutch">
     <h3><span>NL</span> Nederlands corner · Understanding</h3>
@@ -1035,8 +1334,8 @@ Read the remainders from bottom to top: 1101</pre>
 </article>
 
 <!-- ===================== DAY 9 ===================== -->
-<article class="page" id="day-9" hidden>
-  <p class="kicker">Day 9 · Math</p>
+<article class="page" id="chapter-10" hidden>
+  <p class="kicker">Chapter 10 · Math</p>
   <h2 class="title">Probability</h2>
   <p class="lede">Probability is the math of things we are not sure about. Modern AI is built on it: a model never “knows”, it estimates how likely each answer is.</p>
 
@@ -1089,19 +1388,19 @@ Read the remainders from bottom to top: 1101</pre>
 
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Kolmogorov’s axioms.</b> (1) P(A) ≥ 0. (2) P(whole sample space) = 1. (3) For disjoint events, P(A or B or …) = the sum of their probabilities (extended to countably many).</p>
-    <p><b>Two readings.</b> The <i>frequentist</i> says probability is the long-run share of times something happens. The <i>Bayesian</i> says it is a degree of belief, updated by evidence (Day 13). Machine learning uses both.</p>
-    <p><b>Language models.</b> Using the chain rule of probability, a model writes P(w₁, w₂, …, wₙ) = P(w₁) · P(w₂ | w₁) · P(w₃ | w₁, w₂) · … , one next-word prediction at a time. That is why Day 6’s logs matter: this is a long product.</p></div>
+    <p><b>Two readings.</b> The <i>frequentist</i> says probability is the long-run share of times something happens. The <i>Bayesian</i> says it is a degree of belief, updated by evidence (Chapter 14). Machine learning uses both.</p>
+    <p><b>Language models.</b> Using the chain rule of probability, a model writes P(w₁, w₂, …, wₙ) = P(w₁) · P(w₂ | w₁) · P(w₃ | w₁, w₂) · … , one next-word prediction at a time. That is why Chapter 7’s logs matter: this is a long product.</p></div>
 </article>
 
 <!-- ===================== DAY 10 ===================== -->
-<article class="page" id="day-10" hidden>
-  <p class="kicker">Day 10 · Math</p>
+<article class="page" id="chapter-11" hidden>
+  <p class="kicker">Chapter 11 · Math</p>
   <h2 class="title">Matrices</h2>
   <p class="lede">A matrix is a grid of numbers. Multiplying grids is the single operation an AI chip spends most of its life doing.</p>
 
   <h3>The idea</h3>
   <p>If a vector is a row of numbers, a <b>matrix</b> is a table of them: rows and columns. A matrix can act like a machine: you feed it a vector and it produces a new vector. It can stretch, rotate, mix or squash.</p>
-  <p>To multiply a matrix by a vector, take each row, pair it with the vector’s numbers, multiply the pairs and add. That is a dot product (Day 7) for every row.</p>
+  <p>To multiply a matrix by a vector, take each row, pair it with the vector’s numbers, multiply the pairs and add. That is a dot product (Chapter 8) for every row.</p>
 
   <figure class="fig">
     <svg class="sv" viewBox="0 0 560 200" role="img" aria-label="Matrix times vector: [[1,2],[3,4]] times [5,6] equals [17,39]">
@@ -1136,7 +1435,7 @@ Read the remainders from bottom to top: 1101</pre>
       <p>A large language model is mostly a stack of enormous matrices. A model with 70 billion “parameters” is 70 billion numbers stored in grids. GPUs and TPUs are essentially machines for multiplying them fast.</p></div>
   </div>
 
-  <div class="why"><h3>Why AI needs it</h3><p>This is the link from Day 4. The reason GPUs power AI is that a neural network layer is one big matrix multiplication, which breaks into millions of independent dot products, all doable at once.</p></div>
+  <div class="why"><h3>Why AI needs it</h3><p>This is the link from Chapter 5. The reason GPUs power AI is that a neural network layer is one big matrix multiplication, which breaks into millions of independent dot products, all doable at once.</p></div>
 
   <aside class="dutch">
     <h3><span>NL</span> Nederlands corner · Numbers 11 to 20</h3>
@@ -1164,7 +1463,7 @@ Read the remainders from bottom to top: 1101</pre>
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Matrices are linear maps.</b> Multiplying by a matrix is a transformation that keeps straight lines straight and the origin fixed. Multiplying two matrices equals applying the two transformations in a row.</p>
     <p><b>Cost.</b> Multiplying an m×k matrix by a k×n matrix takes m·k·n multiply-and-add steps, about 2·m·k·n floating-point operations (FLOPs). A single layer with 4,096 inputs and 4,096 outputs holds 4,096² ≈ 16.8 million weights.</p>
-    <p><b>Why add something non-linear?</b> Stacked matrices alone collapse into one matrix. Neural networks add a bend (a non-linearity) between layers so that depth means something (Day 24).</p></div>
+    <p><b>Why add something non-linear?</b> Stacked matrices alone collapse into one matrix. Neural networks add a bend (a non-linearity) between layers so that depth means something (Chapter 25).</p></div>
 </article>
 
 </main>
@@ -1173,28 +1472,32 @@ Read the remainders from bottom to top: 1101</pre>
 <script>
 (function(){
   var DAYS=[
-    [0,"Counting in twos: binary and other bases","Foundations",1],
-    [1,"Bits and transistors","Hardware",1],[2,"Logic gates and the CPU","Hardware",1],[3,"Memory and storage","Hardware",1],
-    [4,"GPUs and parallel work","Hardware",1],[5,"How machines store numbers","Hardware",1],
-    [6,"Exponents and logarithms","Math",1],[7,"Vectors","Math",1],[8,"Slopes: the derivative","Math",1],
-    [9,"Probability","Math",1],[10,"Matrices","Math",1],
-    [11,"Gradients: slopes in many directions","Math",0],[12,"The chain rule","Math",0],
-    [13,"Conditional probability and Bayes","Math",0],[14,"Distributions and the bell curve","Math",0],
-    [15,"Statistics: mean, variance, sampling","Math",0],[16,"Entropy and information","Math",0],
-    [17,"Eigenvectors and SVD","Math",0],[18,"Gradient descent","Math",0],
-    [19,"AI chips, data centres and energy","Hardware",0],
-    [20,"What machine learning is","Software",0],[21,"Linear regression","Software",0],
-    [22,"Classification and logistic regression","Software",0],[23,"Overfitting and validation","Software",0],
-    [24,"The artificial neuron","Software",0],[25,"Backpropagation","Software",0],
-    [26,"Deep networks and CNNs","Software",0],[27,"Sequences and RNNs","Software",0],
-    [28,"Attention","Software",0],[29,"The Transformer","Software",0],
-    [30,"Tokens and language models","Software",0],[31,"Training large language models","Software",0],
-    [32,"Diffusion and image generation","Software",0],[33,"Reinforcement learning","Software",0],
-    [34,"The software stack: Python, PyTorch, CUDA","Software",0],
-    [35,"Evaluation, bias and safety","Software",0],[36,"Frontiers and a theory reading list","Software",0]
+    [1,"Counting in twos: binary and other bases","Foundations",1],
+    [2,"Bits and transistors","Hardware",1],[3,"Logic gates and the CPU","Hardware",1],[4,"Memory and storage","Hardware",1],
+    [5,"GPUs and parallel work","Hardware",1],[6,"How machines store numbers","Hardware",1],
+    [7,"Exponents and logarithms","Math",1],[8,"Vectors","Math",1],[9,"Slopes: the derivative","Math",1],
+    [10,"Probability","Math",1],[11,"Matrices","Math",1],
+    [12,"Gradients: slopes in many directions","Math",0],[13,"The chain rule","Math",0],
+    [14,"Conditional probability and Bayes","Math",0],[15,"Distributions and the bell curve","Math",0],
+    [16,"Statistics: mean, variance, sampling","Math",0],[17,"Entropy and information","Math",0],
+    [18,"Eigenvectors and SVD","Math",0],[19,"Gradient descent","Math",0],
+    [20,"AI chips, data centres and energy","Hardware",0],
+    [21,"What machine learning is","Software",0],[22,"Linear regression","Software",0],
+    [23,"Classification and logistic regression","Software",0],[24,"Overfitting and validation","Software",0],
+    [25,"The artificial neuron","Software",0],[26,"Backpropagation","Software",0],
+    [27,"Deep networks and CNNs","Software",0],[28,"Sequences and RNNs","Software",0],
+    [29,"Attention","Software",0],[30,"The Transformer","Software",0],
+    [31,"Tokens and language models","Software",0],[32,"Training large language models","Software",0],
+    [33,"Diffusion and image generation","Software",0],[34,"Reinforcement learning","Software",0],
+    [35,"The software stack: Python, PyTorch, CUDA","Software",0],
+    [36,"Evaluation, bias and safety","Software",0],[37,"Frontiers and a theory reading list","Software",0]
   ];
-  var KEY="ai-course-read-v1", read={};
-  try{ read=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){ read={}; }
+  var KEY="ai-course-read-v2", read={};
+  try{
+    var saved=localStorage.getItem(KEY);
+    if(saved) read=JSON.parse(saved)||{};
+    else{ var old=JSON.parse(localStorage.getItem("ai-course-read-v1")||"{}")||{}; Object.keys(old).forEach(function(k){ read[+k+1]=1; }); }
+  }catch(e){ read={}; }
   function save(){ try{ localStorage.setItem(KEY,JSON.stringify(read)); }catch(e){} }
   var LIVE=DAYS.filter(function(d){return d[3];}).length;
 
@@ -1204,8 +1507,8 @@ Read the remainders from bottom to top: 1101</pre>
     var n=d[0], li=document.createElement("li"), r=document.createElement("li");
     var tag='<span class="tag">'+d[2]+'</span>';
     if(d[3]){
-      li.innerHTML='<a href="#day-'+n+'" data-day="'+n+'"><span class="n">'+n+'</span><span>'+d[1]+'</span></a>';
-      r.innerHTML='<span class="n">'+n+'</span><a href="#day-'+n+'">'+d[1]+'</a>'+tag+'<span class="live">Ready</span>';
+      li.innerHTML='<a href="#chapter-'+n+'" data-day="'+n+'"><span class="n">'+n+'</span><span>'+d[1]+'</span></a>';
+      r.innerHTML='<span class="n">'+n+'</span><a href="#chapter-'+n+'">'+d[1]+'</a>'+tag+'<span class="live">Ready</span>';
     }else{
       li.innerHTML='<span class="soon"><span class="n">'+n+'</span><span>'+d[1]+'</span></span>';
       r.className="off";
@@ -1214,13 +1517,12 @@ Read the remainders from bottom to top: 1101</pre>
     rail.appendChild(li); road.appendChild(r);
   });
 
-  // lesson footers
-  document.querySelectorAll('article.page[id^="day-"]').forEach(function(a){
-    var n=+a.id.slice(4), f=document.createElement("div"); f.className="foot";
-    var prev=n>0?'<a class="btn" href="#day-'+(n-1)+'">← '+(n===1?'Chapter 0':'Day '+(n-1))+'</a>':'<a class="btn" href="#start">← Start</a>';
+  // chapter footers
+  document.querySelectorAll('article.page[id^="chapter-"]').forEach(function(a){
+    var n=+a.id.slice(8), f=document.createElement("div"); f.className="foot";
+    var prev=n>1?'<a class="btn" href="#chapter-'+(n-1)+'">← Chapter '+(n-1)+'</a>':'<a class="btn" href="#start">← Start</a>';
     var nx=DAYS.filter(function(d){return d[0]===n+1;})[0];
-    var nextLive=nx&&nx[3];
-    var next=nextLive?'<a class="btn primary" href="#day-'+(n+1)+'">Day '+(n+1)+' →</a>':'<span style="font:500 14px var(--display);color:var(--muted)">Day '+(n+1)+' is being written</span>';
+    var next=nx&&nx[3]?'<a class="btn primary" href="#chapter-'+(n+1)+'">Chapter '+(n+1)+' →</a>':'<span style="font:500 14px var(--display);color:var(--muted)">Chapter '+(n+1)+' is being written</span>';
     f.innerHTML=prev+'<span class="sp"></span><button class="btn read" type="button" data-read="'+n+'" aria-pressed="false">Mark as read</button>'+next;
     a.appendChild(f);
   });
@@ -1228,6 +1530,8 @@ Read the remainders from bottom to top: 1101</pre>
   document.addEventListener("click",function(e){
     var b=e.target.closest("[data-read]");
     if(b){ var n=b.getAttribute("data-read"); if(read[n]) delete read[n]; else read[n]=1; save(); paint(); return; }
+    var j=e.target.closest("[data-scroll]");
+    if(j){ document.getElementById(j.getAttribute("data-scroll")).scrollIntoView(); return; }
     if(e.target.closest("nav.rail a")) document.body.classList.remove("navopen");
   });
   var mb=document.getElementById("menuBtn");
@@ -1246,19 +1550,20 @@ Read the remainders from bottom to top: 1101</pre>
 
   function route(){
     var h=(location.hash||"").slice(1)||"start";
+    var legacy=/^day-(\d+)$/.exec(h); if(legacy) h="chapter-"+(+legacy[1]+1);
     var el=document.getElementById(h);
     if(!el||!el.classList.contains("page")){ h="start"; }
     document.querySelectorAll("article.page").forEach(function(p){ p.hidden=(p.id!==h); });
     document.querySelectorAll("nav.rail a[data-day]").forEach(function(a){
-      if("day-"+a.getAttribute("data-day")===h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+      if("chapter-"+a.getAttribute("data-day")===h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
     });
     window.scrollTo(0,0);
     var t=h==="start"?"AI from the ground up":(document.querySelector("#"+h+" h2.title")||{}).textContent;
-    if(t&&h!=="start") document.title=(h==="day-0"?"Chapter 0":"Day "+h.slice(4))+": "+t+" · AI from the ground up"; else document.title="AI from the ground up";
+    if(t&&h!=="start") document.title="Chapter "+h.slice(8)+": "+t+" · AI from the ground up"; else document.title="AI from the ground up";
   }
   window.addEventListener("hashchange",route);
 
-  // dice grid (Day 9)
+  // dice grid (Chapter 10)
   (function(){
     var s=document.getElementById("diceSvg"), ns="http://www.w3.org/2000/svg", x0=70, y0=40, c=36, html="";
     html+='<text x="'+(x0+108)+'" y="18" class="tc tb">Die 1</text>';
@@ -1280,7 +1585,7 @@ Read the remainders from bottom to top: 1101</pre>
     s.innerHTML=html;
   })();
 
-  // trigram strip (Chapter 0)
+  // trigram strip (Chapter 1)
   (function(){
     var s=document.getElementById("triSvg"), html="";
     for(var i=0;i<8;i++){
