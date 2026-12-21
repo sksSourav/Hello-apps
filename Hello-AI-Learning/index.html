@@ -676,7 +676,9 @@ answer: 11   (3)</pre>
   <h2 class="title">Bits and transistors</h2>
   <p class="lede">Every computer, from your phone to the biggest AI cluster, is built on one trick: a switch that is either on or off.</p>
 
-  <h3>The idea</h3>
+  <div class="deeper"><h3>In this chapter</h3><p><button type="button" class="chip" data-scroll="c2-idea">1. Bits</button> <button type="button" class="chip" data-scroll="c2-units">2. Bytes and bigger units</button> <button type="button" class="chip" data-scroll="c2-switches">3. Switches before transistors</button> <button type="button" class="chip" data-scroll="c2-silicon">4. Why silicon</button> <button type="button" class="chip" data-scroll="c2-mos">5. Inside a transistor</button> <button type="button" class="chip" data-scroll="c2-fab">6. From sand to chip</button> <button type="button" class="chip" data-scroll="c2-moore">7. Moore’s law</button> <button type="button" class="chip" data-scroll="c2-power">8. Power and heat</button> <button type="button" class="chip" data-scroll="c2-practice">9. Practice problems</button></p></div>
+
+  <h3 id="c2-idea">The idea</h3>
   <p>Think of a light switch. It has two states: off and on. We write off as <b>0</b> and on as <b>1</b>. That one choice is called a <b>bit</b>, short for “binary digit”.</p>
   <p>One bit says very little. But line up eight and you can make 256 different patterns. Eight bits together are called a <b>byte</b>. Each place in the row is worth double the one to its right: 1, 2, 4, 8, 16, 32, 64, 128. Add up the places that are on, and you get a number.</p>
 
@@ -704,6 +706,233 @@ answer: 11   (3)</pre>
   <p>Photos, songs and AI models are all just very long rows of bits, with an agreed meaning for each pattern.</p>
   <p>So what flips the switches? A <b>transistor</b>. It is a tiny switch that you flip with electricity instead of a finger. It has no moving parts, flips billions of times a second, and you can fit billions of them on a chip the size of a fingernail.</p>
 
+  <h3 id="c2-units">Bytes and bigger units</h3>
+  <p>Bytes are counted in large bundles. There are two systems, and mixing them up causes real confusion.</p>
+  <div class="table-wrap"><table class="tt" style="max-width:none">
+    <tr><th>Decimal (drive makers)</th><th>Binary (memory)</th><th>Roughly holds</th></tr>
+    <tr><td>1 kB = 1,000 bytes</td><td>1 KiB = 1,024 bytes</td><td>half a page of plain text</td></tr>
+    <tr><td>1 MB = 1,000,000</td><td>1 MiB = 1,048,576</td><td>a short book of plain text</td></tr>
+    <tr><td>1 GB = 10<sup>9</sup></td><td>1 GiB = 2<sup>30</sup></td><td>a few hundred phone photos</td></tr>
+    <tr><td>1 TB = 10<sup>12</sup></td><td>1 TiB = 2<sup>40</sup></td><td>a large laptop drive</td></tr>
+  </table></div>
+  <p>That is why a “1 TB” drive shows up as about 931 GiB on some computers. Also watch the small letter: <b>b</b> means bit and <b>B</b> means byte. A 100 Mb/s internet line delivers at most 12.5 MB each second.</p>
+  <h3 id="c2-switches">Switches before transistors</h3>
+  <p>Engineers tried several kinds of switch, each faster than the last.</p>
+  <ul>
+    <li><b>Gears and levers</b> (Babbage, 1830s): accurate in theory, very hard to build.</li>
+    <li><b>Relays</b>: an electromagnet moves a metal contact. Reliable enough, but slow, and dirt or insects could jam them. In 1947 operators of the Harvard Mark II found a moth stuck in a relay and taped it into the logbook as the “first actual case of bug being found”.</li>
+    <li><b>Vacuum tubes</b> (Fleming’s valve 1904, de Forest’s amplifying triode 1906): no moving parts, so far faster than relays. But they are glowing glass bulbs. ENIAC’s tubes helped it draw about 150 kilowatts.</li>
+    <li><b>Transistors</b> (1947): the same job inside a small solid crystal. No glow, no vacuum. John Bardeen, Walter Brattain and William Shockley shared the 1956 Nobel Prize for it.</li>
+  </ul>
+  <h3 id="c2-silicon">Why silicon?</h3>
+  <p>Metals let electricity through. Glass blocks it. <b>Semiconductors</b> sit in between, and we can tune them. Silicon atoms have four outer electrons and use all four to hold hands with four neighbours, so pure silicon conducts poorly. Adding a tiny amount of another element, called <b>doping</b>, changes that.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 170" role="img" aria-label="Three silicon lattices: pure, doped with phosphorus giving a spare electron, and doped with boron giving a hole">
+<text x="95" y="12" class="tc tb">Pure silicon</text>
+<path class="thin" d="M45 35 V125" />
+<path class="thin" d="M95 35 V125" />
+<path class="thin" d="M145 35 V125" />
+<path class="thin" d="M45 35 H145" />
+<path class="thin" d="M45 80 H145" />
+<path class="thin" d="M45 125 H145" />
+<circle cx="45" cy="35" r="13" class="fa"/>
+<text x="45" y="39" class="tc s11 tb">Si</text>
+<circle cx="95" cy="35" r="13" class="fa"/>
+<text x="95" y="39" class="tc s11 tb">Si</text>
+<circle cx="145" cy="35" r="13" class="fa"/>
+<text x="145" y="39" class="tc s11 tb">Si</text>
+<circle cx="45" cy="80" r="13" class="fa"/>
+<text x="45" y="84" class="tc s11 tb">Si</text>
+<circle cx="95" cy="80" r="13" class="fa"/>
+<text x="95" y="84" class="tc s11 tb">Si</text>
+<circle cx="145" cy="80" r="13" class="fa"/>
+<text x="145" y="84" class="tc s11 tb">Si</text>
+<circle cx="45" cy="125" r="13" class="fa"/>
+<text x="45" y="129" class="tc s11 tb">Si</text>
+<circle cx="95" cy="125" r="13" class="fa"/>
+<text x="95" y="129" class="tc s11 tb">Si</text>
+<circle cx="145" cy="125" r="13" class="fa"/>
+<text x="145" y="129" class="tc s11 tb">Si</text>
+<text x="95" y="156" class="tc s11 tm">every electron is tied up</text>
+<text x="280" y="12" class="tc tb">n-type: add phosphorus</text>
+<path class="thin" d="M230 35 V125" />
+<path class="thin" d="M280 35 V125" />
+<path class="thin" d="M330 35 V125" />
+<path class="thin" d="M230 35 H330" />
+<path class="thin" d="M230 80 H330" />
+<path class="thin" d="M230 125 H330" />
+<circle cx="230" cy="35" r="13" class="fa"/>
+<text x="230" y="39" class="tc s11 tb">Si</text>
+<circle cx="280" cy="35" r="13" class="fa"/>
+<text x="280" y="39" class="tc s11 tb">Si</text>
+<circle cx="330" cy="35" r="13" class="fa"/>
+<text x="330" y="39" class="tc s11 tb">Si</text>
+<circle cx="230" cy="80" r="13" class="fa"/>
+<text x="230" y="84" class="tc s11 tb">Si</text>
+<circle cx="280" cy="80" r="13" class="fo"/>
+<text x="280" y="84" class="tc s11 tb">P</text>
+<circle cx="330" cy="80" r="13" class="fa"/>
+<text x="330" y="84" class="tc s11 tb">Si</text>
+<circle cx="230" cy="125" r="13" class="fa"/>
+<text x="230" y="129" class="tc s11 tb">Si</text>
+<circle cx="280" cy="125" r="13" class="fa"/>
+<text x="280" y="129" class="tc s11 tb">Si</text>
+<circle cx="330" cy="125" r="13" class="fa"/>
+<text x="330" y="129" class="tc s11 tb">Si</text>
+<circle cx="306" cy="58" r="6" class="dot2"/>
+<text x="280" y="156" class="tc s11 tm">one spare electron (−)</text>
+<text x="465" y="12" class="tc tb">p-type: add boron</text>
+<path class="thin" d="M415 35 V125" />
+<path class="thin" d="M465 35 V125" />
+<path class="thin" d="M515 35 V125" />
+<path class="thin" d="M415 35 H515" />
+<path class="thin" d="M415 80 H515" />
+<path class="thin" d="M415 125 H515" />
+<circle cx="415" cy="35" r="13" class="fa"/>
+<text x="415" y="39" class="tc s11 tb">Si</text>
+<circle cx="465" cy="35" r="13" class="fa"/>
+<text x="465" y="39" class="tc s11 tb">Si</text>
+<circle cx="515" cy="35" r="13" class="fa"/>
+<text x="515" y="39" class="tc s11 tb">Si</text>
+<circle cx="415" cy="80" r="13" class="fa"/>
+<text x="415" y="84" class="tc s11 tb">Si</text>
+<circle cx="465" cy="80" r="13" class="fo"/>
+<text x="465" y="84" class="tc s11 tb">B</text>
+<circle cx="515" cy="80" r="13" class="fa"/>
+<text x="515" y="84" class="tc s11 tb">Si</text>
+<circle cx="415" cy="125" r="13" class="fa"/>
+<text x="415" y="129" class="tc s11 tb">Si</text>
+<circle cx="465" cy="125" r="13" class="fa"/>
+<text x="465" y="129" class="tc s11 tb">Si</text>
+<circle cx="515" cy="125" r="13" class="fa"/>
+<text x="515" y="129" class="tc s11 tb">Si</text>
+<circle cx="491" cy="58" r="6" class="dash" style="stroke-dasharray:3 2"/>
+<text x="465" y="156" class="tc s11 tm">one missing electron: a hole (+)</text>
+    </svg>
+    <figcaption>Phosphorus brings five outer electrons, so one is left free. Boron brings three, so one place is empty.</figcaption>
+  </figure>
+  <p>A free electron carries negative charge. A <b>hole</b> behaves like a moving positive charge: a neighbouring electron hops in, and the gap moves on, like the one empty seat travelling along a row in a theatre. Silicon is also cheap (it comes from sand) and grows its own excellent insulating layer, silicon dioxide, when heated in oxygen.</p>
+  <h3 id="c2-mos">Inside a transistor</h3>
+  <p>The transistor in almost every chip today is the <b>MOSFET</b>, first made by Mohamed Atalla and Dawon Kahng at Bell Labs in 1959. It has three main terminals: a <b>source</b>, a <b>drain</b> and a <b>gate</b>. The gate decides whether current can pass from source to drain.</p>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 244" role="img" aria-label="Cross-section of a MOSFET switched off and switched on">
+<text x="140" y="20" class="tc tb">Gate at 0: switch OFF</text>
+<rect x="20" y="110" width="240" height="80" rx="10" class="fg"/>
+<text x="140" y="176" class="tc s11 tm">silicon (p-type)</text>
+<rect x="32" y="110" width="66" height="40" rx="6" class="fa"/>
+<text x="65" y="134" class="tc s11">source</text>
+<rect x="182" y="110" width="66" height="40" rx="6" class="fa"/>
+<text x="215" y="134" class="tc s11">drain</text>
+<rect x="92" y="100" width="96" height="9" rx="2" class="fp"/>
+<rect x="100" y="70" width="80" height="30" rx="4" class="fp"/>
+<text x="140" y="90" class="tc s11 tb">gate 0</text>
+<path class="ln" d="M140 70 V42" />
+<text x="148" y="50" class="s11 tm">input</text>
+<text x="140" y="128" class="tc s11 tm">no path</text>
+<text x="140" y="212" class="tc s11 tm">Nothing connects source and drain.</text>
+<text x="420" y="20" class="tc tb">Gate at 1: switch ON</text>
+<rect x="300" y="110" width="240" height="80" rx="10" class="fg"/>
+<text x="420" y="176" class="tc s11 tm">silicon (p-type)</text>
+<rect x="312" y="110" width="66" height="40" rx="6" class="fa"/>
+<text x="345" y="134" class="tc s11">source</text>
+<rect x="462" y="110" width="66" height="40" rx="6" class="fa"/>
+<text x="495" y="134" class="tc s11">drain</text>
+<rect x="372" y="100" width="96" height="9" rx="2" class="fp"/>
+<rect x="380" y="70" width="80" height="30" rx="4" class="fo"/>
+<text x="420" y="90" class="tc s11 tb">gate +</text>
+<path class="ln" d="M420 70 V42" />
+<text x="428" y="50" class="s11 tm">input</text>
+<path class="orl" d="M380 116 H460" marker-end="url(#ao)"/>
+<text x="420" y="134" class="tc s11 to">channel</text>
+<text x="420" y="212" class="tc s11 tm">Electrons gather and form a path.</text>
+<text x="280" y="232" class="tc s11 tm">The thin white strip under the gate is an insulator: the gate controls without touching.</text>
+    </svg>
+    <figcaption>Think of a garden tap: the gate is the handle. The handle never touches the water.</figcaption>
+  </figure>
+  <p>This is an <b>n-type MOSFET</b>: it turns on when the gate is 1. Its mirror image, the <b>p-type</b>, turns on when the gate is 0. Pairing them gives <b>CMOS</b> (Frank Wanlass, 1963), the NOT gate you will see in Chapter 3. CMOS uses very little power while sitting still, which is why it took over.</p>
+  <h3 id="c2-fab">From sand to chip</h3>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 92" role="img" aria-label="Five steps: sand, crystal, wafer, printing layers, finished chips">
+<rect x="6" y="20" width="100" height="58" rx="8" class="fa"/>
+<text x="56" y="44" class="tc tb">Sand</text>
+<text x="56" y="63" class="tc s11 tm">silicon dioxide</text>
+<path class="ln" d="M107 49 H116" marker-end="url(#ah)"/>
+<rect x="118" y="20" width="100" height="58" rx="8" class="fa"/>
+<text x="168" y="44" class="tc tb">Crystal</text>
+<text x="168" y="63" class="tc s11 tm">purified, grown</text>
+<path class="ln" d="M219 49 H228" marker-end="url(#ah)"/>
+<rect x="230" y="20" width="100" height="58" rx="8" class="fa"/>
+<text x="280" y="44" class="tc tb">Wafer</text>
+<text x="280" y="63" class="tc s11 tm">sliced, polished</text>
+<path class="ln" d="M331 49 H340" marker-end="url(#ah)"/>
+<rect x="342" y="20" width="100" height="58" rx="8" class="fo"/>
+<text x="392" y="44" class="tc tb">Print layers</text>
+<text x="392" y="63" class="tc s11 tm">light, etch, repeat</text>
+<path class="ln" d="M443 49 H452" marker-end="url(#ah)"/>
+<rect x="454" y="20" width="100" height="58" rx="8" class="fa"/>
+<text x="504" y="44" class="tc tb">Chips</text>
+<text x="504" y="63" class="tc s11 tm">cut, test, package</text>
+    </svg>
+    <figcaption>The fourth step is repeated for dozens of layers and takes weeks to months.</figcaption>
+  </figure>
+  <ol>
+    <li><b>Purify.</b> Sand is turned into silicon that is at least 99.9999999% pure.</li>
+    <li><b>Grow a crystal.</b> A seed is dipped into molten silicon and slowly pulled out, a method based on Jan Czochralski’s discovery of 1916.</li>
+    <li><b>Slice wafers</b>, today usually 30 cm across.</li>
+    <li><b>Print.</b> Coat the wafer with a light-sensitive film, shine a pattern onto it, wash, then carve or add material. This is <b>photolithography</b>.</li>
+    <li><b>Cut and test.</b> Each wafer yields many chips. Faulty ones are rejected, and the share that work is called the <b>yield</b>.</li>
+  </ol>
+  <p><b>A Dutch link.</b> The most advanced printing machines use <b>extreme ultraviolet</b> light (13.5 nanometres). Only one company in the world makes them: <b>ASML</b>, in Veldhoven in the Netherlands. A large share of the world’s most advanced AI chips depends on its machines.</p>
+  <h3 id="c2-moore">Moore’s law in one picture</h3>
+  <figure class="fig">
+    <svg class="sv" viewBox="0 0 560 292" role="img" aria-label="Chart on a logarithmic scale of transistors per chip from 1971 to 2023">
+<text x="92" y="16" class="tb">Transistors per chip (each grid line is 100 times more)</text>
+<path class="thin" d="M92 260 H542" />
+<text x="86" y="264" class="te s11 tm">1 thousand</text>
+<path class="thin" d="M92 204 H542" />
+<text x="86" y="208" class="te s11 tm">100 thousand</text>
+<path class="thin" d="M92 148 H542" />
+<text x="86" y="152" class="te s11 tm">10 million</text>
+<path class="thin" d="M92 92 H542" />
+<text x="86" y="96" class="te s11 tm">1 billion</text>
+<path class="thin" d="M92 36 H542" />
+<text x="86" y="40" class="te s11 tm">100 billion</text>
+<text x="92" y="282" class="tc s11 tm">1970</text>
+<text x="172" y="282" class="tc s11 tm">1980</text>
+<text x="252" y="282" class="tc s11 tm">1990</text>
+<text x="332" y="282" class="tc s11 tm">2000</text>
+<text x="412" y="282" class="tc s11 tm">2010</text>
+<text x="492" y="282" class="tc s11 tm">2020</text>
+<polyline class="acl" points="100,249.9 156,219.1 212,191.7 276,162.2 332,130.5 380,107.0 492,58.3 516,32.4"/>
+<circle cx="100" cy="249.9" r="5" class="dot"/>
+<text x="92" y="245.9" class="te s11">4004</text>
+<circle cx="156" cy="219.1" r="5" class="dot"/>
+<text x="148" y="215.1" class="te s11">8086</text>
+<circle cx="212" cy="191.7" r="5" class="dot"/>
+<text x="204" y="187.7" class="te s11">386</text>
+<circle cx="276" cy="162.2" r="5" class="dot"/>
+<text x="268" y="158.2" class="te s11">Pentium</text>
+<circle cx="332" cy="130.5" r="5" class="dot"/>
+<text x="324" y="126.5" class="te s11">Pentium 4</text>
+<circle cx="380" cy="107" r="5" class="dot"/>
+<text x="372" y="103" class="te s11">Core 2</text>
+<circle cx="492" cy="58.3" r="5" class="dot"/>
+<text x="484" y="54.3" class="te s11">Apple M1</text>
+<circle cx="516" cy="32.4" r="5" class="dot"/>
+<text x="508" y="28.4" class="te s11">M2 Ultra</text>
+    </svg>
+    <figcaption>A straight line on a logarithmic scale means steady multiplication, not steady addition. Points are selected chips; sizes and purposes differ.</figcaption>
+  </figure>
+  <p>From about 2,300 transistors to more than 100 billion is a factor of over 50 million in about fifty years. That is roughly 26 doublings, or one every two years.</p>
+  <h3 id="c2-power">Power and heat</h3>
+  <p>Each time a transistor’s output flips, it charges or empties a tiny store of electricity, and the energy ends up as heat. The power used by switching is roughly</p>
+  <p style="text-align:center"><code>P ≈ α × C × V² × f</code></p>
+  <p>where <b>α</b> is the share of the circuit that switches on each tick, <b>C</b> is the capacitance (the size of the store), <b>V</b> the voltage and <b>f</b> the number of ticks per second. Voltage is squared, so lowering it helps a lot.</p>
+<pre class="calc">Illustrative numbers: C = 1 femtofarad, V = 0.7 volts
+energy per on-off cycle = C × V² ≈ 5 × 10⁻¹⁶ joules
+1 billion switches × 3 billion cycles/s × α = 10%
+power ≈ 150 watts</pre>
+  <p>In 1974 Robert Dennard showed that shrinking transistors could keep power per square millimetre constant (<b>Dennard scaling</b>). Around the mid-2000s this stopped working, because voltage could not fall much further without transistors leaking. Clock speeds stalled at a few gigahertz, and chip makers turned to many cores and to GPUs (Chapter 5).</p>
   <h3>Then and now</h3>
   <div class="then-now">
     <div><h4>Why it was invented</h4>
@@ -736,11 +965,33 @@ answer: 11   (3)</pre>
     <p class="dex"><b>Try it:</b> Goedemorgen! Vandaag leer ik hoe een computer werkt. <i>Good morning! Today I learn how a computer works.</i></p>
   </aside>
 
+  <aside class="dutch">
+    <h3><span>NL</span> Nederlands corner · Electricity and switches</h3>
+    <p class="sub">Dutch <b>sch</b> is an “s” followed at once by the throaty “kh”.</p>
+    <div class="table-wrap"><table class="dtab">
+      <tr><th>Dutch</th><th>Say it</th><th>English</th></tr>
+      <tr><td>de schakelaar</td><td>duh SKHAH-kuh-laar</td><td>the switch</td></tr>
+      <tr><td>aan / uit</td><td>aan / owt</td><td>on / off</td></tr>
+      <tr><td>de stroom</td><td>duh strohm</td><td>the current</td></tr>
+      <tr><td>het zand</td><td>het zahnt</td><td>the sand</td></tr>
+      <tr><td>de warmte</td><td>duh VARM-tuh</td><td>the heat</td></tr>
+      <tr><td>de machine</td><td>duh mah-SHEE-nuh</td><td>the machine</td></tr>
+    </table></div>
+    <p class="dex"><b>Try it:</b> De schakelaar staat aan. <i>The switch is on.</i></p>
+  </aside>
+
   <h3>Check yourself</h3>
   <details class="q"><summary>How many different patterns can 8 bits make?</summary><p>256, because 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256.</p></details>
   <details class="q"><summary>What number is 00001010?</summary><p>10. The switches on are in the 8 place and the 2 place: 8 + 2.</p></details>
   <details class="q"><summary>Why did transistors replace vacuum tubes?</summary><p>They are smaller, cooler, more reliable, use less power, and can be made by the billion on one chip.</p></details>
 
+  <h3 id="c2-practice">Practice problems</h3>
+  <details class="q"><summary>How many bits are in 4 bytes?</summary><p>32.</p></details>
+  <details class="q"><summary>A connection runs at 80 Mb/s. How long does a 100 MB file take at best?</summary><p>80 Mb/s is 10 MB/s, so 10 seconds.</p></details>
+  <details class="q"><summary>Which doping gives free electrons: phosphorus or boron?</summary><p>Phosphorus, giving n-type silicon.</p></details>
+  <details class="q"><summary>What does the gate of a MOSFET do?</summary><p>Its voltage decides whether a conducting channel forms between source and drain.</p></details>
+  <details class="q"><summary>If only the voltage is halved, what happens to switching power?</summary><p>It falls to one quarter, because power depends on voltage squared.</p></details>
+  <details class="q"><summary>A count doubles every 2 years. How much does it grow in 20 years?</summary><p>Ten doublings: 2¹⁰ = 1,024 times.</p></details>
   <div class="deeper"><h3>Going deeper</h3>
     <p><b>Information.</b> In Shannon’s 1948 paper, one bit is the information in one fair coin flip. To pick one option out of N equally likely options you need log<sub>2</sub>(N) bits. You will meet this again on Chapters 7 and 17.</p>
     <p><b>A physical floor.</b> Landauer’s principle (1961) says erasing one bit must release at least kT·ln 2 of heat, about 3 × 10<sup>−21</sup> joules at room temperature. Real chips use far more than this, but it shows that computing has a fundamental energy price.</p></div>
