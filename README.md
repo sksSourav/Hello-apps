@@ -10,6 +10,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page and the web
 | `/download/` | downloads with a platform picker (Android, iPhone / iPad, Windows, macOS, Linux; picked from the visitor's device) | `download/index.html` + `download/files.json` (file names, sizes, SHA-256); the files themselves are assets of the GitHub release named in `files.json` (now `apps-2026-12-21`), copied from the private Hello-Android-Apps repo (`apks/`, `desktop-installers/`). For new versions: upload a new release and update `files.json` |
 | `/Hello-AI-Learning/` | AI course: 49 chapters in seven parts, plus a glossary | `Hello-AI-Learning/index.html`, a single self-contained page |
 | `/hello-net.js` | "Messages" pop-up on every page except the railway map: each open tab sends, receives and repeats short messages; nothing is saved | `hello-net.js`, one self-contained script; travels over public Nostr relays (list at the top of the file) |
+| `/hello-donate.js` | "Donate" button with a QR code pop-up on every page (the build adds it to the railway map); for now an empty placeholder | `hello-donate.js`; fill in `QR` and `LINK` at the top to open donations |
 
 Build locally: `scripts/build.sh`, then `cd _site && python3 -m http.server`. The workflow in `.github/workflows/pages.yml`
 publishes on every push, by hand, weekdays at 7 pm and 9:30 pm IST, and daily at 7:30 am IST.
