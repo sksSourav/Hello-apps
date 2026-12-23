@@ -55,7 +55,7 @@
   <div class="chips" role="group" aria-label="System" id="chips"></div>
   <div class="note" id="note"></div>
   <div id="list"><p class="meta">Loading…</p></div>
-  <p class="foot">Every file comes from the <a id="rel" href="https://github.com/sksSourav/Hello-apps/releases">GitHub release</a>;
+  <p class="foot">The files come from this site or its <a id="rel" href="https://github.com/sksSourav/Hello-apps/releases">GitHub release</a>;
   check a download against its SHA-256 (also in <a id="sums" href="#">SHA256SUMS.txt</a>). The apps are not signed by Apple,
   Microsoft or Google Play, so your system may warn you the first time.</p>
 </main>
@@ -92,6 +92,10 @@ const APPS = [
     text:"Turns the phone into a Bluetooth keyboard and touchpad for your computer or TV.",
     apk:"Hello-Keyboard-",
     no:{ ios:"iPhone does not let apps act as a Bluetooth keyboard.", desktop:"It turns a phone into a keyboard, so it needs Android." } },
+  { id:"message", name:"Hello-Message", icon:"message.png", web:"../",
+    text:"Sends messages between phones over Bluetooth, Wi-Fi, ultrasound, light and more, encrypted with a QR code.",
+    apk:"Hello-Message-", apkNote:"Its small AI (217 MB) downloads later, on Wi-Fi.",
+    no:{ ios:"Use Messages, at the bottom of every page of this site.", desktop:"Use Messages, at the bottom of every page of this site." } },
   { id:"tv", name:"Hello TV", ico:"TV",
     text:"Hello launcher for Android TV: any TV size, works with the remote.",
     apk:"Hello-TV-", apkNote:"For Android TV (install with a USB stick or adb).",
@@ -115,7 +119,8 @@ function guess() {
 const isArm = () => /arm|aarch64/i.test(navigator.userAgent) ||
   (navigator.userAgentData && navigator.userAgentData.architecture === "arm"); // only some browsers say so
 
-function url(f) { return "https://github.com/sksSourav/Hello-apps/releases/download/" + DATA.tag + "/" + encodeURIComponent(f); }
+// "here": the file is in this site, under files/; all others are in the GitHub release
+function url(f) { return (DATA.files[f].here ? "files/" : "https://github.com/sksSourav/Hello-apps/releases/download/" + DATA.tag + "/") + encodeURIComponent(f); }
 function pick(prefix, re) { return Object.keys(DATA.files).filter(f => f.startsWith(prefix) && re.test(f)); }
 function version(f, prefix) { return f.slice(prefix.length).replace(/(\.apk|-(windows|macos|linux).*)$/, ""); }
 
@@ -193,7 +198,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (DAT
 fetch("files.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
   DATA = d;
   $("#rel").href = "https://github.com/sksSourav/Hello-apps/releases/tag/" + d.tag;
-  $("#sums").href = url("SHA256SUMS.txt");
+  $("#sums").href = "files/SHA256SUMS.txt";
   const h = location.hash.slice(1);
   render(PLATFORMS.some(p => p[0] === h) ? h : guess());
 }).catch(() => { $("#list").innerHTML = '<p class="meta">Could not load the file list. <a class="web" href="https://github.com/sksSourav/Hello-apps/releases">Open the downloads on GitHub ›</a></p>'; });

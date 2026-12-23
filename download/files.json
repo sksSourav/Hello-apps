@@ -9,6 +9,11 @@
    "size": 95188,
    "sha256": "5a1a9cccd47c7496625f5dc7efd2286563eab3509469a8ddaf965893a0b5c12a"
   },
+  "Hello-Message-1.5.apk": {
+   "size": 372858,
+   "sha256": "22852acbf844f46c983bcbc53ffc7d61aa7c4dfadfe9b16fa4acc9d0569bae85",
+   "here": true
+  },
   "Hello-Nsebse-1.7.apk": {
    "size": 95564,
    "sha256": "84979d7bcf8aeaacf94bb282e19f9ca2f10d8ca691658c662644cb86609b6faf"
@@ -17,17 +22,19 @@
    "size": 4084242,
    "sha256": "4ce4b53795fad9d1733ef12cde5055f4e0f803a5c5d773f9a14e3dcdc0fdcd44"
   },
-  "Hello-Remote-1.6.apk": {
-   "size": 4762657,
-   "sha256": "70805c5bc7d796d80cc464a22c842398879b6f6b351a661b4f1af2710eccc6f4"
+  "Hello-Remote-1.8.apk": {
+   "size": 4764717,
+   "sha256": "559d80c298a20fba2033b3e987fe466742f717ec7078b13cae93a1af31b4811b",
+   "here": true
   },
   "Hello-Swiss-Meter-1.30.apk": {
    "size": 260721,
    "sha256": "1fdcb266cd76e259ce9036f4dd636ad8011b4015bf8ba6f1b362cbad5d11e210"
   },
-  "Hello-TV-1.2.apk": {
-   "size": 78474,
-   "sha256": "ef6e522fdadff03ba0dcbe58b13bd270296af8307bb82efcf1b97bbfab6175d6"
+  "Hello-TV-1.8.apk": {
+   "size": 119784,
+   "sha256": "64cbbdce7a9cb47cd82f81203aef569a7e01acef410072432e508ac1403829bc",
+   "here": true
   },
   "Hello-WiFi-1.3.apk": {
    "size": 141368,
