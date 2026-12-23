@@ -1,12 +1,16 @@
 /* Hello Net: a pop-up message network for the Hello apps site.
  *
  * Every open tab is a node. A node sends what its user types and repeats what it receives.
- * Messages live only in the memory of open tabs: nothing is written to disk, cookies or browser storage.
+ * Messages live only in the memory of open tabs: they are never written to disk, cookies or browser storage.
  * Tabs cannot connect to each other directly without exposing IP addresses, so they all dial out to the
  * public Nostr boards below, which pass "ephemeral" events along and are not expected to store them.
  *
  * Someone who is here alone can chat with a small AI that runs in their own browser (see ai/README.md). Its messages
- * travel like all others, marked as AI, and it stays silent while anyone else is here.
+ * travel like all others, and it stays silent while anyone else is here. The chat doesn't label them one by one: the
+ * line under the text box says that some messages may come from an AI, and the AI says so when asked.
+ *
+ * With a key set, messages are encrypted before they leave the tab, in the format of the Hello-Message app. The key
+ * comes from a QR code or a shared code and is kept for this tab only, so that it survives going to another page.
  *
  * Use: <script src="hello-net.js" defer></script>
  */
@@ -27,6 +31,7 @@
   const MAX_AGE = 24 * 3600e3;         // drop anything older
   const MAX_AHEAD = 10 * 60e3;         // tolerate clocks that run a little fast
   const MAX_CHARS = 4000;              // longer messages are refused, never cut
+  const MAX_LOCKED = 24000;            // the same in characters of an encrypted one
   const MAX_HELD = 500;                // messages one tab holds
   const MAX_BATCH = 12000;             // characters per repeated bundle
   const PRESENT = 60e3;                // each tab says it is here this often
@@ -107,8 +112,81 @@
   const clean = (s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ufeff]+/g, " ").trim();
   const fresh = (t) => t > now() - MAX_AGE && t < now() + MAX_AHEAD;
 
-  // An AI message has a salt that starts with "ai". The id covers the salt, so the mark cannot be dropped on the way.
-  const isAi = (m) => m.s.startsWith("ai");
+  // ---------- encryption, the same as in the Hello-Message app ----------
+  // An encrypted message has x = base64 of the app's envelope and a salt of "enc:" and 30 random digits. That salt is
+  // longer than older versions accept, so they drop what they could only show as gibberish. Envelope: flags (1 byte),
+  // id (12, also the nonce), AES-256-GCM of the time in seconds (4) and the text. Flags and id are authenticated.
+  const CARD = "HELLOMSG1:", ENC_SALT = /^enc:[0-9a-f]{30}$/;
+  const isEnc = (m) => m.s.startsWith("enc:");
+  const pack = (b) => { let o = ""; for (const x of b) o += String.fromCharCode(x); return btoa(o); };
+  const unpack = (t) => { try { return Uint8Array.from(atob(t), (c) => c.charCodeAt(0)); } catch { return null; } };
+  // An AI message is marked in its salt, or in the flags of its envelope. Neither can be changed on the way.
+  const isAi = (m) => isEnc(m) ? !!(unpack(m.x.slice(0, 4))[0] & 8) : m.s.startsWith("ai");
+
+  const lock = (() => {
+    let key = null, raw = null;
+    const ABC = "ABCDEFGHJKMNPQRSTVWXYZ0123456789";
+    const tidy = (code) => code.toUpperCase().replace(/[\s-]/g, "");
+    async function set(bytes) {
+      const k = bytes && await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
+      key = k; raw = bytes;
+      try { if (raw) sessionStorage.setItem("hello-net-key", lock.card()); else sessionStorage.removeItem("hello-net-key"); } catch {}
+      await relock();
+    }
+    async function inflate(b) {
+      const read = new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), all = [];
+      for (let n = 0, v; !(v = await read.read()).done;) { all.push(v.value); if ((n += v.value.length) > MAX_LOCKED) { read.cancel(); throw new Error("too long"); } }
+      return join(...all);
+    }
+    const lock = {
+      on: () => !!key,
+      card: () => CARD + pack(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, ""),
+      fresh: () => set(crypto.getRandomValues(new Uint8Array(32))),
+      off: () => set(null),
+      /** @return false if this is some other QR code */
+      async read(text) {
+        const b = text.startsWith(CARD) && unpack(text.slice(CARD.length).replace(/-/g, "+").replace(/_/g, "/"));
+        if (!b || b.length !== 32) return false;
+        await set(b);
+        return true;
+      },
+      enough: (code) => tidy(code).length >= 8,
+      randomCode: () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b, i) => (i && i % 5 === 0 ? "-" : "") + ABC[b & 31]).join(""),
+      async code(code) {               // slow on purpose, so that codes are hard to guess
+        const k = await crypto.subtle.importKey("raw", utf8(tidy(code)), "PBKDF2", false, ["deriveBits"]);
+        await set(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: utf8("hello-message/1"), iterations: 310000 }, k, 256)));
+      },
+      async seal(text, t, byAi) {
+        const flags = 0x60 | (byAi ? 8 : 0), id = crypto.getRandomValues(new Uint8Array(12)), at = new Uint8Array(4);
+        new DataView(at.buffer).setUint32(0, t / 1000);
+        const body = await crypto.subtle.encrypt({ name: "AES-GCM", iv: id, additionalData: join([flags], id) }, key, join(at, utf8(text)));
+        return pack(join([flags | 4], id, new Uint8Array(body)));   // 4 = how often the app's radios may pass it on
+      },
+      /** The text, or null while we lack the key. A message put back later under a new time stays shut too. */
+      async open(m) {
+        const w = key && unpack(m.x);
+        if (!w) return null;
+        try {
+          const id = w.slice(1, 13);
+          const b = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: id, additionalData: join([w[0] & 0xf8], id) }, key, w.slice(13)));
+          if (Math.abs(new DataView(b.buffer).getUint32(0) * 1000 - m.t) > 2000) return null;
+          return clean(new TextDecoder().decode(w[0] & 0x10 ? await inflate(b.slice(4)) : b.slice(4))) || null;
+        } catch { return null; }
+      },
+    };
+    return lock;
+  })();
+  const validEnc = (x, s) => { const w = ENC_SALT.test(s) && x.length <= MAX_LOCKED && unpack(x); return !!w && w.length >= 34 && (w[0] & 0xe0) === 0x60; };
+  /** The key has changed: shows what it opens and hides what it doesn't. */
+  async function relock() {
+    for (const m of [...held.values()]) if (isEnc(m)) {
+      const text = await lock.open(m);
+      if (!held.has(m.id)) continue;
+      if (text !== m.text) { if (m.text !== null) ui.drop(m.id); m.text = text; if (text !== null) ui.show(m, true); }
+    }
+    ui.lock();
+  }
+  const locked = () => { let n = 0; for (const m of held.values()) if (m.text === null) n++; return n; };
 
   // Who else is here: the keys of other tabs, and when each was last heard.
   const others = new Map();
@@ -129,7 +207,8 @@
       held.delete(oldest.id); ui.drop(oldest.id);
     }
     held.set(m.id, m); seen.set(m.id, m.t);
-    ui.show(m);
+    if (m.text !== null) ui.show(m);
+    ui.head();
     return true;
   }
 
@@ -137,10 +216,12 @@
     if (!Array.isArray(raw)) return null;
     const [id, t, x, s] = raw;
     if (typeof id !== "string" || !Number.isSafeInteger(t) || typeof x !== "string" || typeof s !== "string") return null;
-    if (x.length > MAX_CHARS || s.length > 32 || !fresh(t) || !clean(x)) return null;
+    if (!fresh(t) || !(s.startsWith("enc:") ? validEnc(x, s) : x.length <= MAX_CHARS && s.length <= 32 && clean(x))) return null;
     if (held.has(id)) return held.get(id);
-    if (seen.has(id) || id !== await msgId(t, s, x) || seen.has(id) || !spend()) return held.get(id) || null;
+    if (seen.has(id) || id !== await msgId(t, s, x)) return held.get(id) || null;
     const m = { id, t, x, s, at: now(), on: new Set(), need: new Set(), told: {} };
+    m.text = isEnc(m) ? await lock.open(m) : clean(x);
+    if (seen.has(id) || !spend()) return held.get(id) || null;
     return hold(m) ? m : null;
   }
 
@@ -331,8 +412,10 @@
 
   // ---------- supervisor: if the node fails, start another ----------
   let node = null, crashes = 0, startedAt = 0, restarting = false;
+  let on = true;                       // the Web icon
   function start() {
     restarting = false; startedAt = now();
+    if (!on || node) return;
     try { node = createNode(crashed); } catch (e) { crashed(e); }
   }
   function crashed(e) {
@@ -346,6 +429,10 @@
     setTimeout(start, Math.min(30e3, 500 * 2 ** crashes++));
   }
   setInterval(() => { if (node && !node.healthy()) crashed(new Error("node stopped responding")); }, 5000);
+  function turn(to) {
+    on = to;
+    if (on) start(); else { if (node) { node.leave(); node.stop(); } node = null; others.clear(); ui.status(0, BOARDS.length); people(); }
+  }
   const wake = () => { if (node && document.visibilityState === "visible") node.wake(); };
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("online", wake);
@@ -354,9 +441,12 @@
 
   let lastSent = 0;
   async function send(x, byAi) {
-    const t = now(), s = (byAi ? "ai" : "") + hex(crypto.getRandomValues(new Uint8Array(6)));
-    const m = { id: await msgId(t, s, x), t, x, s, mine: true, on: new Set(), need: new Set(), told: {} };
+    const t = now(), enc = lock.on(), text = x;
+    if (enc) x = await lock.seal(x, t, byAi);
+    const s = (enc ? "enc:" : byAi ? "ai" : "") + hex(crypto.getRandomValues(new Uint8Array(enc ? 15 : 6)));
+    const m = { id: await msgId(t, s, x), t, x, s, text, mine: true, on: new Set(), need: new Set(), told: {} };
     hold(m);
+    ui.sending();
     if (node) node.send(m).catch(crashed);
   }
   /** Returns "" when sent, otherwise what to tell the person. */
@@ -364,6 +454,7 @@
     const text = clean(typed);
     if (!text) return "Type a message first.";
     if (text.length > MAX_CHARS) return `Too long: ${text.length} of ${MAX_CHARS} characters. Send it in parts.`;
+    if (!on) return "Web is off. Tap its icon to turn it on.";
     if (now() - lastSent < 700) return "One moment, then send again.";
     lastSent = now();
     await send(text, false);
@@ -373,37 +464,127 @@
 
   // ---------- the AI chat partner, only while nobody else is here ----------
   const ai = (() => {
-    let worker = null, state = "off", asked = 0, part = 0;   // off, loading, ready, failed
-    let waiting = "";                                        // typed while the model was still loading
-    const show = () => ui.ai(state, part, alone(), asked > 0);
+    const SIZE = "217 MB";
+    let worker = null, state = "off", asked = 0, part = 0, failures = 0;   // off, loading, ready, failed
+    let waiting = "", count = 0;                             // waiting: typed while the model was still loading
+    let wanted = true;
+    try { wanted = sessionStorage.getItem("hello-net-ai") !== "off"; } catch {}
+    const show = () => ui.ai(state, part, asked > 0);
+    const remember = (on) => { wanted = on; try { sessionStorage.setItem("hello-net-ai", on ? "on" : "off"); } catch {} };
     function tell(d) {
       if (d.part !== undefined) part = d.part;
-      if (d.ready) { state = "ready"; if (waiting) ask(waiting); }
-      if (d.error) { console.warn("[Hello Net] AI:", d.error); state = "failed"; asked = 0; worker.terminate(); worker = null; }
-      if (d.n && d.n === asked) { asked = 0; const x = clean(d.reply || "").slice(0, MAX_CHARS); if (x && alone()) send(x, true); }
+      if (d.ready) { state = "ready"; failures = 0; if (waiting && alone()) ask(waiting); }
+      if (d.error) {
+        console.warn("[Hello Net] AI:", d.error);
+        worker.terminate(); worker = null; state = "failed"; asked = 0;
+        if (failures++ < 4) setTimeout(() => { if (wanted && state === "failed") start(); }, 15e3 * failures);   // goes on where it stopped
+      }
+      if (d.n && d.n === asked) { asked = 0; const x = clean(d.reply || ""); if (x && x.length <= MAX_CHARS && alone() && on) send(x, true); }
       show();
     }
     function ask(text) { waiting = ""; asked = ++count; worker.postMessage({ say: text, n: asked }); show(); }
-    let count = 0;
+    function start() {
+      if (worker) return;
+      state = "loading"; part = 0;
+      try {
+        worker = new Worker(HOME + "ai/worker.js");
+        worker.onmessage = (e) => tell(e.data);
+        worker.onerror = (e) => { e.preventDefault(); if (worker) tell({ error: e.message || "worker" }); };
+        worker.postMessage({ load: true });
+      } catch (e) { state = "failed"; worker = null; }
+      show();
+    }
+    // The download starts by itself, but not where it could cost the visitor money: with data saver on, on mobile data,
+    // or on a phone whose browser doesn't say which connection it uses (iPhone).
+    function costly() {
+      const c = navigator.connection;
+      return !!c && (c.saveData || c.type === "cellular") || !(c && c.type) && matchMedia("(pointer: coarse)").matches;
+    }
+    async function here() { try { return !!(await caches.match("complete", { cacheName: "hello-ai-2" })); } catch { return false; } }
+    let looked = false;
     return {
-      start() {
-        if (worker) return;
-        state = "loading"; part = 0;
-        try {
-          worker = new Worker(HOME + "ai/worker.js");
-          worker.onmessage = (e) => tell(e.data);
-          worker.onerror = (e) => { e.preventDefault(); if (worker) tell({ error: e.message || "worker" }); };
-          worker.postMessage({ load: true });
-        } catch (e) { state = "failed"; worker = null; }
-        show();
+      /** The pop-up was opened. */
+      async auto() {
+        if (looked || !wanted || worker) return;
+        looked = true;
+        if (navigator.deviceMemory && navigator.deviceMemory < 2) return;      // it needs 300 MB of memory
+        if (!costly() || await here()) start(); else ui.say(`Tap the bot icon for a small AI to chat with when nobody is here. It downloads once, ${SIZE}.`);
       },
-      stop() { if (worker) worker.terminate(); worker = null; state = "off"; asked = 0; waiting = ""; show(); },
+      tap() {
+        if (worker) { remember(false); worker.terminate(); worker = null; state = "off"; asked = 0; waiting = ""; show(); return "AI off."; }
+        remember(true); failures = 0; start();
+        return `AI on. It runs in this browser and answers only while nobody else is here. It downloads once, ${SIZE}.`;
+      },
       hear(text) { if (!worker || !alone()) return; if (state === "ready") ask(text); else waiting = text; },
       people() { if (!alone()) { waiting = ""; if (asked) { asked = 0; worker.postMessage({ stop: true }); } } show(); },
     };
   })();
 
+  // ---------- a QR code for the key: always version 4, level M, which fits up to 62 bytes ----------
+  function qr(text) {
+    const SIZE = 33, bytes = utf8(text), bits = [];
+    const add = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push(v >> i & 1); };
+    add(4, 4); add(bytes.length, 8); bytes.forEach((b) => add(b, 8)); add(0, 4);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    for (let pad = 0xec; data.length < 64; pad ^= 0xfd) data.push(pad);
+    // Reed-Solomon: two blocks of 32, each with 18 bytes to correct errors
+    const exp = [], log = [];
+    for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+    let gen = [1];
+    for (let i = 0; i < 18; i++) gen = [...gen, 0].map((c, j) => c ^ (j ? mul(gen[j - 1], exp[i]) : 0));
+    const blocks = [data.slice(0, 32), data.slice(32)], ec = blocks.map((b) => {
+      const rest = [...b, ...Array(18).fill(0)];
+      for (let i = 0; i < 32; i++) { const f = rest[i]; for (let j = 0; j < 19; j++) rest[i + j] ^= mul(gen[j], f); }
+      return rest.slice(32);
+    });
+    const all = [];
+    for (let i = 0; i < 32; i++) for (const b of blocks) all.push(b[i]);
+    for (let i = 0; i < 18; i++) for (const b of ec) all.push(b[i]);
+    // squares: undefined = free for data
+    const g = Array.from({ length: SIZE }, () => Array(SIZE)), at = (x, y, v) => { if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) g[y][x] = v ? 1 : 0; };
+    for (const [cx, cy] of [[3, 3], [SIZE - 4, 3], [3, SIZE - 4]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); at(cx + x, cy + y, d !== 2 && d !== 4); }
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) at(26 + x, 26 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+    for (let i = 8; i < SIZE - 8; i++) { at(i, 6, i % 2 === 0); at(6, i, i % 2 === 0); }
+    const FORMAT = 0x5412;             // level M, mask 0: a square flips where x + y is even
+    for (let i = 0; i < 15; i++) {
+      const v = FORMAT >> i & 1;
+      if (i < 6) at(8, i, v); else if (i < 8) at(8, i + 1, v); else if (i === 8) at(7, 8, v); else at(14 - i, 8, v);
+      if (i < 8) at(SIZE - 1 - i, 8, v); else at(8, SIZE - 15 + i, v);
+    }
+    at(8, SIZE - 8, 1);
+    let n = 0;
+    for (let right = SIZE - 1, up = true; right > 0; right -= 2, up = !up) {
+      if (right === 6) right--;
+      for (let i = 0; i < SIZE; i++) for (const x of [right, right - 1]) {
+        const y = up ? SIZE - 1 - i : i;
+        if (g[y][x] !== undefined) continue;
+        g[y][x] = ((all[n >> 3] || 0) >> (7 - (n & 7)) & 1) ^ ((x + y) % 2 === 0); n++;
+      }
+    }
+    let path = "";
+    g.forEach((row, y) => row.forEach((v, x) => { if (v) path += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+    return `<svg viewBox="0 0 ${SIZE + 8} ${SIZE + 8}" role="img" aria-label="QR code with the key" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${SIZE + 8}v${SIZE + 8}H0z"/><path d="${path}"/></svg>`;
+  }
+
   // ---------- pop-up ----------
+  // The icons of the Hello-Message app, in its order. A browser reaches only the first three.
+  const ICONS = [
+    ["ai", "Bot", "M11,2h2v3h5a2,2 0 0,1 2,2v11a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2V7a2,2 0 0,1 2,-2h5zM8,9v3h2.5v-3zM13.5,9v3h2.5v-3zM8,15v2h8v-2zM1,10h2v5h-2zM21,10h2v5h-2z"],
+    ["lock", "Encryption", "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17a2,2 0 1,1 0,-4a2,2 0 1,1 0,4zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1z"],
+    ["web", "Web", "M12,2a10,10 0 1,0 0,20a10,10 0 1,0 0,-20zM18.92,8h-2.95c-0.32,-1.25 -0.78,-2.45 -1.38,-3.56 1.84,0.63 3.37,1.91 4.33,3.56zM12,4.04c0.83,1.2 1.48,2.53 1.91,3.96h-3.82c0.43,-1.43 1.08,-2.76 1.91,-3.96zM4.26,14C4.1,13.36 4,12.69 4,12s0.1,-1.36 0.26,-2h3.38c-0.08,0.66 -0.14,1.32 -0.14,2 0,0.68 0.06,1.34 0.14,2zM5.08,16h2.95c0.32,1.25 0.78,2.45 1.38,3.56 -1.84,-0.63 -3.37,-1.9 -4.33,-3.56zM8.03,8H5.08c0.96,-1.66 2.49,-2.93 4.33,-3.56C8.81,5.55 8.35,6.75 8.03,8zM12,19.96c-0.83,-1.2 -1.48,-2.53 -1.91,-3.96h3.82c-0.43,1.43 -1.08,2.76 -1.91,3.96zM14.34,14H9.66c-0.09,-0.66 -0.16,-1.32 -0.16,-2 0,-0.68 0.07,-1.35 0.16,-2h4.68c0.09,0.65 0.16,1.32 0.16,2 0,0.68 -0.07,1.34 -0.16,2zM14.59,19.56c0.6,-1.11 1.06,-2.31 1.38,-3.56h2.95c-0.96,1.65 -2.49,2.93 -4.33,3.56zM16.36,14c0.08,-0.66 0.14,-1.32 0.14,-2 0,-0.68 -0.06,-1.34 -0.14,-2h3.38c0.16,0.64 0.26,1.31 0.26,2s-0.1,1.36 -0.26,2z"],
+    ["wifi", "Wi-Fi", "M1,9l2,2c4.97,-4.97 13.03,-4.97 18,0l2,-2C16.93,2.93 7.08,2.93 1,9zM9,17l3,3 3,-3c-1.65,-1.66 -4.34,-1.66 -6,0zM5,13l2,2c2.76,-2.76 7.24,-2.76 10,0l2,-2C15.14,9.14 8.87,9.14 5,13z"],
+    ["direct", "Wi-Fi Direct", "M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z"],
+    ["bt", "Bluetooth", "M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29zM13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z"],
+    ["sound", "Ultrasound", "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"],
+    ["nfc", "NFC", "M20,2L4,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2zM20,20L4,20L4,4h16v16zM18,6h-5c-1.1,0 -2,0.9 -2,2v2.28c-0.6,0.35 -1,0.98 -1,1.72 0,1.1 0.9,2 2,2s2,-0.9 2,-2c0,-0.74 -0.4,-1.38 -1,-1.72L13,8h3v8L8,16L8,8h2L10,6L6,6v12h12L18,6z"],
+    ["torch", "Flashlight", "M6,2h12v3H6zM6,6.5h12V8l-3,4v10H9V12L6,8z"],
+    ["ir", "Infrared", "M15,9H9c-0.55,0 -1,0.45 -1,1v12c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1V10c0,-0.55 -0.45,-1 -1,-1zM12,15c-0.83,0 -1.5,-0.67 -1.5,-1.5S11.17,12 12,12s1.5,0.67 1.5,1.5S12.83,15 12,15zM7.05,6.05l1.41,1.41C9.37,6.56 10.62,6 12,6s2.63,0.56 3.54,1.46l1.41,-1.41C15.68,4.78 13.93,4 12,4S8.32,4.78 7.05,6.05zM12,0C8.98,0 6.24,1.23 4.26,3.21l1.41,1.41C7.29,3 9.54,2 12,2s4.71,1 6.33,2.62l1.41,-1.41C17.76,1.23 15.02,0 12,0z"],
+    ["camera", "Camera", "M12,8.8a3.2,3.2 0,1 0,0 6.4a3.2,3.2 0,1 0,0 -6.4zM9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2L9,2zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"],
+  ];
+  const LOCK_OPEN = "M7,6c0,-2.76 2.24,-5 5,-5s5,2.24 5,5v2h1c1.1,0 2,0.9 2,2v10c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V10c0,-1.1 0.9,-2 2,-2h9.1V6c0,-1.71 -1.39,-3.1 -3.1,-3.1S8.9,4.29 8.9,6zM6,10v10h12V10zM12,13a2,2 0 1,1 0,4a2,2 0 1,1 0,-4z";
+
   const ui = (() => {
     const host = document.createElement("div");
     host.id = "hello-net";
@@ -412,11 +593,11 @@
 <style>
   :host { all: initial; }
   * { box-sizing: border-box; }
-  .wrap { --card:#111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff;
+  .wrap { --card:#111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff; --off:#ff5a5a; --warn:#ffb454;
     position:fixed; z-index:2147483000; right:max(16px, env(safe-area-inset-right)); bottom:calc(max(16px, env(safe-area-inset-bottom)) + var(--kb, 0px));
     font:16px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--txt); }
   button { font:inherit; color:inherit; cursor:pointer; }
-  button:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .open { display:flex; align-items:center; gap:8px; height:52px; padding:0 18px; border-radius:26px; background:var(--card);
     border:1px solid var(--accent); font-weight:700; box-shadow:0 6px 24px #000a; margin-left:auto; }
   .n { min-width:22px; padding:1px 6px; border-radius:11px; background:var(--accent); color:#000; font-size:13px; text-align:center; }
@@ -434,9 +615,22 @@
   .list .mine time { color:var(--accent); }
   .hide { grid-column:2; grid-row:1 / 3; align-self:center; min-width:44px; height:40px; border:0; background:none; color:var(--dim); font-size:12px; border-radius:10px; }
   .empty { margin:auto; padding:24px; text-align:center; color:var(--dim); font-size:14px; }
-  .ai { display:flex; align-items:center; gap:10px; padding:8px 8px 8px 16px; border-top:1px solid var(--stroke); font-size:14px; color:var(--dim); }
-  .ai span { flex:1; }
-  .ai button { flex:none; min-height:44px; padding:0 14px; border:1px solid var(--stroke); border-radius:12px; background:var(--card); font-weight:700; }
+  .icons { display:flex; padding:0 6px; background:var(--card); border-bottom:1px solid var(--stroke); }
+  .icons button { flex:1 1 0; min-width:0; height:44px; padding:0; border:0; background:none; border-radius:10px; color:var(--off); }
+  .icons svg { display:block; width:22px; height:22px; margin:auto; fill:currentColor; }
+  .icons svg line { stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
+  .icons svg line.gap { stroke:var(--card); stroke-width:6; }
+  .icons .on { color:var(--accent); } .icons .bare { color:var(--warn); }
+  .icons .on line, .icons .bare line { display:none; }
+  .icons .busy { animation:busy 1.2s ease-in-out infinite; } .icons .now { animation:busy .24s steps(2, jump-none) 4; }
+  @keyframes busy { 50% { opacity:.25; } }
+  @media (prefers-reduced-motion: reduce) { .icons button { animation:none !important; } }
+  .keys { flex:1; min-height:0; overflow-y:auto; padding:16px; font-size:14px; }
+  .keys h3 { margin:0 0 6px; font-size:16px; } .keys p { margin:0 0 12px; color:var(--dim); }
+  .keys button { min-height:44px; padding:0 14px; margin:0 8px 10px 0; border:1px solid var(--stroke); border-radius:12px; background:var(--card); font-weight:700; }
+  .keys button:disabled { opacity:.5; } .keys .main { background:var(--accent); border-color:var(--accent); color:#000; } .keys .stop { color:var(--off); }
+  .keys input { width:100%; height:44px; margin:0 0 10px; padding:0 14px; font:inherit; font-size:16px; color:var(--txt); background:#000; border:1px solid var(--stroke); border-radius:12px; }
+  .keys svg, .keys video { display:block; width:min(240px, 100%); margin:0 auto 12px; border-radius:8px; }
   form { display:flex; align-items:flex-end; gap:8px; padding:10px 12px 6px; background:var(--card); border-top:1px solid var(--stroke); }
   textarea { flex:1; min-width:0; height:44px; max-height:132px; padding:10px 14px; resize:none; font:inherit; line-height:22px; color:var(--txt); background:#000; border:1px solid var(--stroke); border-radius:12px; }
   textarea::placeholder { color:var(--dim); }
@@ -447,44 +641,116 @@
   <button class="open" type="button" aria-expanded="false"><span>Messages</span><span class="n" hidden></span></button>
   <section class="panel" role="dialog" aria-label="Messages" hidden>
     <header><div><b>Messages</b><span class="st" role="status">Connecting…</span></div><button class="x" type="button" aria-label="Close messages">×</button></header>
-    <div class="empty">No messages yet. Anything sent now reaches everyone who has this site open.</div>
+    <div class="icons" role="toolbar" aria-label="Ways to send"></div>
+    <div class="empty">No messages yet. Anything sent now reaches everyone who has this site open. While nobody else is here, a small AI in your browser can answer.</div>
     <ol class="list" role="log" aria-label="Messages by time" tabindex="0" hidden></ol>
-    <div class="ai"><span role="status"></span><button type="button"></button></div>
+    <div class="keys" hidden></div>
     <form><textarea rows="1" placeholder="Type a message" aria-label="Type a message" autocomplete="off" enterkeyhint="send"></textarea><button class="send">Send</button></form>
-    <p class="note" role="status"></p>
+    <p class="note"><span role="status"></span> <span class="got"></span></p>
   </section>
 </div>`;
     const $ = (s) => root.querySelector(s);
-    const wrap = $(".wrap"), open = $(".open"), panel = $(".panel"), list = $(".list"), empty = $(".empty"), input = $("textarea"), badge = $(".n"), aiRow = $(".ai"), aiText = $(".ai span"), aiButton = $(".ai button"), note = $(".note");
-    const NOTE = "Public and anonymous. Messages vanish when everyone leaves.";
-    note.textContent = NOTE;
+    const wrap = $(".wrap"), open = $(".open"), panel = $(".panel"), list = $(".list"), empty = $(".empty"), input = $("textarea"), badge = $(".n"), keys = $(".keys"), note = $(".note span"), got = $(".got");
+    const usual = () => (lock.on() ? "Encrypted: only people with your key can read this." : "Public and anonymous.") + " Some messages may come from an AI. All vanish when everyone leaves.";
+    const tell = (text) => { note.textContent = text || usual(); };
+    tell();
+    const icon = {};
+    for (const [id, name, path] of ICONS) {
+      const b = icon[id] = document.createElement("button");
+      b.type = "button"; b.dataset.name = name;
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${path}"/><line class="gap" x1="3" y1="3" x2="21" y2="21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
+      b.onclick = () => tell(`${name} works in the Hello-Message app for Android, not on this website.`);
+      $(".icons").append(b);
+      mark(id, "", "only in the app");
+    }
+    function mark(id, look, state) { const b = icon[id]; b.className = look; b.title = `${b.dataset.name}: ${state}`; b.setAttribute("aria-label", b.title); }
+    icon.ai.onclick = () => tell(ai.tap());
+    icon.web.onclick = () => { turn(!on); tell(on ? "Web on." : "Web off. Nothing is sent or received."); };
+    icon.lock.onclick = () => keysOpen(keys.hidden);
+    let busy = false;
     const rows = new Map();
     let unread = 0;
 
     const count = () => { badge.hidden = !unread; badge.textContent = unread > 99 ? "99+" : unread; };
-    const blank = () => { empty.hidden = rows.size > 0; list.hidden = !rows.size; };
+    const blank = () => { empty.hidden = rows.size > 0 || !keys.hidden; list.hidden = !rows.size || !keys.hidden; };
     const bottom = () => { list.scrollTop = list.scrollHeight; };
     function toggle(on) {
       panel.hidden = !on; open.hidden = on; open.setAttribute("aria-expanded", on);
-      if (on) { unread = 0; count(); bottom(); input.focus({ preventScroll: true }); } else open.focus({ preventScroll: true });
+      if (on) { unread = 0; count(); bottom(); input.focus({ preventScroll: true }); ai.auto(); } else { keysOpen(false); open.focus({ preventScroll: true }); }
+    }
+
+    // The lock icon: get a key, pass it on, or drop it.
+    let camera = null, view = 0;
+    function keysOpen(show) {
+      view++;
+      if (camera) { camera.getTracks().forEach((t) => t.stop()); camera = null; }
+      keys.hidden = !show; blank();
+      if (show) keysMenu(); else { keys.textContent = ""; bottom(); }
+    }
+    const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; keys.append(e); return e; };
+    const press = (text, cls, fn) => { const b = make("button", text, cls); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { console.warn("[Hello Net] key:", e); tell("That didn't work. Try again."); } b.disabled = false; }; return b; };
+    async function keysMenu() {
+      const mine = ++view;
+      keys.textContent = "";
+      make("h3", lock.on() ? "Encrypted" : "Not encrypted");
+      make("p", lock.on() ? "Only people with the same key can read what you write, here and in the Hello-Message app. This tab forgets the key when you close it."
+        : "Everyone on this site can read what you write. To encrypt, use the same key as the other person: from a QR code, or from a code that you both type.");
+      press("Show QR code", "", async () => { const isNew = !lock.on(); if (isNew) await lock.fresh(); keysQr(isNew); });
+      const scan = press("Scan QR code", "", keysScan);
+      scan.hidden = true;
+      const code = make("input");
+      code.type = "text"; code.placeholder = "Shared code"; code.setAttribute("aria-label", "Shared code"); code.autocomplete = "off"; code.spellcheck = false; code.autocapitalize = "characters";
+      const use = press("Use code", "main", async () => {
+        if (!lock.enough(code.value)) return tell("Use at least 8 letters or digits.");
+        await lock.code(code.value);
+        keysOpen(false); tell("Encrypted. Everyone who types the same code can read you.");
+      });
+      code.onkeydown = (e) => { if (e.key === "Enter") use.click(); };
+      press("Make a strong code", "", () => { code.value = lock.randomCode(); });
+      if (lock.on()) press("Stop encrypting", "stop", async () => { await lock.off(); keysOpen(false); tell("Not encrypted. Everyone on this site can read what you write now."); });
+      press("Close", "", () => keysOpen(false));
+      const can = "BarcodeDetector" in window && navigator.mediaDevices && (await BarcodeDetector.getSupportedFormats().catch(() => [])).includes("qr_code");
+      if (mine === view) scan.hidden = !can;
+    }
+    function keysQr(isNew) {
+      view++;
+      keys.innerHTML = qr(lock.card());
+      make("p", "In the Hello-Message app or on this site, tap the scan button on the other device. Do this in person: anyone who sees this code can read your messages." + (isNew ? " This tab now uses a new key." : ""));
+      press("Done", "main", () => keysOpen(false));
+    }
+    async function keysScan() {
+      const mine = ++view, cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (mine !== view) return cam.getTracks().forEach((t) => t.stop());
+      camera = cam;
+      keys.textContent = "";
+      const v = make("video"); v.muted = true; v.playsInline = true; v.srcObject = cam;
+      make("p", "Point the camera at the QR code on the other device.");
+      press("Cancel", "", () => keysOpen(false));
+      await v.play();
+      const eye = new BarcodeDetector({ formats: ["qr_code"] });
+      (async () => {
+        while (mine === view) {
+          for (const c of await eye.detect(v).catch(() => [])) if (mine === view && await lock.read(c.rawValue)) { keysOpen(false); return tell("Encrypted. Both devices now use the same key."); }
+          await new Promise((ok) => setTimeout(ok, 200));
+        }
+      })();
     }
     open.onclick = () => toggle(true);
     $(".x").onclick = () => toggle(false);
     // Keep typing and Escape inside the pop-up away from the page's own shortcuts.
-    panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") toggle(false); });
+    panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { if (keys.hidden) toggle(false); else keysOpen(false); } });
     $("form").onsubmit = async (e) => {
       e.preventDefault();
       const text = input.value;
       input.value = "";
       const problem = await say(text).catch(() => "That didn't work. Try again.");
       if (problem && !input.value) input.value = text;   // keep what was typed
-      note.textContent = problem || NOTE;
+      tell(problem);
       grow();
     };
     const grow = () => { input.style.height = "44px"; input.style.height = Math.min(132, input.scrollHeight + 2) + "px"; };
-    input.oninput = () => { grow(); note.textContent = NOTE; };
+    input.oninput = () => { grow(); tell(); };
     input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
-    aiButton.onclick = () => aiButton.dataset.on ? ai.stop() : ai.start();
     // Lift the pop-up above the on-screen keyboard.
     const vv = window.visualViewport;
     if (vv) { const fit = () => { const kb = panel.hidden || vv.scale > 1.01 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop); wrap.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); }; vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
@@ -493,27 +759,37 @@
       const d = new Date(t), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       return d.toDateString() === new Date().toDateString() ? hm : "Yesterday " + hm;
     };
-    const label = (m) => stamp(m.t) + (isAi(m) ? " · AI" : m.mine ? (m.on.size ? " · you" : " · you · sending…") : "");
+    const label = (m) => stamp(m.t) + (m.mine && !isAi(m) ? (m.on.size ? " · you" : " · you · sending…") : "") + (isEnc(m) ? " · encrypted" : lock.on() ? " · not encrypted" : "");
     return {
       mount() { document.body.append(host); },
       status(up, all) { this.up = up; this.all = all; this.head(); },
       people(n) { this.n = n; this.head(); },
-      head() { $(".st").textContent = !this.up ? "Connecting…" : `${this.n > 1 ? this.n + " people here" : "Only you here"} · ${this.up} of ${this.all} boards`; },
-      ai(state, part, alone, busy) {
-        aiRow.hidden = !alone && state === "off";
-        aiText.textContent = state === "loading" ? `Getting the AI, ${Math.floor(part * 100)}%`
-          : state === "failed" ? "The AI couldn't start. Check your connection."
-          : !alone ? "The AI is quiet while others are here."
-          : state === "ready" ? (busy ? "AI is typing…" : "The AI is here. Say something.")
-          : "Nobody else here? Chat with a small AI. It downloads once, 85 MB.";
-        aiButton.textContent = state === "loading" ? "Cancel" : state === "ready" ? "Stop AI" : state === "failed" ? "Try again" : "Start AI";
-        aiButton.dataset.on = state === "loading" || state === "ready" ? "1" : "";
+      head() {
+        const n = locked();
+        $(".st").textContent = (busy ? "Typing…" : !on ? "Web is off" : !this.up ? "Connecting…" : `${this.n > 1 ? this.n + " people here" : "Only you here"} · ${this.up} of ${this.all} boards`)
+          + (n ? ` · ${n} locked with another key` : "");
+        mark("web", on ? this.up ? "on" : "on busy" : "", on ? this.up ? "on" : "connecting" : "off");
       },
-      show(m) {
+      ai(state, part, typing) {
+        busy = typing;
+        const pc = Math.floor(part * 100) + "%";
+        got.textContent = state === "loading" ? `Getting the AI, ${pc}.` : "";
+        mark("ai", state === "ready" ? "on" : state === "loading" ? "on busy" : "", state === "ready" ? "on" : state === "loading" ? "on, getting it, " + pc : state === "failed" ? "couldn't start, tap to try again" : "off");
+        this.head();
+      },
+      lock() {
+        icon.lock.querySelector("path").setAttribute("d", lock.on() ? ICONS[1][2] : LOCK_OPEN);
+        mark("lock", lock.on() ? "on" : "bare", lock.on() ? "on" : "off, everyone can read");
+        for (const [id, r] of rows) r.time.textContent = label(held.get(id));
+        tell(); this.head();
+      },
+      say: tell,
+      sending() { const c = icon.web.classList; c.remove("now"); void icon.web.offsetWidth; c.add("now"); },
+      show(m, quiet) {
         const li = document.createElement("li"), time = document.createElement("time"), p = document.createElement("p"), hide = document.createElement("button");
         if (m.mine && !isAi(m)) li.className = "mine";
         time.dateTime = new Date(m.t).toISOString(); time.textContent = label(m);
-        p.textContent = clean(m.x); p.dir = "auto";
+        p.textContent = m.text; p.dir = "auto";
         hide.className = "hide"; hide.type = "button"; hide.textContent = "Hide"; hide.setAttribute("aria-label", "Hide this message");
         hide.onclick = () => { rows.delete(m.id); li.remove(); blank(); };   // still held and repeated, just not shown here
         li.append(time, p, hide); li._t = m.t; li._id = m.id;
@@ -522,13 +798,17 @@
         while (after && (after._t > m.t || (after._t === m.t && after._id > m.id))) after = after.previousElementSibling;
         if (after) after.after(li); else list.prepend(li);
         rows.set(m.id, { li, time }); blank();
-        if (panel.hidden) { unread++; count(); } else if (stick) bottom();
+        if (panel.hidden) { if (!quiet) { unread++; count(); } } else if (stick) bottom();
       },
       sent(m) { const r = rows.get(m.id); if (r) r.time.textContent = label(m); },
       drop(id) { const r = rows.get(id); if (r) { r.li.remove(); rows.delete(id); blank(); } },
     };
   })();
 
-  const boot = () => { ui.mount(); people(); start(); };
+  const boot = async () => {
+    ui.mount(); people(); ui.lock();
+    try { await lock.read(sessionStorage.getItem("hello-net-key") || ""); } catch {}
+    start();
+  };
   if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
 })();

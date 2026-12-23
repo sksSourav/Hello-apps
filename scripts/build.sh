@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
 cp -R index.html hello-net.js hello-donate.js icons download Hello-Nsebse Hello-IRCTC-railways Hello-AI-Learning _site/
-mkdir _site/ai && cp ai/slm.wasm ai/worker.js ai/smollm2-135m.slm ai/README.md _site/ai/
+mkdir _site/ai && cp ai/*.wasm ai/worker.js ai/*.slm ai/README.md _site/ai/
 touch _site/.nojekyll
 python3 scripts/nsebse.py _site/Hello-Nsebse/data.json || echo "::warning::Hello Nsebse data not refreshed"
 test -s _site/Hello-Nsebse/data.json || echo "::warning::no Hello Nsebse data at all"

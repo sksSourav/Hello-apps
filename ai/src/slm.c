@@ -1,9 +1,10 @@
-/* A small chat engine for SmolLM2 135M: tokenizer, model and sampler in one file.
+/* A small chat engine for SmolLM2 (135M or 360M): tokenizer, model and sampler in one file.
  * The same source runs in a browser tab (WebAssembly) and in the Android app (native code).
  * The model file is made by pack.py. Weights are 4 bits each, in groups of 32 that share a scale.
  *
  *   slm_init(file, bytes)   use a model file that is already in memory (it must stay there)
- *   slm_start(system, seed) begin a new conversation
+ *   slm_start(system, seed) begin a new conversation; after the instructions, system may hold lines of an example chat, each
+ *                           after a \x01: first one of the person, then the reply, and so on
  *   slm_say(text)           add what the person typed; 0 if the conversation had to be shortened first, 1 if not
  *   slm_next(out)           write the next piece of the reply (UTF-8 bytes, may split a character);
  *                           returns its length, or -1 when the reply is finished
@@ -39,6 +40,7 @@ static float *kc, *vc, *x, *h, *a, *b, *logits, *rc, *rs, *xs;
 static int8_t *xq;
 static int pos, made, last, histN, ending;
 static int hist[256];
+static int fixed[64], fixedN, fixedAt;                /* a reply that is always the same */
 static char *sysText;
 static uint64_t rng = 88172645463325252ull;
 
@@ -52,12 +54,14 @@ static int findMerge(uint32_t l, uint32_t r) {
   }
 }
 
+static void startHelpers(void);
 int slm_init(const uint8_t *file, uint32_t bytes) {
   const uint32_t *u = (const uint32_t *)file;
   if (bytes < 64 || u[0] != 0x314D4C53 || u[1] != bytes) return 0;   /* "SLM1", and a complete download */
   V = u[2]; L = u[3]; D = u[4]; H = u[5]; KV = u[6]; FF = u[7]; THETA = ((const float *)file)[8];
   uint32_t nm = u[9];
   HD = D / H;
+  startHelpers();
   const uint8_t *p = file + 64;
   tok = malloc(V * sizeof *tok);
   for (int i = 0; i < V; i++) { tok[i] = p; p += 1 + p[0]; }
@@ -97,6 +101,15 @@ int slm_init(const uint8_t *file, uint32_t bytes) {
 }
 
 /* ---- numbers ---- */
+#if defined(__wasm_relaxed_simd__)
+/* The weights stay 0-15 here, which this instruction handles the same on every processor; mul() takes the 8s off again. */
+static inline int dot32u(const uint8_t *w, const int8_t *v) {
+  v128_t q = wasm_v128_load(w), m = wasm_i8x16_splat(15);
+  v128_t s = wasm_i32x4_relaxed_dot_i8x16_i7x16_add(wasm_v128_load(v), wasm_v128_and(q, m), wasm_i32x4_splat(0));
+  s = wasm_i32x4_relaxed_dot_i8x16_i7x16_add(wasm_v128_load(v + 16), wasm_u8x16_shr(q, 4), s);
+  return wasm_i32x4_extract_lane(s, 0) + wasm_i32x4_extract_lane(s, 1) + wasm_i32x4_extract_lane(s, 2) + wasm_i32x4_extract_lane(s, 3);
+}
+#endif
 static inline int dot32(const uint8_t *w, const int8_t *v) {
 #if defined(__wasm_simd128__)
   v128_t q = wasm_v128_load(w), m = wasm_i8x16_splat(15), e = wasm_i8x16_splat(8);
@@ -132,19 +145,100 @@ static void quantize(const float *v, int n) {
   }
 }
 
-/* out = w * v, where v was given to quantize() */
-static void mul(const Block *w, int rows, int cols, float *out) {
-  int B = cols / 32;
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static)
+/* Rows from..to of out = w * v, where v was given to quantize(). */
+static void rowsPlain(const Block *w, int from, int to, int B, float *out) {
+#if defined(__wasm_relaxed_simd__)
+  static int eights[8192 / 32];
+  for (int g = 0; g < B; g++) { int s = 0; for (int i = 0; i < 32; i++) s += xq[g * 32 + i]; eights[g] = 8 * s; }
 #endif
-  for (int r = 0; r < rows; r++) {
+  for (int r = from; r < to; r++) {
     const Block *k = w + (size_t)r * B;
     float s = 0;
+#if defined(__wasm_relaxed_simd__)
+    for (int g = 0; g < B; g++) s += k[g].s * xs[g] * (float)(dot32u(k[g].q, xq + g * 32) - eights[g]);
+#else
     for (int g = 0; g < B; g++) s += k[g].s * xs[g] * (float)dot32(k[g].q, xq + g * 32);
+#endif
     out[r] = s;
   }
 }
+
+#ifdef __ANDROID__
+/* Phones have several processors, and the newer ones a faster instruction for this sum. */
+#include <pthread.h>
+#include <stdatomic.h>
+#include <sys/auxv.h>
+#if defined(__x86_64__)
+#define RELAX __asm__ volatile("pause")
+#else
+#define RELAX __asm__ volatile("yield")
+#endif
+#if defined(__aarch64__)
+__attribute__((target("arch=armv8.2-a+dotprod")))
+static void rowsDot(const Block *w, int from, int to, int B, float *out) {
+  int8x16_t e = vdupq_n_s8(8); uint8x16_t m = vdupq_n_u8(15);
+  for (int r = from; r < to; r++) {
+    const Block *k = w + (size_t)r * B;
+    float32x4_t s = vdupq_n_f32(0);
+    for (int g = 0; g < B; g++) {
+      uint8x16_t q = vld1q_u8(k[g].q);
+      int32x4_t z = vdotq_s32(vdupq_n_s32(0), vsubq_s8(vreinterpretq_s8_u8(vandq_u8(q, m)), e), vld1q_s8(xq + g * 32));
+      z = vdotq_s32(z, vsubq_s8(vreinterpretq_s8_u8(vshrq_n_u8(q, 4)), e), vld1q_s8(xq + g * 32 + 16));
+      s = vfmaq_n_f32(s, vcvtq_f32_s32(z), k[g].s * xs[g]);
+    }
+    out[r] = vaddvq_f32(s);
+  }
+}
+#endif
+enum { HELPERS = 3, CHUNK = 32 };
+static int helpers;
+static void (*rows_)(const Block *, int, int, int, float *) = rowsPlain;
+static struct { const Block *w; int rows, B; float *out; } job;
+static atomic_int nextRow, busy, round_;
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t go = PTHREAD_COND_INITIALIZER;
+static void share(void) {
+  for (int r; (r = atomic_fetch_add(&nextRow, CHUNK)) < job.rows;) rows_(job.w, r, r + CHUNK < job.rows ? r + CHUNK : job.rows, job.B, job.out);
+}
+static void *helper(void *none) {
+  (void)none;
+  for (int seen = 0;;) {
+    for (int i = 0; i < 3000 && atomic_load(&round_) == seen; i++) RELAX;   /* the next sum mostly follows at once */
+    if (atomic_load(&round_) == seen) {
+      pthread_mutex_lock(&lock);
+      while (atomic_load(&round_) == seen) pthread_cond_wait(&go, &lock);
+      pthread_mutex_unlock(&lock);
+    }
+    seen++;
+    share();
+    atomic_fetch_sub(&busy, 1);
+  }
+  return 0;
+}
+static void startHelpers(void) {
+  static int started;
+  if (started) return;
+  started = 1;
+#if defined(__aarch64__)
+  if (getauxval(AT_HWCAP) & (1 << 20)) rows_ = rowsDot;   /* HWCAP_ASIMDDP */
+#endif
+  for (int i = 0; i < HELPERS; i++) { pthread_t t; if (!pthread_create(&t, 0, helper, 0)) { started++; pthread_detach(t); } }
+  if (started != HELPERS + 1) started = -1;               /* no threads to spare: work alone */
+  helpers = started == HELPERS + 1;
+}
+static void mul(const Block *w, int rows, int cols, float *out) {
+  int B = cols / 32;
+  if (!helpers) { rows_(w, 0, rows, B, out); return; }
+  job.w = w; job.rows = rows; job.B = B; job.out = out;
+  atomic_store(&busy, HELPERS); atomic_store(&nextRow, 0);
+  pthread_mutex_lock(&lock); atomic_fetch_add(&round_, 1); pthread_cond_broadcast(&go); pthread_mutex_unlock(&lock);
+  share();
+  while (atomic_load(&busy)) RELAX;
+}
+#else
+static void mul(const Block *w, int rows, int cols, float *out) { rowsPlain(w, 0, rows, cols / 32, out); }
+static void startHelpers(void) {}
+#endif
 
 static void rms(const float *in, const float *w, float *out) {
   float s = 0;
@@ -241,6 +335,17 @@ int slm_tokens(const char *text, int *out, int max) {
 }
 
 static int ids[CTX];
+static void turnText(const char *role, const char *text, int close);
+static void opening(void) {                          /* the instructions and the example chat */
+  char *s = sysText; const char *role = "system";
+  for (int i = 0; s; i++) {
+    char *e = strchr(s, 1);
+    if (e) *e = 0;
+    turnText(role, s, 1);
+    if (e) *e = 1;
+    s = e ? e + 1 : 0; role = i % 2 ? "assistant" : "user";
+  }
+}
 static void turnText(const char *role, const char *text, int close) {
   int n; feed(IM_START, 0);
   n = slm_tokens(role, ids, 16); for (int i = 0; i < n; i++) feed(ids[i], 0);
@@ -255,7 +360,27 @@ void slm_start(const char *system, uint32_t seed) {
   if (system != sysText) { free(sysText); sysText = malloc(strlen(system) + 1); strcpy(sysText, system); }
   rng ^= (uint64_t)seed * 0x9E3779B97F4A7C15ull; if (!rng) rng = 1;
   pos = 0; histN = 0; last = IM_END;
-  turnText("system", sysText, 1);
+  opening();
+}
+
+/* Whoever asks if this is a person always gets a straight answer; a model this small would sometimes say yes. */
+static int has(const char *s, const char *const *w) {
+  for (; *w; w++) for (const char *p = s; *p; p++) if (!strncmp(p, *w, strlen(*w))) return 1;
+  return 0;
+}
+static int asksWhat(const char *text) {
+  static const char *const you[] = {" are you", " r u ", " you are", " you re ", " ur a", " ben je", " bent u", " ben jij", " je bent", 0};
+  static const char *const what[] = {" ai ", " a i ", " bot ", " chatbot ", " robot ", " human ", " real ", " person ", " machine ", " computer ", " program ", " mens ", " echt ", " persoon ", 0};
+  static const char *const direct[] = {" what are you ", " who are you ", " wie ben je ", " wat ben je ", " wie ben jij ", " is this a bot ", " is this an ai ", " is this ai ", 0};
+  char s[260]; int n = 0; s[n++] = ' ';
+  for (; *text && n < 257; text++) {
+    char c = *text; if (c >= 'A' && c <= 'Z') c += 32;
+    if (isLetter((uint8_t)c) || isDigit((uint8_t)c)) s[n++] = c; else if (s[n - 1] != ' ') s[n++] = ' ';
+  }
+  if (s[n - 1] != ' ') s[n++] = ' ';
+  s[n] = 0;
+  for (int i = 0; direct[i]; i++) { int l = (int)strlen(direct[i]); if (n >= l && !strncmp(s + n - l, direct[i], l)) return 1; }
+  return has(s, you) && has(s, what);
 }
 
 int slm_say(const char *text) {
@@ -265,6 +390,7 @@ int slm_say(const char *text) {
   turnText("user", text, 1);
   turnText("assistant", "", 0);
   made = ending = 0; last = IM_START;
+  fixedAt = 0; fixedN = asksWhat(text) ? slm_tokens("I'm an AI, a small one that runs right here on your own device.", fixed, 64) : 0;
   return kept;
 }
 
@@ -296,10 +422,10 @@ static int choose(void) {
 
 int slm_next(uint8_t *out) {
   if (last == IM_END || made >= REPLY || pos >= CTX - 8) return -1;
-  int t = ending ? IM_END : choose();
+  int t = fixedAt < fixedN ? fixed[fixedAt++] : ending || fixedN ? IM_END : choose();
   if (t <= 16) { feed(IM_END, 0); int n = slm_tokens("\n", ids, 4); for (int i = 0; i < n; i++) feed(ids[i], 0); last = IM_END; return -1; }
   last = t; made++;
-  if (made > 10 && tok[t][0] == 1 && strchr(".!?", tok[t][1])) ending = 1;   /* chat replies stay short: stop after a full sentence */
+  if (made > 10 && tok[t][0] == 1 && strchr(made > 24 ? ".!?" : ".!", tok[t][1])) ending = 1;   /* chat replies stay short: stop after a full sentence */
   hist[histN++ & 255] = t;
   memcpy(out, tok[t] + 1, tok[t][0]);
   int len = tok[t][0];

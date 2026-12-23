@@ -1,14 +1,20 @@
 # The AI chat partner in Messages
 
-`hello-net.js` starts `worker.js`, which runs SmolLM2 135M in the visitor's own browser. Nothing typed goes to an AI service.
+`hello-net.js` starts `worker.js`, which runs SmolLM2 360M in the visitor's own browser. Nothing typed goes to an AI service.
 
 | File | What it is |
 |---|---|
-| `smollm2-135m.slm` | The model, 85 MB, downloaded once when the visitor asks for the AI, then kept in the browser's cache |
-| `slm.wasm` | The engine, 19 KB, built from `src/slm.c` by `src/build-wasm.sh` |
-| `worker.js` | Loads both and answers in the background |
-| `src/pack.py` | Makes the model file from the original |
+| `smollm2-360m.0.slm` to `.4.slm` | The model in five parts, 217 MB together. Downloaded once, in the background, then kept in the browser's cache |
+| `slm.wasm`, `slm-fast.wasm` | The engine, built from `src/slm.c` by `src/build-wasm.sh`. The fast one is for browsers with relaxed SIMD |
+| `worker.js` | Loads both and answers in the background. Holds the checksums of the parts |
+| `src/pack.py` | Makes the model file from the original; `split -n 5 -d -a 1 --additional-suffix=.slm smollm2-360m.slm smollm2-360m.` cuts it |
 
-The model is [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) by Hugging Face Smol Models Research,
+The download starts when somebody opens Messages, not on every page view. On mobile data, with data saver on, or on a phone
+whose browser doesn't say how it is connected, it waits for a tap on the bot icon.
+
+The AI writes only while nobody else is there. The chat doesn't label its messages one by one. The line under the text box says
+that some messages may come from an AI, and the AI says that it is one when asked.
+
+The model is [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) by Hugging Face Smol Models Research,
 Apache-2.0, with its weights reduced to 4 bits. It is small: it makes simple small talk and often gets facts wrong.
-The same engine runs in the Hello-Message Android app.
+The Hello-Message Android app runs the same engine and downloads the same files from this site.
