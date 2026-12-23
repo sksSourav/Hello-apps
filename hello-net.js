@@ -5,6 +5,9 @@
  * Tabs cannot connect to each other directly without exposing IP addresses, so they all dial out to the
  * public Nostr boards below, which pass "ephemeral" events along and are not expected to store them.
  *
+ * Someone who is here alone can chat with a small AI that runs in their own browser (see ai/README.md). Its messages
+ * travel like all others, marked as AI, and it stays silent while anyone else is here.
+ *
  * Use: <script src="hello-net.js" defer></script>
  */
 (() => {
@@ -23,10 +26,12 @@
   const KIND = 26317;                  // 20000-29999 = ephemeral: passed along, not stored
   const MAX_AGE = 24 * 3600e3;         // drop anything older
   const MAX_AHEAD = 10 * 60e3;         // tolerate clocks that run a little fast
-  const MAX_CHARS = 280;
+  const MAX_CHARS = 4000;              // longer messages are refused, never cut
   const MAX_HELD = 500;                // messages one tab holds
   const MAX_BATCH = 12000;             // characters per repeated bundle
-  const KEEP_MIN = 0.5;                // random truncation keeps 50-100% of the text
+  const PRESENT = 60e3;                // each tab says it is here this often
+  const GONE = 150e3;                  // not heard for this long: left
+  const HOME = new URL(".", (document.currentScript && document.currentScript.src) || location.href).href;
 
   const now = () => Date.now();
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -99,14 +104,17 @@
 
   const msgId = async (t, s, x) => hex(await sha(utf8(`${t}|${s}|${x}`))).slice(0, 32);
   // Strip control characters and the invisible marks that can reverse or hide text.
-  const clean = (s) => s.replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ufeff]+/g, " ").trim();
+  const clean = (s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ufeff]+/g, " ").trim();
   const fresh = (t) => t > now() - MAX_AGE && t < now() + MAX_AHEAD;
 
-  function truncate(text) {
-    const parts = window.Intl && Intl.Segmenter
-      ? Array.from(new Intl.Segmenter().segment(text), (p) => p.segment) : Array.from(text);
-    return parts.slice(0, Math.max(1, Math.round(parts.length * rnd(KEEP_MIN, 1)))).join("").trim();
-  }
+  // An AI message has a salt that starts with "ai". The id covers the salt, so the mark cannot be dropped on the way.
+  const isAi = (m) => m.s.startsWith("ai");
+
+  // Who else is here: the keys of other tabs, and when each was last heard.
+  const others = new Map();
+  const alone = () => !others.size;
+  function heard(key) { const isNew = !others.has(key); if (others.size < 1000 || !isNew) others.set(key, now()); if (isNew) people(); return isNew; }
+  function people() { ui.people(others.size + 1); ai.people(); }
 
   function spend() {
     budget = Math.min(600, budget + (now() - budgetAt) / 200); budgetAt = now();
@@ -162,7 +170,7 @@
 
     const boards = BOARDS.map((url) => ({
       url, ws: null, ready: false, tries: 0, retryAt: 0, openedAt: 0, probeAt: 0, probeSent: 0,
-      sent: new Map(), hellos: [], replyDue: false, replyAt: 0, helloAt: 0,
+      sent: new Map(), hellos: [], replyDue: false, replyAt: 0, helloAt: 0, hereAt: 0,
     }));
 
     function dial(b) {
@@ -201,8 +209,12 @@
         else await publish(b, { m: list[i].map(wire) }, list[i]);
       }
     }
+    // "Still here", so that everyone can count who is around.
+    const here = (b) => { b.hereAt = now(); return publish(b, { p: 1 }); };
+    // A closing page has no time to sign anything, so a fresh "left" is always kept ready.
+    let bye = null, byeAt = 0;
     async function hello(b) {          // "I'm here, and this is what I already hold"
-      b.helloAt = now();
+      b.helloAt = b.hereAt = now();
       await publish(b, { h: [...held.keys()].map((id) => id.slice(0, 8)) });
     }
 
@@ -229,6 +241,8 @@
         if (e.kind !== KIND || e.pubkey === pubkey || typeof e.content !== "string") return;
         let p; try { p = JSON.parse(e.content); } catch { return; }
         if (!p) return;
+        if (p.q) { if (others.delete(e.pubkey)) people(); return; }        // left
+        if (Math.abs(now() / 1000 - e.created_at) < 120 && heard(e.pubkey)) later(() => b.ready && here(b), rnd(200, 2500));
         if (Array.isArray(p.m)) await received(b, p.m.slice(0, MAX_HELD));
         if (Array.isArray(p.h)) heardHello(b, p.h.slice(0, MAX_HELD));
       }
@@ -290,12 +304,17 @@
         if (!b.ready && now() - b.openedAt > 12e3) { lost(b); continue; }
         if (b.ready && b.probeSent && now() - b.probeSent > 12e3) { lost(b); continue; }
         if (b.ready && !b.probeSent && now() - b.probeAt > 45e3) listen(b);
+        if (b.ready && now() - b.hereAt > PRESENT - 2000) await here(b);
         if (b.ready) {
           const stuck = [...held.values()].filter((m) => m.mine && !m.on.size && (m.tries || 0) < 40 && now() - (m.triedAt || 0) > 8000);
           if (stuck.length) { for (const m of stuck) { m.triedAt = now(); m.tries = (m.tries || 0) + 1; } for (const o of boards) if (o.ready) await sendAll(o, stuck); }
         }
       }
       prune();
+      if (now() - byeAt > 30e3) { byeAt = now(); bye = await makeEvent({ q: 1 }); }
+      let left = false;
+      for (const [k, t] of others) if (now() - t > GONE) left = others.delete(k);
+      if (left) people();
     });
     const pulse = setInterval(beat, 1000);
     function status() { ui.status(boards.filter((b) => b.ready).length, boards.length); }
@@ -303,6 +322,7 @@
     status(); beat();
     return {
       async send(m) { m.triedAt = now(); for (const b of boards) if (b.ready) await publish(b, { m: [wire(m)] }, [m]); },
+      leave() { if (bye) for (const b of boards) if (b.ready) put(b, ["EVENT", bye]); },
       wake() { for (const b of boards) if (!b.ws) { b.retryAt = 0; } else if (b.ready && !b.probeSent) listen(b); beat(); },
       healthy: () => now() - beatAt < 90e3,   // background tabs may beat only once a minute
       stop() { alive = false; clearInterval(pulse); timers.forEach(clearTimeout); for (const b of boards) if (b.ws) { b.ws.onopen = b.ws.onmessage = b.ws.onclose = null; b.ws.close(); } },
@@ -329,19 +349,59 @@
   const wake = () => { if (node && document.visibilityState === "visible") node.wake(); };
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("online", wake);
+  window.addEventListener("pagehide", () => { if (node) node.leave(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) wake(); });
 
   let lastSent = 0;
-  async function say(text) {
-    const typed = clean(text);
-    if (!typed || now() - lastSent < 700) return false;
-    lastSent = now();
-    const x = truncate(typed.slice(0, MAX_CHARS)) || typed[0], t = now(), s = hex(crypto.getRandomValues(new Uint8Array(6)));
+  async function send(x, byAi) {
+    const t = now(), s = (byAi ? "ai" : "") + hex(crypto.getRandomValues(new Uint8Array(6)));
     const m = { id: await msgId(t, s, x), t, x, s, mine: true, on: new Set(), need: new Set(), told: {} };
     hold(m);
     if (node) node.send(m).catch(crashed);
-    return true;
   }
+  /** Returns "" when sent, otherwise what to tell the person. */
+  async function say(typed) {
+    const text = clean(typed);
+    if (!text) return "Type a message first.";
+    if (text.length > MAX_CHARS) return `Too long: ${text.length} of ${MAX_CHARS} characters. Send it in parts.`;
+    if (now() - lastSent < 700) return "One moment, then send again.";
+    lastSent = now();
+    await send(text, false);
+    ai.hear(text);
+    return "";
+  }
+
+  // ---------- the AI chat partner, only while nobody else is here ----------
+  const ai = (() => {
+    let worker = null, state = "off", asked = 0, part = 0;   // off, loading, ready, failed
+    let waiting = "";                                        // typed while the model was still loading
+    const show = () => ui.ai(state, part, alone(), asked > 0);
+    function tell(d) {
+      if (d.part !== undefined) part = d.part;
+      if (d.ready) { state = "ready"; if (waiting) ask(waiting); }
+      if (d.error) { console.warn("[Hello Net] AI:", d.error); state = "failed"; asked = 0; worker.terminate(); worker = null; }
+      if (d.n && d.n === asked) { asked = 0; const x = clean(d.reply || "").slice(0, MAX_CHARS); if (x && alone()) send(x, true); }
+      show();
+    }
+    function ask(text) { waiting = ""; asked = ++count; worker.postMessage({ say: text, n: asked }); show(); }
+    let count = 0;
+    return {
+      start() {
+        if (worker) return;
+        state = "loading"; part = 0;
+        try {
+          worker = new Worker(HOME + "ai/worker.js");
+          worker.onmessage = (e) => tell(e.data);
+          worker.onerror = (e) => { e.preventDefault(); if (worker) tell({ error: e.message || "worker" }); };
+          worker.postMessage({ load: true });
+        } catch (e) { state = "failed"; worker = null; }
+        show();
+      },
+      stop() { if (worker) worker.terminate(); worker = null; state = "off"; asked = 0; waiting = ""; show(); },
+      hear(text) { if (!worker || !alone()) return; if (state === "ready") ask(text); else waiting = text; },
+      people() { if (!alone()) { waiting = ""; if (asked) { asked = 0; worker.postMessage({ stop: true }); } } show(); },
+    };
+  })();
 
   // ---------- pop-up ----------
   const ui = (() => {
@@ -356,7 +416,7 @@
     position:fixed; z-index:2147483000; right:max(16px, env(safe-area-inset-right)); bottom:calc(max(16px, env(safe-area-inset-bottom)) + var(--kb, 0px));
     font:16px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--txt); }
   button { font:inherit; color:inherit; cursor:pointer; }
-  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .open { display:flex; align-items:center; gap:8px; height:52px; padding:0 18px; border-radius:26px; background:var(--card);
     border:1px solid var(--accent); font-weight:700; box-shadow:0 6px 24px #000a; margin-left:auto; }
   .n { min-width:22px; padding:1px 6px; border-radius:11px; background:var(--accent); color:#000; font-size:13px; text-align:center; }
@@ -370,13 +430,16 @@
   .list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:12px 16px; list-style:none; }
   .list li { display:grid; grid-template-columns:1fr auto; column-gap:4px; padding:8px 0; border-bottom:1px solid #1a1a1a; }
   .list time { grid-column:1; color:var(--dim); font-size:12px; }
-  .list p { grid-column:1; margin:0; overflow-wrap:anywhere; }
+  .list p { grid-column:1; margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
   .list .mine time { color:var(--accent); }
   .hide { grid-column:2; grid-row:1 / 3; align-self:center; min-width:44px; height:40px; border:0; background:none; color:var(--dim); font-size:12px; border-radius:10px; }
   .empty { margin:auto; padding:24px; text-align:center; color:var(--dim); font-size:14px; }
-  form { display:flex; gap:8px; padding:10px 12px 6px; background:var(--card); border-top:1px solid var(--stroke); }
-  input { flex:1; min-width:0; height:44px; padding:0 14px; font:inherit; color:var(--txt); background:#000; border:1px solid var(--stroke); border-radius:12px; }
-  input::placeholder { color:var(--dim); }
+  .ai { display:flex; align-items:center; gap:10px; padding:8px 8px 8px 16px; border-top:1px solid var(--stroke); font-size:14px; color:var(--dim); }
+  .ai span { flex:1; }
+  .ai button { flex:none; min-height:44px; padding:0 14px; border:1px solid var(--stroke); border-radius:12px; background:var(--card); font-weight:700; }
+  form { display:flex; align-items:flex-end; gap:8px; padding:10px 12px 6px; background:var(--card); border-top:1px solid var(--stroke); }
+  textarea { flex:1; min-width:0; height:44px; max-height:132px; padding:10px 14px; resize:none; font:inherit; line-height:22px; color:var(--txt); background:#000; border:1px solid var(--stroke); border-radius:12px; }
+  textarea::placeholder { color:var(--dim); }
   .send { height:44px; padding:0 16px; border:0; border-radius:12px; background:var(--accent); color:#000; font-weight:700; }
   .note { margin:0; padding:0 14px 10px; background:var(--card); color:var(--dim); font-size:12px; }
 </style>
@@ -386,12 +449,15 @@
     <header><div><b>Messages</b><span class="st" role="status">Connecting…</span></div><button class="x" type="button" aria-label="Close messages">×</button></header>
     <div class="empty">No messages yet. Anything sent now reaches everyone who has this site open.</div>
     <ol class="list" role="log" aria-label="Messages by time" tabindex="0" hidden></ol>
-    <form><input type="text" maxlength="${MAX_CHARS}" placeholder="Type a message" aria-label="Type a message" autocomplete="off" enterkeyhint="send"><button class="send">Send</button></form>
-    <p class="note">Public and anonymous. Messages are cut at random and vanish when everyone leaves.</p>
+    <div class="ai"><span role="status"></span><button type="button"></button></div>
+    <form><textarea rows="1" placeholder="Type a message" aria-label="Type a message" autocomplete="off" enterkeyhint="send"></textarea><button class="send">Send</button></form>
+    <p class="note" role="status"></p>
   </section>
 </div>`;
     const $ = (s) => root.querySelector(s);
-    const wrap = $(".wrap"), open = $(".open"), panel = $(".panel"), list = $(".list"), empty = $(".empty"), input = $("input"), badge = $(".n");
+    const wrap = $(".wrap"), open = $(".open"), panel = $(".panel"), list = $(".list"), empty = $(".empty"), input = $("textarea"), badge = $(".n"), aiRow = $(".ai"), aiText = $(".ai span"), aiButton = $(".ai button"), note = $(".note");
+    const NOTE = "Public and anonymous. Messages vanish when everyone leaves.";
+    note.textContent = NOTE;
     const rows = new Map();
     let unread = 0;
 
@@ -410,8 +476,15 @@
       e.preventDefault();
       const text = input.value;
       input.value = "";
-      if (!await say(text).catch(() => false) && !input.value) input.value = text;
+      const problem = await say(text).catch(() => "That didn't work. Try again.");
+      if (problem && !input.value) input.value = text;   // keep what was typed
+      note.textContent = problem || NOTE;
+      grow();
     };
+    const grow = () => { input.style.height = "44px"; input.style.height = Math.min(132, input.scrollHeight + 2) + "px"; };
+    input.oninput = () => { grow(); note.textContent = NOTE; };
+    input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+    aiButton.onclick = () => aiButton.dataset.on ? ai.stop() : ai.start();
     // Lift the pop-up above the on-screen keyboard.
     const vv = window.visualViewport;
     if (vv) { const fit = () => { const kb = panel.hidden || vv.scale > 1.01 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop); wrap.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); }; vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
@@ -420,13 +493,25 @@
       const d = new Date(t), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       return d.toDateString() === new Date().toDateString() ? hm : "Yesterday " + hm;
     };
-    const label = (m) => stamp(m.t) + (m.mine ? (m.on.size ? " · you" : " · you · sending…") : "");
+    const label = (m) => stamp(m.t) + (isAi(m) ? " · AI" : m.mine ? (m.on.size ? " · you" : " · you · sending…") : "");
     return {
       mount() { document.body.append(host); },
-      status(up, all) { $(".st").textContent = up ? `Connected to ${up} of ${all} boards` : "Connecting…"; },
+      status(up, all) { this.up = up; this.all = all; this.head(); },
+      people(n) { this.n = n; this.head(); },
+      head() { $(".st").textContent = !this.up ? "Connecting…" : `${this.n > 1 ? this.n + " people here" : "Only you here"} · ${this.up} of ${this.all} boards`; },
+      ai(state, part, alone, busy) {
+        aiRow.hidden = !alone && state === "off";
+        aiText.textContent = state === "loading" ? `Getting the AI, ${Math.floor(part * 100)}%`
+          : state === "failed" ? "The AI couldn't start. Check your connection."
+          : !alone ? "The AI is quiet while others are here."
+          : state === "ready" ? (busy ? "AI is typing…" : "The AI is here. Say something.")
+          : "Nobody else here? Chat with a small AI. It downloads once, 85 MB.";
+        aiButton.textContent = state === "loading" ? "Cancel" : state === "ready" ? "Stop AI" : state === "failed" ? "Try again" : "Start AI";
+        aiButton.dataset.on = state === "loading" || state === "ready" ? "1" : "";
+      },
       show(m) {
         const li = document.createElement("li"), time = document.createElement("time"), p = document.createElement("p"), hide = document.createElement("button");
-        if (m.mine) li.className = "mine";
+        if (m.mine && !isAi(m)) li.className = "mine";
         time.dateTime = new Date(m.t).toISOString(); time.textContent = label(m);
         p.textContent = clean(m.x); p.dir = "auto";
         hide.className = "hide"; hide.type = "button"; hide.textContent = "Hide"; hide.setAttribute("aria-label", "Hide this message");
@@ -444,6 +529,6 @@
     };
   })();
 
-  const boot = () => { ui.mount(); start(); };
+  const boot = () => { ui.mount(); people(); start(); };
   if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
 })();
