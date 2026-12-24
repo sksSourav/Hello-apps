@@ -1,0 +1,33 @@
+name: Refresh Hello Space data
+
+# Copies the sources that browsers can't read into relay.json on the hello-space-data branch. That branch holds one
+# commit that is replaced each time, so the repository doesn't grow and the site isn't published again.
+on:
+  push:
+    branches: [main]
+    paths: [scripts/hello_space.py, .github/workflows/hello-space-data.yml]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hello-space-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch --depth 1 origin hello-space-data && git show FETCH_HEAD:relay.json > /tmp/old.json || true
+          mkdir /tmp/data && python3 scripts/hello_space.py /tmp/data/relay.json /tmp/old.json
+          git switch --orphan hello-space-data
+          cp /tmp/data/relay.json .
+          git add relay.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Hello Space data"
+          git push --force origin hello-space-data

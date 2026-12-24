@@ -1,0 +1,1 @@
+const fs=require('fs'),r=f=>fs.readFileSync(__dirname+'/'+f,'utf8');fs.writeFileSync(__dirname+'/../../Hello-Space/index.html',r('page.html').replace('/*LAND*/[]',()=>r('land.json')).replace('/*MODEL*/{}',()=>r('models.json')).replace('/*SETI*/{}',()=>r('seti.json')));
