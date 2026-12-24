@@ -1,4 +1,4 @@
-/* Teen route for "AI from the ground up": 30 animations, answer-first questions, Today's five.
+/* Teen route for "AI from the ground up": 46 animations, answer-first questions, Today's five.
    Plain script, no libraries. Shared parts first, then one entry per animation in PLAYS. */
 (function(){
 "use strict";
@@ -777,6 +777,290 @@ PLAYS[45]={title:"Let the value spread",at:"c45-2",
       var P=path0.map(C), L=P.length-1; if(!L){ k.say("The robot is walled in. Take a wall away."); return; } k.tween(L*330,function(u){ var x=u*L, j=Math.min(L-1,Math.floor(x)), z=x-j; set(bot,{transform:"translate("+(P[j][0]+(P[j+1][0]-P[j][0])*z-29)+" "+(P[j][1]+(P[j+1][1]-P[j][1])*z+15)+")"}); },function(){ var ok=i===G&&V[S0]>0; if(ok&&stable){ if(Object.keys(wall).length&&first) k.met(); if(!Object.keys(wall).length) first=true; }
         k.say(!ok?(i===G?"It got there by luck. ":"It wandered about and gave up. ")+"The start square has no value yet. Press One round some more.":L+" steps, straight to the goal."+(!stable?" Press One round until nothing changes.":Object.keys(wall).length?"":" Now tap a square to build a wall, and learn again.")); }); }
     reset(); k.say("Only the goal has a value. Press One round.");
+  }};
+
+/* ---------- 16 short step-throughs of drawings that are already in the chapters ---------- */
+/* Previous / Next step. show(i,u) draws state i, u of the way there from state i-1. */
+function steps(k,last,show,says,ms){
+  var i=0, p=button("Previous",function(){ go(i-1); }), q=button("Next step",function(){ go(i+1,true); },"go");
+  function go(n,fwd){ k.stop(); i=clamp(n,0,last); p.disabled=!i; q.disabled=i===last; k.say(says[i]); if(fwd&&ms) k.tween(ms,function(u){ show(i,u); },end); else { show(i,1); end(); } }
+  function end(){ show(i,1); if(i===last) k.met(); }
+  k.row(p,q); go(0);
+}
+
+PLAYS[2]={title:"A switch with no moving parts",at:"c2-mos",
+  guess:{q:"A transistor is a switch. What flips it?",options:["A tiny metal arm","A voltage on its gate","Light"],right:1},
+  goal:"Switch the gate on and off. Then do the same with the mirror-image type and find the difference.",
+  why:"The gate opens or closes the path without touching it.",more:" In an n-type transistor, gate 1 makes a path and gate 0 breaks it. The p-type does the opposite. Chips use the two in pairs.",
+  leaves:"the drawing is not to scale. A real gate is thousands of times thinner than a hair, and a little current leaks even when it is off.",
+  recall:{q:"A p-type transistor gets 0 on its gate. What does it do?",options:["It conducts","It blocks","It breaks"],right:0,say:"The p-type is the mirror image: 0 switches it on."},
+  build:function(k){
+    var v=k.svg(196,"Cross-section of a transistor"), gate=0, type="n", seen={}, D=[], i;
+    s(v,"rect",{x:20,y:92,width:320,height:92,rx:10,"class":"plain"}); var ch=s(v,"rect",{x:104,y:93,width:152,height:20,"class":"fblue",opacity:.3});
+    [["source",36],["drain",242]].forEach(function(q){ s(v,"rect",{x:q[1],y:93,width:82,height:44,rx:6,"class":"sblue"}); s(v,"text",{x:q[1]+41,y:158,"class":"m"},q[0]); });
+    s(v,"rect",{x:118,y:82,width:124,height:9,"class":"faint"}); s(v,"text",{x:346,y:80,"class":"sm e"},"thin insulator"); var g=s(v,"g",{}), gr=s(g,"rect",{x:118,y:36,width:124,height:46,rx:6}), gt=s(g,"text",{x:180,y:64,"class":"m"}); k.tap(g,"Gate",flip); var st=s(v,"text",{x:180,y:20,"class":"m big"});
+    for(i=0;i<9;i++) D[i]=s(v,"circle",{r:4.5,"class":"foran"});
+    var b=button("",flip,"go"), bt=button("Mirror-image type",function(){ type=type==="n"?"p":"n"; bt.setAttribute("aria-pressed",type==="p"); go(); }); k.row(b,bt);
+    function flip(){ gate=1-gate; go(); }
+    function on(){ return type==="n"?gate===1:gate===0; }
+    function dots(u){ D.forEach(function(d,j){ if(on()){ var z=((j/9+u*1.4)%1+1)%1; set(d,{cx:52+z*256,cy:103}); } else set(d,{cx:44+j%5*15,cy:104+(j/5|0)*16}); }); }
+    function go(first){ var o=on(); gr.setAttribute("class",gate?"sblue":"plain"); gt.textContent="gate "+gate; b.textContent="Gate to "+(1-gate); ch.style.display=o?"":"none"; st.textContent=type+"-type: "+(o?"ON":"OFF"); st.setAttribute("class","m big"+(o?" a":"")); if(first!==true) seen[type+gate]=1;
+      if(o) k.tween(2200,dots,function(){ dots(1); }); else { k.stop(); dots(0); } if(Object.keys(seen).length>=3&&seen.p0&&seen.p1&&seen.n1) k.met();
+      k.say(o?"Gate "+gate+": charge gathers under the gate and forms a path. Current flows from end to end.":"Gate "+gate+": there is no path, so nothing gets through."+(seen.n1&&!seen.p0&&!seen.p1?" Now try the mirror-image type.":"")); }
+    go(true);
+  }};
+
+PLAYS[4]={title:"Read it in the right order",at:"c4-3",
+  guess:{q:"You read the same 16 numbers, once row by row and once column by column. Is one way faster?",options:["No, 16 is 16","Yes, much faster","Only on old computers"],right:1},
+  goal:"Read the grid both ways and compare the number of slow trips.",
+  why:"Memory brings neighbours along.",more:" Every slow trip fetches a whole row of four. Row by row, the next three are already there: 4 trips. Column by column, each number is in another row: 16 trips.",
+  leaves:"this cache holds only one row, the worst case. A real one holds thousands of rows, but big AI tables overflow it just the same.",
+  recall:{q:"Why is reading neighbours one after another fast?",options:["They were fetched together","They are smaller numbers","The chip reads left to right only"],right:0,say:"One trip brings the whole block, so the neighbours are waiting for you."},
+  build:function(k){
+    var v=k.svg(212,"A grid of 16 numbers in memory and a small cache"), C=[], K=[], did={}, i; s(v,"text",{x:94,y:16,"class":"m"},"main memory"); s(v,"text",{x:276,y:16,"class":"m"},"cache: one row");
+    for(i=0;i<16;i++){ var x=12+i%4*42, y=26+(i/4|0)*42; C[i]={r:s(v,"rect",{x:x,y:y,width:38,height:38,rx:6}),t:s(v,"text",{x:x+19,y:y+24,"class":"m"})}; } for(i=0;i<4;i++) K[i]={r:s(v,"rect",{x:196+i*40,y:26,width:36,height:38,rx:6}),t:s(v,"text",{x:214+i*40,y:50,"class":"m"})};
+    var t1=s(v,"text",{x:196,y:104,"class":"o"}), t2=s(v,"text",{x:196,y:128,"class":"a"}), t3=s(v,"text",{x:196,y:160});
+    k.row(button("Read row by row",function(){ run(0); },"go"),button("Read column by column",function(){ run(1); }));
+    function cell(m,j){ return m?(j%4)*4+(j/4|0):j; }
+    function paint(m,n){ var row=-1, slow=0, cls=[]; for(var j=0;j<n;j++){ var c=cell(m,j), r=c/4|0; if(r!==row){ slow++; row=r; cls[c]="soran"; } else cls[c]="sblue"; } C.forEach(function(q,c){ q.r.setAttribute("class",cls[c]||"plain"); q.t.textContent=cls[c]?(m?(c%4)*4+(c/4|0):c)+1:""; }); K.forEach(function(q,j){ q.r.setAttribute("class",row<0?"plain":"sblue"); q.t.textContent=row<0?"":(m?j*4+row:row*4+j)+1; if(m&&row>=0&&j*4+row>=n) q.t.setAttribute("class","m sm"); else q.t.setAttribute("class","m"); });
+      t1.textContent="slow trips: "+slow; t2.textContent="already there: "+(n-slow); t3.textContent=n?"about "+(n+slow*100).toLocaleString("en-US")+" ns":""; return slow; }
+    function run(m){ k.say(m?"Down each column. Every number lives in another row.":"Along each row."); k.tween(3200,function(u){ paint(m,Math.floor(u*16)); },function(){ paint(m,16); did[m]=1; k.say(m?"16 slow trips. The fetched neighbours were thrown out before they were needed.":"4 slow trips. The other 12 numbers were already in the cache."); if(did[0]&&did[1]) k.met(); }); }
+    paint(0,0); k.say("Orange: a slow trip to memory. Blue: already in the cache. The number in a square is the reading order.");
+  }};
+
+PLAYS[6]={title:"Round a model until it hurts",at:"c6-3",
+  guess:{q:"A model stores each weight in 16 bits. You allow only 4 bits. What happens to the weights?",options:["They all become zero","Each moves a little, to the nearest allowed value","Nothing changes"],right:1},
+  goal:"Start at 6 bits, go down to the chapter’s 4 bits, and then down to 2.",
+  why:"Fewer bits means fewer steps on the ladder.",more:" With 4 bits, 0.70, −0.35, 0.12 and 0.02 become 0.70, −0.40, 0.10 and 0.00. That is close enough, at a quarter of the memory. With 2 bits only three values are left, and the errors are huge.",
+  leaves:"a real model has billions of weights, and good methods use a separate scale for every small group of them.",
+  recall:{q:"Why do people round a model to 4 bits?",options:["It becomes smaller and faster to run","It becomes smarter","It becomes more exact"],right:0,say:"A quarter of the memory of 16 bits, for a small loss of quality."},
+  build:function(k){
+    var v=k.svg(214,"Four weights moving to the nearest allowed value"), w=[.7,-.35,.12,.02], bits=6, four=false, X=function(q){ return 180+q*228; }, tick=s(v,"g",{}), R=w.map(function(q,i){ var y=62+i*40; s(v,"line",{x1:20,x2:340,y1:y,y2:y,"class":"faint"}); return {l:s(v,"line",{y1:y,y2:y,"class":"oran"}),a:s(v,"circle",{cx:X(q),cy:y,r:6,"class":"plain"}),b:s(v,"circle",{cy:y,r:6,"class":"fblue"}),t:s(v,"text",{x:q>.4?20:340,y:y-9,"class":q>.4?"sm":"sm e"})}; });
+    s(v,"text",{x:180,y:210,"class":"m sm"},"zero"); var top=s(v,"text",{x:180,y:16,"class":"m a"});
+    k.slider({label:"Bits",min:2,max:6,step:1,value:bits,fmt:String,on:function(q){ bits=q; draw(); }});
+    function draw(){ var L=Math.pow(2,bits-1)-1, sc=.7/L, i, worst=0; tick.textContent=""; for(i=-L;i<=L;i++) s(tick,"line",{x1:X(i*sc),x2:X(i*sc),y1:28,y2:194,"class":i?"faint":"axis"}); top.textContent=(2*L+1)+" allowed values";
+      R.forEach(function(r,j){ var q=w[j], n=(q<0?-1:1)*Math.floor(Math.abs(q)/sc+.5+1e-9), z=n*sc; worst=Math.max(worst,Math.abs(z-q)); set(r.l,{x1:X(q),x2:X(z)}); set(r.b,{cx:X(z)}); r.t.textContent=q.toFixed(2).replace("-","−")+" becomes "+(n?z:0).toFixed(2).replace("-","−"); });
+      if(bits===4) four=true; if(four&&bits===2) k.met(); k.say(bits>4?"White: the real weight. Blue: the stored one. You can hardly see a difference.":bits===4?"4 bits: every weight moves to the nearest line, by at most 0.05. The model still works well.":bits===3?"3 bits: 0.12 becomes 0.23, almost double.":"2 bits: only −0.70, 0 and 0.70 are left. −0.35 became −0.70, and two weights vanished."); }
+    draw();
+  }};
+
+PLAYS[10]={title:"Does the coin pay you back?",at:"c10-5",
+  guess:{q:"A fair coin just landed heads five times in a row. What comes next?",options:["Tails is more likely, it is due","Heads is more likely, it is a streak","Still 50/50"],right:2},
+  goal:"Start with five heads and keep flipping, up to 1,000 flips. Does the coin make up for the lucky start?",
+  why:"Luck is not paid back. It is drowned.",more:" The coin has no memory. Five extra heads are a lot in 5 flips and next to nothing in 1,000, so the share slides towards 50% by itself.",
+  leaves:"these flips come from a random-number formula in your browser. A real coin behaves the same way.",
+  recall:{q:"You lost ten games of pure luck in a row. Are you more likely to win the next one?",options:["Yes, my luck must turn","No, the chance is the same as always","No, less likely"],right:1,say:"Pure luck has no memory."},
+  build:function(k){
+    var v=k.svg(206,"Share of heads as the number of flips grows"), n, H, P, X=function(m){ return 44+Math.log(m/5)/Math.log(200)*300; }, Y=function(p){ return 160-p*124; };
+    [[0,"0%"],[.5,"50%"],[1,"100%"]].forEach(function(q){ s(v,"line",{x1:44,x2:348,y1:Y(q[0]),y2:Y(q[0]),"class":q[0]===.5?"axis":"faint","stroke-dasharray":q[0]===.5?"5 4":""}); s(v,"text",{x:38,y:Y(q[0])+4,"class":"sm e"},q[1]); }); [5,20,100,1000].forEach(function(m){ s(v,"text",{x:X(m)-(m===1000?14:0),y:178,"class":"sm m"},m); }); s(v,"text",{x:196,y:198,"class":"sm m"},"number of flips");
+    var ln=s(v,"path",{"class":"blue"}), dot=s(v,"circle",{r:6,"class":"fblue"}), t=s(v,"text",{x:348,y:18,"class":"e a"});
+    var b1=button("Flip once",function(){ k.stop(); flip(1); },"go"), b2=button("Flip up to 1,000",function(){ var a=n; k.tween(2600,function(u){ var to=Math.round(a*Math.pow(1000/a,u)); if(to>n) flip(to-n); }); }), b3=button("Five heads again",begin); k.row(b1,b2,b3);
+    function begin(){ k.stop(); n=5; H=5; P=[[5,1]]; draw(); k.say("Five flips, five heads: 100%. Flip on."); }
+    function flip(m){ for(var i=0;i<m&&n<1000;i++){ var h0=Math.random()<.5; H+=h0?1:0; n++; if(n<60||n%5===0) P.push([n,H/n]); } draw(); if(n>=1000){ k.met(); var e=2*H-n; k.say("1,000 flips: "+H+" heads, "+(n-H)+" tails. "+(e>0?"There are still "+e+" more heads, and yet the share is close to 50%.":"The share is close to 50%.")); } else if(m===1) k.say((h0?"Heads":"Tails")+". "+H+" heads in "+n+" flips."); }
+    function draw(){ set(ln,{d:P.map(function(q,i){ return (i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1); }).join("")}); set(dot,{cx:X(n),cy:Y(H/n)}); t.textContent=n+" flips, "+f(100*H/n,1)+"% heads"; b1.disabled=b2.disabled=n>=1000; }
+    begin();
+  }};
+
+PLAYS[12]={title:"Take a big Σ step by step",at:"c12-3",
+  guess:{q:"What does the big Greek letter Σ ask you to do?",options:["Multiply everything","Add up a list","Find the largest"],right:1},
+  goal:"Walk through the sum of i², for i from 1 to 4.",
+  why:"Σ is a loop: count, work it out, add.",more:" Below stands where to start, above where to stop, and behind it what to add each time. Here: 1 + 4 + 9 + 16 = 30.",
+  leaves:"in AI the list is often millions long, but the recipe stays the same.",
+  recall:{q:"Σ of 2i, for i from 1 to 3. How much is it?",options:["6","12","48"],right:1,say:"2 + 4 + 6 = 12."},
+  build:function(k){
+    var v=k.svg(212,"A sum of squares built up one by one"), u0=17, G=[], x=108, base=122, q=[1,4,9,16]; s(v,"text",{x:40,y:88,"class":"m",style:"font-size:58px"},"Σ"); var up=s(v,"text",{x:40,y:36,"class":"m"},"4"); var lo=s(v,"text",{x:40,y:116,"class":"m a"}); s(v,"text",{x:66,y:80,"class":"big"},"i²");
+    q.forEach(function(n,j){ var m=j+1, g=s(v,"g",{}), c=[]; for(var i=0;i<n;i++) c.push(s(g,"rect",{x:x+i%m*u0,y:base-(i/m|0)*u0-u0,width:u0-2,height:u0-2,rx:3,"class":"fblue"})); s(g,"text",{x:x+m*u0/2,y:base+18,"class":"m"},m+"² = "+n); G.push({g:g,c:c}); x+=Math.max(m*u0,48)+10; });
+    var sum=s(v,"text",{x:180,y:172,"class":"m"}), tot=s(v,"text",{x:180,y:202,"class":"m big a"}), T=[0,1,5,14,30];
+    steps(k,4,function(i,u){ G.forEach(function(g,j){ g.g.style.display=j<i?"":"none"; g.c.forEach(function(c,z){ c.style.opacity=j<i-1||z<u*g.c.length?1:.12; }); }); lo.textContent=i?"i = "+i:"i = 1"; sum.textContent=i?q.slice(0,i).join(" + "):"nothing added yet"; tot.textContent="total "+T[i]; },
+      ["Read it aloud: “add up i squared, for i from 1 to 4”. Press Next step.","i = 1. Work out 1² = 1 and add it.","i = 2. 2² = 4. The total grows from 1 to 5.","i = 3. 3² = 9. The total is 14.","i = 4 is the last one. 4² = 16, and the total is 30."],700);
+  }};
+
+PLAYS[15]={title:"Thinner and thinner strips",at:"c15-2",
+  guess:{q:"You want the area under a curve, but you can only measure rectangles. What do you do?",options:["Use one big rectangle","Use many thin ones and add them up","It cannot be done"],right:1},
+  goal:"Use thinner strips until their total is more than 8.9. The exact answer is 9.",
+  why:"Many thin strips hug the curve.",more:" With 3 strips you get 5, with 200 you get 8.93. The gap keeps shrinking towards zero. The number it closes in on is the integral, and here that is exactly 9.",
+  leaves:"these strips always stay under the curve, so the total is always a bit too small.",
+  recall:{q:"What is an integral?",options:["The slope at one point","The total of endlessly many thin pieces","The highest point"],right:1,say:"Chop, add up, and make the pieces thinner."},
+  build:function(k){
+    var v=k.svg(212,"Strips under the curve x squared"), N=[1,2,3,6,12,25,50,100,200], X=function(x){ return 30+x*100; }, Y=function(y){ return 186-y*18.5; }, bars=s(v,"path",{"class":"sblue",style:"stroke-width:.8"}), t=s(v,"text",{x:40,y:46,"class":"big a"}), t2=s(v,"text",{x:40,y:70}), t3=s(v,"text",{x:40,y:92,"class":"o"});
+    s(v,"path",{d:"M30 14V186H346","class":"axis"});
+    var d="", i; for(i=0;i<=60;i++) d+=(i?"L":"M")+X(i/20).toFixed(1)+" "+Y(i*i/400).toFixed(1); s(v,"path",{d:d,"class":"oran"}); [0,1,2,3].forEach(function(x){ s(v,"text",{x:X(x),y:204,"class":"sm m"},x); }); s(v,"text",{x:316,y:32,"class":"e"},"x²");
+    k.slider({label:"Strips",min:0,max:8,step:1,value:2,fmt:function(j){ return String(N[j]); },on:draw});
+    function draw(j){ var n=N[j], a=0, d="", w=3/n; for(var i=0;i<n;i++){ var y=(i*w)*(i*w); a+=y*w; if(y) d+="M"+X(i*w).toFixed(2)+" 186V"+Y(y).toFixed(2)+"H"+X((i+1)*w).toFixed(2)+"V186"; } set(bars,{d:d}); t.textContent="total "+f(a,2); t2.textContent="exact area 9"; t3.textContent="missing "+f(9-a,2); if(a>8.9) k.met(); k.say(n===1?"One strip starts at height 0, so it catches nothing.":n<=6?n+" strips. The white gaps under the curve are what you miss.":n<=50?"The gaps get smaller, and the total climbs towards 9.":n===100?"Nearly there. One step thinner.":"200 strips: 8.93. You could go on for ever, and it would end up at 9."); }
+    draw(2);
+  }};
+
+PLAYS[18]={title:"One rich neighbour",at:"c18-1",
+  guess:{q:"Five people earn 20, 25, 30, 35 and 40 thousand. The last one suddenly earns 390. What happens to the middle one, the median?",options:["It jumps up too","It stays 30","It goes down"],right:1},
+  goal:"Raise the fifth person’s income from 40 to 390 and watch the two kinds of average.",
+  why:"One giant pulls the mean, not the median.",more:" The mean went from 30 to 100, although four of the five earn 35 or less. The median stayed 30. So always ask which average you are reading.",
+  leaves:"the median is not always better. If you want to know the total, you need the mean.",
+  recall:{q:"Nine pupils own 2 games each. One owns 200. Which number describes a typical pupil?",options:["The mean, about 22","The median, 2","The largest, 200"],right:1,say:"The one collector drags the mean up. The middle pupil has 2."},
+  build:function(k){
+    var v=k.svg(214,"Five incomes with their mean and median"), a=[20,25,30,35,40], X=function(q){ return 34+q*.72; }, B=a.map(function(q,i){ var y=30+i*30; s(v,"text",{x:24,y:y+16,"class":"m sm"},i+1); return {r:s(v,"rect",{x:34,y:y,height:22,rx:4,"class":i===2?"fblue":"sblue"}),t:s(v,"text",{x:354,y:y+16,"class":"e"})}; });
+    s(v,"path",{d:"M34 24V182","class":"axis"}); var ln=s(v,"line",{y1:22,y2:182,"class":"oran","stroke-dasharray":"6 5"}), lt=s(v,"text",{y:15,"class":"o m"}), md=s(v,"text",{x:34,y:206,"class":"a"},"■ median: 30, the middle person");
+    k.slider({label:"Fifth person",min:40,max:390,step:10,value:40,fmt:String,on:function(q){ a[4]=q; draw(); }});
+    function draw(){ var m=a.reduce(function(p,q){return p+q;},0)/5; B.forEach(function(b,i){ set(b.r,{width:a[i]*.72}); b.t.textContent=a[i]; }); set(ln,{x1:X(m),x2:X(m)}); set(lt,{x:Math.max(80,X(m))}); lt.textContent="mean: "+f(m,0); if(a[4]===390) k.met();
+      k.say(a[4]===40?"Mean and median are both 30. Now move the slider.":a[4]===390?"Mean 100, median 30. Four of the five earn far less than “the average”.":"The orange line moves to "+f(m,0)+". The middle person has not changed."); }
+    draw();
+  }};
+
+PLAYS[19]={title:"Which coin did this?",at:"c19-1",
+  guess:{q:"A strange coin lands heads 7 times in 10 flips. Which coin explains that best?",options:["One that lands heads 50% of the time","One that lands heads 70% of the time","One that always lands heads"],right:1},
+  goal:"Try at least five different coins and find the one that makes “7 heads in 10” most likely.",
+  why:"The best explanation makes what you saw least surprising.",more:" A 70% coin gives exactly 7 heads in 27% of all tries. A fair coin does so in 12%. The facts stay fixed, and you move the explanation. Most AI models are trained this way.",
+  leaves:"ten flips are few. A fair coin is still quite possible here. More flips make the hill narrower.",
+  recall:{q:"What changes when you look for the maximum likelihood?",options:["The data","The explanation you try","Both"],right:1,say:"The data are what happened. You only try other explanations."},
+  build:function(k){
+    var v=k.svg(214,"How well each coin explains 7 heads in 10 flips"), p=.2, P={}, X=function(q){ return 40+q*300; }, Y=function(q){ return 172-q*480; }, L=function(q){ return 120*Math.pow(q,7)*Math.pow(1-q,3); }, i;
+    for(i=0;i<10;i++){ s(v,"circle",{cx:50+i*28,cy:14,r:11,"class":i<7?"sblue":"plain"}); s(v,"text",{x:50+i*28,y:19,"class":"m"},i<7?"H":"T"); } s(v,"path",{d:"M40 40V172H346","class":"axis"}); [0,.25,.5,.75,1].forEach(function(q){ s(v,"text",{x:X(q),y:190,"class":"sm m"},Math.round(q*100)+"%"); }); s(v,"text",{x:190,y:208,"class":"sm m"},"how often this coin lands heads"); var g=s(v,"g",{}), t=s(v,"text",{x:50,y:58,"class":"a"});
+    k.slider({label:"Coin",min:0,max:1,step:.05,value:p,fmt:function(q){ return Math.round(q*100)+"%"; },on:function(q){ p=Math.round(q*20)/20; draw(); }});
+    function draw(){ P[p]=1; g.textContent=""; Object.keys(P).forEach(function(q){ q=+q; s(g,"rect",{x:X(q)-6,y:Y(L(q)),width:12,height:Math.max(1.5,172-Y(L(q))),rx:2,"class":q===p?"fblue":"sblue"}); }); var c=L(p)*100, n=Object.keys(P).length; t.textContent="7 heads in "+(c<.05&&c>0?"under 0.1":f(c,c<1&&c>0?1:0))+"% of tries"; if(n>=5&&P[.7]) k.met();
+      k.say(p===0||p===1?"This coin always does the same, so it could never give 7 heads and 3 tails.":p===.7?"The top of the hill: no coin explains 7 out of 10 better."+(n<5?" Try some others to be sure.":""):p<.7?"Try a coin that lands heads more often.":"Too many heads now. Go back a little."); }
+    draw();
+  }};
+
+PLAYS[20]={title:"Three questions, eight boxes",at:"c20-2",
+  guess:{q:"A prize is in one of 8 boxes. You may ask yes/no questions. How many do you need, if you ask cleverly?",options:["8","4","3"],right:2},
+  goal:"Find the prize with three questions, twice. If you like, guess single boxes first and see how that goes.",
+  why:"A good question cuts the possibilities in half.",more:" 8 becomes 4, then 2, then 1. That is three halvings, so finding one of 8 equal boxes takes 3 bits of information. log₂(8) = 3.",
+  leaves:"if some boxes are more likely than others, you can do better than 3 on average. That is how files are compressed.",
+  recall:{q:"The prize is in one of 32 boxes. How many clever questions?",options:["5","16","31"],right:0,say:"32, 16, 8, 4, 2, 1: five halvings."},
+  build:function(k){
+    var v=k.svg(146,"Eight boxes, one holds a prize"), alive, prize, n, half, wins=0, B=[], i;
+    for(i=0;i<8;i++) (function(i){ var x=4+i*44.5, g=s(v,"g",{}); B[i]={g:g,r:s(g,"rect",{x:x,y:30,width:41,height:56,rx:7}),t:s(g,"text",{x:x+20.5,y:64,"class":"m"})}; k.tap(g,"Open box "+(i+1),function(){ if(over()||alive.indexOf(i)<0) return; n++; half=false; alive=i===prize?[i]:alive.filter(function(q){return q!==i;}); draw(i===prize?"Yes, box "+(i+1)+"!":"No, not in box "+(i+1)+"."); }); })(i);
+    var br=s(v,"path",{"class":"blue"}), t=s(v,"text",{x:180,y:18,"class":"m a"}), c=s(v,"text",{x:180,y:134,"class":"m big"});
+    var b=button("Is it in the left half?",function(){ var L=alive.slice(0,Math.ceil(alive.length/2)), yes=L.indexOf(prize)>=0; n++; alive=yes?L:alive.slice(L.length); draw(yes?"Yes, in the left half.":"No, so it is in the right half."); },"go"), b2=button("Hide a new prize",begin); k.row(b,b2);
+    function over(){ return alive.length===1; }
+    function begin(){ alive=[0,1,2,3,4,5,6,7]; prize=Math.floor(Math.random()*8); n=0; half=true; draw("The prize is hidden. Ask about a half, or tap one box."); }
+    function draw(say){ B.forEach(function(q,i){ var on=alive.indexOf(i)>=0; q.r.setAttribute("class",over()&&on?"soran":on?"sblue":"plain"); q.g.style.opacity=on?1:.3; q.t.textContent=over()&&on?"★":on?i+1:"✗"; }); var L=alive[Math.ceil(alive.length/2)-1]; set(br,{d:over()?"":"M"+(6+alive[0]*44.5)+" 98v8H"+(43+L*44.5)+"v-8"}); t.textContent=over()?"found":alive.length+" boxes left"; c.textContent=n+(n===1?" question":" questions"); b.disabled=over();
+      if(over()){ if(half&&n===3) wins++; say+=n<3?" Lucky! That will not work every time.":half?" Three halvings: 8, 4, 2, 1."+(wins<2?" Hide a new prize and do it again.":""):" It took "+n+(n===1?" question.":" questions."); if(wins>=2) k.met(); } k.say(say); }
+    begin();
+  }};
+
+PLAYS[21]={title:"The arrow that stops turning",at:"c21-2",
+  guess:{q:"You push an arrow through the same matrix again and again. What happens to its direction?",options:["It keeps spinning","It settles on one direction","It jumps about at random"],right:1},
+  goal:"Apply the matrix until the arrow stops turning. Then start at 135° and apply it once more.",
+  why:"Repeating pulls nearly everything to the main direction.",more:" Every matrix like this has directions that do not turn, its eigenvectors. Along the main one, 45°, everything grows 3 times per step. Along 135° it grows 1 time, so it stays as it is.",
+  leaves:"the arrow is redrawn at the same length each time. Really it grows about 3 times per step. Some matrices, such as a pure turn, never settle.",
+  recall:{q:"What is special about an eigenvector?",options:["It is the longest arrow","The matrix changes its length but not its direction","It points straight up"],right:1,say:"Longer or shorter, but never turned."},
+  build:function(k){
+    var v=k.svg(236,"An arrow and the two directions that do not turn"), O=[120,118], R=88, d=0, p, n=0, settled=false, held=false, old=s(v,"g",{}); s(v,"circle",{cx:O[0],cy:O[1],r:R+14,"class":"faint"});
+    var e=(R+14)*Math.SQRT1_2; s(v,"path",{d:"M"+(O[0]-e)+" "+(O[1]+e)+"L"+(O[0]+e)+" "+(O[1]-e),"class":"oran","stroke-dasharray":"6 6",opacity:.7}); s(v,"path",{d:"M"+(O[0]-e)+" "+(O[1]-e)+"L"+(O[0]+e)+" "+(O[1]+e),"class":"axis","stroke-dasharray":"3 5"}); s(v,"text",{x:O[0]+e+4,y:O[1]-e-2,"class":"o"},"45°: × 3"); s(v,"text",{x:4,y:22},"135°: × 1"); var A=arrow(v,"blue"); s(v,"text",{x:246,y:100,"class":"sm"},"The matrix"); s(v,"path",{d:"M254 110H248V160H254M312 110H318V160H312","class":"axis"}); [[266,130,2],[300,130,1],[266,153,1],[300,153,2]].forEach(function(q){ s(v,"text",{x:q[0],y:q[1],"class":"m"},q[2]); }); var t=s(v,"text",{x:246,y:188,"class":"a"}), t2=s(v,"text",{x:246,y:210,"class":"sm"});
+    var sl=k.slider({label:"Start angle",min:0,max:180,step:15,value:0,fmt:function(q){return q+"°";},on:function(q){ d=q; begin(); }}); k.row(button("Apply the matrix",apply,"go"),button("Start again",function(){ k.stop(); begin(); }));
+    function begin(){ p=d===135?[-Math.SQRT1_2,Math.SQRT1_2]:[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)]; n=0; old.textContent=""; draw(p); t2.textContent=""; k.say(d===135?"This is the other special direction. Apply the matrix.":"The arrow starts at "+d+"°. Apply the matrix and watch it turn."); }
+    function ang(q){ var a=Math.atan2(q[1],q[0])*180/Math.PI; return (a+360)%360; }
+    function draw(q){ A(O[0],O[1],O[0]+q[0]*R,O[1]-q[1]*R); t.textContent="angle "+f(ang(q)>359.95?0:ang(q),1)+"°"; }
+    function apply(){ var a=p, q=[2*a[0]+a[1],a[0]+2*a[1]], len=Math.hypot(q[0],q[1]), b=[q[0]/len,q[1]/len], a0=Math.atan2(a[1],a[0]), da=Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]), turn=Math.abs(da)*180/Math.PI; p=b; n++; s(old,"path",{d:"M"+O[0]+" "+O[1]+"L"+(O[0]+a[0]*R)+" "+(O[1]-a[1]*R),"class":"faint",style:"stroke:var(--accent);opacity:.45;stroke-width:2"});
+      k.tween(500,function(u){ draw([Math.cos(a0+da*u),Math.sin(a0+da*u)]); },function(){ draw(b); t2.textContent="grew "+f(len,2)+" times"; if(d===135) held=true; else if(turn<.5) settled=true; if(settled&&held) k.met(); k.say(d===135?"It did not turn at all, and it grew 1 time: exactly the same arrow."+(settled?"":" Now try another start angle."):turn<.5?"It has settled on the main direction and now grows 3 times per step."+(held?"":" Now set the start angle to 135°."):"Step "+n+": it turned "+f(turn,1)+"° towards the orange line."); }); }
+    begin();
+  }};
+
+PLAYS[23]={title:"The beat of an AI chip",at:"c23-1",
+  guess:{q:"Fetching a number from memory costs far more energy than multiplying it. What does a clever chip do?",options:["Fetch every number twice, to be safe","Pass a fetched number from cell to cell and use it again","Multiply less often"],right:1},
+  goal:"Step through the beats until all three totals have dropped out at the bottom.",
+  why:"Fetch once, use many times.",more:" Only 3 numbers were fetched, but 9 multiplications were done. The weights (×) wait in the cells, the inputs flow right and the sums flow down. That is what the TPU does.",
+  leaves:"a real chip has tens of thousands of cells, for example 256 × 256, and a new row of inputs starts on every beat.",
+  recall:{q:"In this chip, what stays in its place?",options:["The inputs","The weights","The sums"],right:1,say:"The weights wait. Inputs go right and sums go down."},
+  build:function(k){
+    var v=k.svg(238,"Nine small calculators in a grid"), w=[[1,2,0],[3,1,2],[1,1,1]], x=[2,1,3], cx=function(c){ return c<0?116+c*34:146+c*78; }, ry=function(r){ return 6+r*62; }, cells=[], i, j;
+    for(i=0;i<3;i++) for(j=0;j<3;j++){ cells.push([i,j,s(v,"rect",{x:cx(j)-35,y:ry(i),width:70,height:54,rx:8})]); s(v,"text",{x:cx(j),y:ry(i)+18,"class":"m"},"× "+w[i][j]); }
+    var X=x.map(function(q){ var g=s(v,"g",{}); s(g,"circle",{r:12,"class":"fblue"}); s(g,"text",{y:5,"class":"m",style:"fill:var(--panel);font-weight:700"},q); return g; }), S=x.map(function(){ var g=s(v,"g",{}); s(g,"rect",{x:-16,y:-11,width:32,height:23,rx:5,"class":"soran"}); return {g:g,t:s(g,"text",{y:5,"class":"m o"})}; }), info=s(v,"text",{x:4,y:232,"class":"sm"});
+    function acc(c,r){ var a=0; for(var z=0;z<=Math.min(r,2);z++) a+=x[z]*w[z][c]; return a; }
+    steps(k,6,function(t,u){ cells.forEach(function(c){ var on=t-1===c[0]+c[1]; c[2].setAttribute("class",on?"sblue":"plain"); });
+      X.forEach(function(g,i){ var a=t-2-i, b=t-1-i, p0=cx(Math.min(a,3)), p1=cx(Math.min(b,3)); if(!t){ p0=p1=cx(-1-i); } set(g,{transform:"translate("+((p0+(p1-p0)*u)-(b>=0?17*(a>=0?1:u):0)).toFixed(1)+" "+(ry(i)+37)+")"}); g.style.display=b>=3&&u===1||a>=3?"none":""; });
+      S.forEach(function(q,c){ var r=t-1-c, y1=r>=3?ry(3)+16:ry(r)+37, y0=r>=1?ry(Math.min(r-1,2))+37:y1; if(r>3) y0=y1; q.g.style.display=r<0?"none":""; if(r>=0){ set(q.g,{transform:"translate("+(cx(c)+17)+" "+(y0+(y1-y0)*u).toFixed(1)+")"}); q.t.textContent=acc(c,u<1&&r>0?r-1:r); } });
+      var m=0; cells.forEach(function(c){ if(c[0]+c[1]<=t-1) m++; }); info.textContent="numbers fetched: "+Math.min(t,3)+" · multiplications: "+m; },
+      ["Three inputs (blue) wait on the left. Each cell keeps its own weight, for example × 3.","Beat 1: the 2 enters the first cell. 2 × 1 = 2 starts a sum (orange).","Beat 2: the 2 moves right and is used again. The first sum drops down and gets 1 × 3 added.","Beat 3: three cells work at once. Every number just moves to a neighbour.","Beat 4: the first total is finished: 2 × 1 + 1 × 3 + 3 × 1 = 8.","Beat 5: the second total: 2 × 2 + 1 × 1 + 3 × 1 = 8. The last cell does its sum.","Beat 6: the third total: 2 × 0 + 1 × 2 + 3 × 1 = 5. Done."],800);
+  }};
+
+PLAYS[24]={title:"One line of Python, all the way down",at:"c24-2",
+  guess:{q:"You write a = b + c. How many orders does the processor need, at the very least?",options:["1","4","100"],right:1},
+  goal:"Walk down from the Python line to the processor and back up.",
+  why:"One friendly line becomes many tiny orders.",more:" Load b, load c, add, store. The processor knows only such small steps. Everything on your screen is built from them.",
+  leaves:"Python does a lot of extra checking around these four orders. That is why it is slow, and why AI leaves the heavy sums to other programs.",
+  recall:{q:"Where does the processor add two numbers?",options:["In main memory","In its own small registers","In the Python file"],right:1,say:"First load them into registers, then add, then store the result."},
+  build:function(k){
+    var v=k.svg(232,"Python line, processor orders, registers and memory"), top=s(v,"rect",{x:6,y:4,width:348,height:34,rx:8}), L; s(v,"text",{x:16,y:26,"class":"sm"},"Python"); s(v,"text",{x:180,y:27,"class":"m big",style:"font-family:var(--mono)"},"a = b + c");
+    L=[["LDR R1, [b]","load b"],["LDR R2, [c]","load c"],["ADD R3, R1, R2","add"],["STR R3, [a]","store a"]].map(function(q,i){ var y=52+i*32; var r=s(v,"rect",{x:6,y:y,width:196,height:28,rx:6}); s(v,"text",{x:14,y:y+19,style:"font-family:var(--mono);font-size:12px"},q[0]); s(v,"text",{x:196,y:y+19,"class":"sm e"},q[1]); return r; });
+    s(v,"text",{x:286,y:64,"class":"m sm"},"registers"); var R=[0,1,2].map(function(i){ var x=236+i*50, r=s(v,"rect",{x:x-20,y:72,width:42,height:34,rx:6}); s(v,"text",{x:x+1,y:120,"class":"m sm"},"R"+(i+1)); return {r:r,t:s(v,"text",{x:x+1,y:95,"class":"m"})}; });
+    s(v,"text",{x:286,y:146,"class":"m sm"},"main memory"); var M=["a","b","c"].map(function(n,i){ var x=236+i*50, r=s(v,"rect",{x:x-20,y:152,width:42,height:30,rx:6}); s(v,"text",{x:x+1,y:197,"class":"m sm"},n); return {r:r,t:s(v,"text",{x:x+1,y:172,"class":"m"})}; });
+    var bits=s(v,"text",{x:6,y:212,"class":"a",style:"font-family:var(--mono);font-size:13px"}), ball=s(v,"circle",{r:7,"class":"foran"}), mv={2:[[287,167],[237,89]],3:[[337,167],[287,89]],5:[[337,89],[237,167]]};
+    steps(k,6,function(i,u){ top.setAttribute("class",i===0||i===6?"sblue":"plain"); L.forEach(function(r,j){ r.setAttribute("class",i===j+2||i===1?"sblue":"plain"); }); var late=u===1?0:1;
+      R.forEach(function(q,j){ var on=i-late>=j+2; q.t.textContent=on?[6,7,13][j]:""; q.r.setAttribute("class",on?"sblue":"plain"); }); M.forEach(function(q,j){ q.t.textContent=j?[0,6,7][j]:i-late>=5?"13":"?"; q.r.setAttribute("class",j===0&&i-late>=5?"soran":"plain"); });
+      bits.textContent=i===4?"0110 + 0111 = 1101":""; var m=mv[i]; ball.style.display=m&&u<1?"":"none"; if(m) set(ball,{cx:m[0][0]+(m[1][0]-m[0][0])*u,cy:m[0][1]+(m[1][1]-m[0][1])*u}); },
+      ["You see one line. In memory, b is 6 and c is 7.","The processor cannot read Python. The line is translated into four small orders.","Load: b travels from main memory into register R1.","Load: c goes into R2.","Add: the logic gates from Chapter 3 add the bits. 6 + 7 = 13.","Store: the answer travels back to memory, into a.","Back at the top, a is 13. You never saw the steps in between."],700);
+  }};
+
+PLAYS[25]={title:"The growth race",at:"c25-4",
+  guess:{q:"A puzzle of size 30 takes one second. Every extra piece doubles the work. How long does size 60 take?",options:["2 seconds","About an hour","About 34 years"],right:2},
+  goal:"Make the problem bigger until 2ⁿ takes longer than the age of the universe. Then try a computer that is 1,000 times faster.",
+  why:"Doubling beats every computer.",more:" At size 100 the halving search needs 7 steps, but 2ⁿ needs a number with 31 digits. A computer 1,000 times faster only gets about 10 sizes further.",
+  leaves:"real problems also have fixed costs. For small sizes a “slow” method can be the fastest.",
+  recall:{q:"Trying every subset of 100 items takes too long. What helps most?",options:["A computer twice as fast","A better method","More memory"],right:1,say:"Twice as fast gets you just one item further."},
+  build:function(k){
+    var v=k.svg(238,"Time needed by four kinds of growth"), n=10, fast=false, old=false, x0=8, X=function(l){ return x0+clamp((l+9)/33*340,2,344); }, rows=[["halving a list: log n",function(m){return Math.log10(Math.ceil(Math.log2(m)));}],["reading once: n",function(m){return Math.log10(m);}],["comparing all pairs: n²",function(m){return 2*Math.log10(m);}],["trying every subset: 2ⁿ",function(m){return m*Math.log10(2);}]];
+    [[0,"1 second"],[7.5,"1 year"],[17.64,"universe"]].forEach(function(q){ s(v,"path",{d:[0,1,2,3].map(function(i){ return "M"+X(q[0])+" "+(24+i*52)+"v24"; }).join(""),"class":"axis"}); s(v,"text",{x:X(q[0]),y:230,"class":"sm m"},q[1]); }); var B=rows.map(function(q,i){ var y=8+i*52; s(v,"text",{x:x0,y:y+12},q[0]); return {r:s(v,"rect",{x:x0,y:y+18,height:20,rx:4,"class":i===3?"foran":"fblue"}),t:s(v,"text",{x:352,y:y+12,"class":i===3?"e o":"e a"})}; });
+    k.slider({label:"Size n",min:10,max:100,step:10,value:n,fmt:String,on:function(q){ n=q; draw(); }}); var b=button("1,000 times faster: off",function(){ fast=!fast; b.textContent="1,000 times faster: "+(fast?"on":"off"); b.setAttribute("aria-pressed",fast); draw(); }); k.row(b);
+    function say(l){ var t=Math.pow(10,l), y=t/31557600; return t<1e-6?f(t*1e9,t<1e-8?(t<1e-11?3:1):0)+" ns":t<1e-3?f(t*1e6,0)+" µs":t<1?f(t*1e3,0)+" ms":t<120?f(t,0)+(t<1.5?" second":" seconds"):t<7200?f(t/60,0)+" minutes":t<172800?f(t/3600,0)+" hours":y<1?f(t/86400,0)+" days":y<1e3?f(y,0)+" years":y<1e6?f(y/1e3,0)+" thousand years":y<1e9?f(y/1e6,0)+" million years":y<1e12?f(y/1e9,0)+" billion years":f(y/1e12,0)+" trillion years"; }
+    function draw(){ var L=0; rows.forEach(function(q,i){ L=q[1](n)-9-(fast?3:0); set(B[i].r,{width:X(L)-x0}); B[i].t.textContent=say(L); }); var u=L>17.64; if(u&&!fast) old=true; if(old&&fast) k.met();
+      k.say(u?(fast?"1,000 times faster, and it is still not finished before the universe is twice as old.":"Longer than the universe has existed, 13.8 billion years. Would a faster computer help?"):L>7.5?"2ⁿ now takes years. The other three are still done in an instant.":n===10?"At size 10 all four are done in an instant, at a billion steps per second. Now grow the problem.":fast&&old?"The fast computer wins back about 10 sizes, and no more.":"Ten more pieces make 2ⁿ about 1,000 times slower."); }
+    draw();
+  }};
+
+PLAYS[32]={title:"Can one line do it every time?",at:"c32-3",
+  guess:{q:"You colour three dots blue or orange, any way you like. Can one straight line always separate the colours?",options:["Yes, for all 8 ways","Only for some of the ways","Never"],right:0},
+  goal:"Tap the dots and find all 8 ways to colour them. Then try four dots and find one that beats the line.",
+  why:"A line can explain any 3 dots, but not any 4.",more:" So its flexibility, the VC dimension, is 3. A model that can fit every possible colouring has not learned anything by fitting yours.",
+  leaves:"three dots exactly in a row do beat the line. The VC dimension counts the best arrangement you can choose.",
+  recall:{q:"A model can fit any labels you invent. It also fits your real data perfectly. What does that prove?",options:["It understood the data","Nothing yet","It is too small"],right:1,say:"It would have fitted nonsense just as well. Test it on new examples."},
+  build:function(k){
+    var v=k.svg(214,"Dots to colour and a separating line"), four=false, P, c, seen, all=false, g=s(v,"g",{}), pic=s(v,"g",{}); s(v,"rect",{x:6,y:4,width:228,height:206,rx:10,"class":"faint"}); var ln=s(v,"line",{"class":"blue"}), dots=s(v,"g",{}), t=s(v,"text",{x:297,y:18,"class":"m sm"});
+    var bs=[button("Three dots",function(){ four=false; begin(); }),button("Four dots",function(){ four=true; begin(); })]; k.row.apply(null,bs);
+    function begin(){ P=four?[[72,62],[168,62],[168,152],[72,152]]:[[120,54],[176,150],[64,150]]; c=P.map(function(){return 0;}); seen={}; bs.forEach(function(b,i){ b.setAttribute("aria-pressed",four===(i===1)); }); dots.textContent=""; P.forEach(function(p,i){ var q=s(dots,"g",{}); s(q,"circle",{cx:p[0],cy:p[1],r:24,"class":"plain"}); s(q,"g",{}); k.tap(q,"Dot "+(i+1),function(){ c[i]=1-c[i]; draw(); }); }); draw(); }
+    /* the widest gap over all directions, or nothing if no line works */
+    function split(){ var best=null; for(var a=0;a<360;a+=3){ var x=Math.cos(a*Math.PI/180), y=Math.sin(a*Math.PI/180), lo=1e9, hi=-1e9; P.forEach(function(p,i){ var d=p[0]*x+p[1]*y; if(c[i]) lo=Math.min(lo,d); else hi=Math.max(hi,d); }); if(lo===1e9) lo=hi+56; if(hi===-1e9) hi=lo-56; if(lo-hi>2&&(!best||lo-hi>best.w+.01)) best={w:lo-hi,x:x,y:y,d:(lo+hi)/2}; } return best; }
+    function draw(){ var L=split(), key=c.join(""), n; seen[key]=1; n=Object.keys(seen).length; P.forEach(function(p,i){ var q=dots.childNodes[i].childNodes[1]; q.textContent=""; if(c[i]) s(q,"rect",{x:p[0]-11,y:p[1]-11,width:22,height:22,"class":"foran"}); else s(q,"circle",{cx:p[0],cy:p[1],r:12,"class":"fblue"}); });
+      ln.style.display=L?"":"none"; if(L){ var px=L.x*L.d, py=L.y*L.d, m=-(120-px)*L.y+(107-py)*L.x, bx=px-L.y*m, by=py+L.x*m; var r=92; set(ln,{x1:bx-L.y*-r,y1:by+L.x*-r,x2:bx-L.y*r,y2:by+L.x*r}); }
+      pic.textContent=""; if(!four){ t.textContent="found "+n+" of 8"; for(var z=0;z<8;z++){ var ky=(z+8).toString(2).slice(1), x0=272+z%2*50, y0=46+(z>>1)*46; if(!seen[ky]) s(pic,"circle",{cx:x0,cy:y0,r:15,"class":"faint"}); else [[0,-10],[11,8],[-11,8]].forEach(function(o,j){ if(ky[j]==="1") s(pic,"rect",{x:x0+o[0]-5,y:y0+o[1]-5,width:10,height:10,"class":"foran"}); else s(pic,"circle",{cx:x0+o[0],cy:y0+o[1],r:5.5,"class":"fblue"}); }); } } else t.textContent="tried "+n;
+      if(!four&&n===8) all=true; if(four&&!L&&all) k.met();
+      k.say(!L?"No straight line can do this one. Opposite corners match, and you met that in Chapter 33."+(all?"":" Now find all 8 ways with three dots."):four?"Still possible. Keep looking for a colouring that beats the line.":n===8?"All 8 found, and the line managed every one. Now press “Four dots”.":"The line moved and separates them. Find another colouring."); }
+    begin();
+  }};
+
+PLAYS[37]={title:"A memory that fades",at:"c37-2",
+  guess:{q:"“The keys that I left on the table next to the old lamp in my grandmother’s house …” Is or are? What must a network remember?",options:["The last word, “house”","The word “keys”, 15 words earlier","The word “table”"],right:1},
+  goal:"Read the sentence with the simple memory. Then switch on the memory belt (LSTM) and read it again.",
+  why:"Halve something 15 times and nothing is left.",more:" The simple memory is multiplied at every word: 1, 0.5, 0.25 and so on. The LSTM puts “keys” on a separate belt that hardly changes, so it is still there when “are” is needed.",
+  leaves:"a real memory is a long list of numbers, and the network learns by itself what to put on the belt.",
+  recall:{q:"Why does an LSTM remember longer?",options:["It has a bigger screen","Its belt passes information on almost unchanged","It reads faster"],right:1,say:"Gates decide what goes on the belt. After that it is not multiplied away."},
+  build:function(k){
+    var W0="keys that I left on the table next to the old lamp in my grandmother’s house".split(" "), v=k.svg(206,"How much of the word keys is left after each word"), q=.5, belt=false, faded=false, B=[], i, wd=s(v,"text",{x:180,y:24,"class":"m big"}), T=s(v,"text",{x:180,y:46,"class":"m a"});
+    s(v,"path",{d:"M8 170H352","class":"axis"}); W0.forEach(function(_,i){ s(v,"rect",{x:10+i*21.4,y:62,width:17,height:108,rx:3,"class":"faint"}); B[i]=s(v,"rect",{x:10+i*21.4,width:17,rx:3}); }); s(v,"text",{x:8,y:190,"class":"sm"},"“keys”"); s(v,"text",{x:352,y:190,"class":"sm e"},"“house”, then: is or are?");
+    var sl=k.slider({label:"Kept per word",min:.3,max:.9,step:.1,value:q,fmt:function(x){return Math.round(x*100)+"%";},on:function(x){ q=x; paint(0); k.say("Read the sentence to see what is left of “keys”."); }}), b=button("Memory belt: off",function(){ belt=!belt; k.stop(); b.textContent="Memory belt: "+(belt?"on":"off"); b.setAttribute("aria-pressed",belt); sl.el.style.display=belt?"none":""; paint(0); k.say(belt?"“keys” now goes on a belt of its own. Read again.":"Back to the simple memory."); }); k.row(button("Read the sentence",read,"go"),b);
+    function m(i){ return belt?1:Math.pow(q,i); }
+    function paint(n){ B.forEach(function(e,i){ var h0=i<=n?Math.max(1.2,m(i)*108):0; set(e,{y:170-h0,height:h0,"class":belt?"foran":"fblue"}); }); wd.textContent=W0[n]; var p=m(n)*100; T.textContent="left of “keys”: "+(p<1?p.toFixed(3).replace(/(\.\d*?[1-9])0+$/,"$1"):Math.round(p))+"%"; }
+    function read(){ k.tween(belt?2600:3400,function(u){ paint(Math.min(15,Math.floor(u*16))); },function(){ paint(15); if(!belt) faded=true; else if(faded) k.met(); k.say(belt?"100% is left. The network knows it was about keys, so it writes “are”.":"Almost nothing left"+(q>.8?", even at "+Math.round(q*100)+"% per word":"")+". The network last saw “house” and may well write “is”."+(belt?"":" Now switch the memory belt on.")); }); }
+    paint(0); k.say("The bar shows how strongly the memory still holds “keys”.");
+  }};
+
+PLAYS[47]={title:"Five ideas in two directions",at:"c47-3",
+  guess:{q:"A network has two neurons. How many ideas can it store, if only one or two are used at a time?",options:["Exactly two","More than two, if they overlap a little","None"],right:1},
+  goal:"Switch on one idea and read the meters. Then find two ideas that together fool the network.",
+  why:"Ideas can share space, as long as few are on at once.",more:" One idea alone is read back correctly. But “cat” and “jazz” together look like “tax”, which was never there. This squeezing is called superposition, and it is why single neurons are so hard to understand.",
+  leaves:"five made-up ideas in two directions are a toy. With thousands of directions there is room for far more ideas and much less mixing.",
+  recall:{q:"One neuron reacts to cat faces and to car fronts. What is the likely reason?",options:["The network is broken","Several ideas share the same neurons","Cats look like cars"],right:1,say:"The network stores more ideas than it has neurons, so they overlap."},
+  build:function(k){
+    var N=["cat","tax","jazz","blue","Paris"], v=k.svg(226,"Five arrows in a flat plane, and five meters"), on=[0,0,0,0,0], one=false, O=[110,112], R=66, D=N.map(function(_,i){ var a=(90-i*72)*Math.PI/180; return [Math.cos(a),Math.sin(a)]; }), AR, M; s(v,"circle",{cx:O[0],cy:O[1],r:R,"class":"faint"});
+    AR=D.map(function(d,i){ var l=s(v,"line",{x1:O[0],y1:O[1],x2:O[0]+d[0]*R,y2:O[1]-d[1]*R}); s(v,"text",{x:O[0]+d[0]*(R+18),y:O[1]-d[1]*(R+16)+5,"class":"m"},N[i]); return l; }); var A=arrow(v,"oran"); s(v,"text",{x:212,y:14,"class":"sm"},"what the network reads"); s(v,"line",{x1:310,x2:310,y1:22,y2:216,"class":"axis","stroke-dasharray":"4 4"});
+    M=N.map(function(n,i){ var y=26+i*38; s(v,"text",{x:212,y:y+18},n); s(v,"rect",{x:256,y:y,width:96,height:26,rx:4,"class":"faint"}); return {r:s(v,"rect",{x:256,y:y,height:26,rx:4}),t:s(v,"text",{x:350,y:y+18,"class":"e"})}; });
+    var bs=N.map(function(n,i){ return button(n,function(){ on[i]=1-on[i]; draw(); }); }); k.row.apply(null,bs);
+    function draw(){ var p=[0,0], n=0, wrong=[], miss=[]; on.forEach(function(o,i){ if(o){ n++; p[0]+=D[i][0]; p[1]+=D[i][1]; } bs[i].setAttribute("aria-pressed",!!o); AR[i].setAttribute("class",o?"blue":"axis"); });
+      if(n&&Math.hypot(p[0],p[1])>.05) A(O[0],O[1],O[0]+p[0]*R*.8,O[1]-p[1]*R*.8); else A(O[0],O[1],O[0]+.01,O[1]);
+      D.forEach(function(d,i){ var z=Math.max(0,p[0]*d[0]+p[1]*d[1]), read=z>.56; if(read&&!on[i]) wrong.push(N[i]); if(!read&&on[i]) miss.push(N[i]); set(M[i].r,{width:Math.min(96,z*96),"class":read?(on[i]?"fblue":"foran"):"sblue"}); M[i].t.textContent=read?(on[i]?"✓":"✗"):on[i]?"✗":""; });
+      if(n===1) one=true; if(one&&n===2&&wrong.length) k.met();
+      k.say(!n?"Switch an idea on. Past the dashed line, the network reads it as “on”.":n===1?"Read correctly. The neighbours react a little, but stay below the line. Now add a second idea.":wrong.length&&n===2?"Fooled! It reads “"+wrong[0]+"”, which is off, and misses the two that are on.":n===2?"These two lie side by side and are both read correctly. Try two that are further apart.":wrong.length||miss.length?"Too many at once. The meters can no longer be trusted.":"Three neighbours still work. Try fewer, but further apart."); }
+    draw();
   }};
 
 /* ---------- answer first, then see the solution ---------- */
