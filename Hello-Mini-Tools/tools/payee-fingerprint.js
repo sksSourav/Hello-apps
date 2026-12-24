@@ -1,0 +1,13 @@
+'use strict';
+T('payee-fingerprint', { nosave: 1, mount(el, slug) {
+  let book = store.get('book:' + slug, []), msg = ''; const norm = s => s.replace(/[^a-z0-9]/gi, '').toUpperCase(), h2 = async (salt, s) => hex((await sha(salt + norm(s))).slice(0, 16));
+  const draw = () => { store.set('book:' + slug, book); el.innerHTML = html`<form><label class="lab">Who do you pay?<input id="n" list="names" required autocomplete="off"></label><datalist id="names">${book.map(b => html`<option value="${b.n}">`)}</datalist><label class="lab" style="margin-top:12px">Account number on this invoice<input id="a" required autocomplete="off" spellcheck="false"></label><div class="bar"><button class="main">Check it</button></div></form><div id="r" role="status">${msg}</div>${book.length > 0 && html`<h2>People and companies you know</h2><ul>${book.map(b => html`<li>${b.n}, ends in ${b.end}, since ${fd(D(b.on))} <button data-x="${b.n}">Remove</button></li>`)}</ul>`}<p class="note">Only the last four characters and a scrambled fingerprint are kept, on this device. Computers can work out short account numbers from a fingerprint, so treat this list as private.</p>`.s;
+    el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { book = book.filter(x => x.n !== b.dataset.x); msg = ''; draw(); });
+    el.querySelector('form').onsubmit = async e => { e.preventDefault(); const name = el.querySelector('#n').value.trim(), a = el.querySelector('#a').value, ok = ibanOk(a), known = book.find(b => same(b.n, name));
+      if (norm(a).length < 5) msg = big('That number is too short', 'warn');
+      else if (ok === false) msg = [big('There is a typing mistake in this IBAN', 'bad'), p('The check digits do not fit. Compare it with the invoice, and do not pay yet.')];
+      else if (known) { const same2 = known.f === await h2(known.s, a); msg = same2 ? [big('Same account as before', 'good'), p(`You saved this account for ${known.n} on ${fd(D(known.on))}.`)] : [big('Stop: this is a different account', 'bad'), p(`${known.n} used an account ending in ${known.end}. This one ends in ${norm(a).slice(-4)}. This is how invoice fraud works.`), ol([`Call ${known.n} on a number you already had, not the one on this invoice or in the email.`, 'Ask them to read out the account number to you.', 'If it is real, remove the old one below and check this invoice again.'])]; }
+      else { const s = hex([...crypto.getRandomValues(new Uint8Array(8))]); book.push({ n: name, s, f: await h2(s, a), end: norm(a).slice(-4), on: today() }); msg = [big('Saved as new', ''), p('You have not saved this name before. For a large amount, call them first to check the number. Next time you will see here if it has changed.')]; }
+      draw(); }; };
+  draw();
+} });

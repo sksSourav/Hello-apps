@@ -1,0 +1,8 @@
+'use strict';
+T('support-sunset', { money: 1,
+  fields: [N('min', 'You want to keep it at least', 3, 'years'), R('d', 'Devices you are choosing from', [X('n', 'Device'), N('price', 'Price', ''), DT('end', 'Last security update', ''), N('fix', 'New battery costs', '')], [['New phone A', 699, today(365 * 6), 60], ['Refurbished phone B', 320, today(365 * 2), 80], ['Cheap new phone C', 199, today(400), 0]], { col: 130 })],
+  run(v) {
+    const r = v.d.map(x => { const mo = Math.max(0, daysTo(new Date(), D(x.end)) / 30.44) || 0, bat = mo > 42 && x.fix ? x.fix : 0; return { ...x, mo, bat, per: mo ? (x.price + bat) / mo : Infinity, ok: mo >= v.min * 12 }; }).sort((a, b) => a.per - b.per), ok = r.filter(x => x.ok), best = ok[0] || r[0];
+    if (!best) return [note('Add a device.')];
+    return [big(ok.length ? `${best.n} is the cheapest that lasts` : `None is safe for ${n(v.min, 1)} years`, ok.length ? 'good' : 'warn', best.per < Infinity ? `${m(best.per * 12)} for each year with security updates.` : ''), table(['Device', 'Safe for', 'Cost per safe year', 'Long enough?'], r.map(x => [x.n, x.mo ? `${n(x.mo / 12, 1)} years` : 'already over', x.per < Infinity ? m(x.per * 12) + (x.bat ? ', with one new battery' : '') : 'not worth it', x.ok ? tone('yes', 'good') : tone('no', 'warn')])), h('Find the date'), p('Look for “security updates until” on the maker’s website. In the EU the energy label page for phones and tablets also shows it. From 11 December 2027, makers of connected products sold in the EU must state it.'), note('A battery is added when you would keep the device for more than three and a half years. Phones first sold in the EU from 18 February 2027 must have a battery you can replace yourself, with some exceptions.')];
+  } });

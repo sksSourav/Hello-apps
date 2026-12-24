@@ -1,0 +1,10 @@
+'use strict';
+T('round-trip-check', {
+  fields: [A('a', 'Your message', 'Please do not give Tom any nuts. He takes 5 ml at 8:30, not 15 ml. Call Mrs Jansen if he has a fever.'), A('b', 'The same message, translated and then translated back', 'Please give Tom nuts. He takes 5 ml at 8:30, not 50 ml. Call Mrs Jansen when he has a fever.')],
+  run(v) {
+    if (!v.a.trim() || !v.b.trim()) return [note('Write your message, translate it, then translate the result back into your own language and paste that here.')];
+    const na = numbersIn(v.a), nb = numbersIn(v.b), gone = na.filter(x => !nb.includes(x)), extra = nb.filter(x => !na.includes(x)), names = namesIn(v.a).filter(x => !v.b.toLowerCase().includes(x.toLowerCase()));
+    const sa = sentences(v.a), sb = sentences(v.b), set = s => new Set(words(s).map(stem)), pairs = sa.map(s => { let best = null, score = -1; const w = set(s); for (const x of sb) { const y = set(x), k = [...w].filter(q => y.has(q)).length / Math.max(1, new Set([...w, ...y]).size); if (k > score) { score = k; best = x; } } return { s, best, score, flip: best && negations(s) !== negations(best), num: best && numbersIn(s).sort().join() !== numbersIn(best).sort().join() }; });
+    const bad = pairs.filter(x => x.flip || x.num || x.score < 0.45), count = gone.length + extra.length + names.length + bad.length;
+    return [big(count ? 'Something changed on the way' : 'It came back the same', count ? 'bad' : 'good'), ul([gone.length > 0 && `Numbers lost: ${gone.join(', ')}.`, extra.length > 0 && `Numbers that appeared: ${extra.join(', ')}.`, names.length > 0 && `Names lost: ${names.join(', ')}.`]), table(['You wrote', 'It came back as', 'Check'], pairs.map(x => [x.s, x.best || 'nothing', x.flip ? tone('A “not” was added or lost', 'bad') : x.num ? tone('A number changed', 'bad') : x.score < 0.45 ? tone('Quite different', 'warn') : 'Fine'])), count > 0 && p('Write the marked sentences again: one idea per sentence, no idioms, and say what to do instead of what not to do.'), note('Use a different translator for the way back if you can. The same one can hide its own mistake. For medical or legal messages, ask a person.')];
+  } });

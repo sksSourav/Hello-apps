@@ -1,0 +1,9 @@
+'use strict';
+T('why-is-my-bill-higher', { money: 1,
+  fields: [N('d1', 'Old bill: days', 30), N('d2', 'New bill: days', 33), N('u1', 'Old bill: units used', 240, 'kWh or m³'), N('u2', 'New bill: units used', 290, 'kWh or m³'), N('p1', 'Old price per unit', 0.28), N('p2', 'New price per unit', 0.31), N('f1', 'Old fixed cost per day', 0.45), N('f2', 'New fixed cost per day', 0.6), N('o1', 'Old bill: other costs', 0), N('o2', 'New bill: other costs', 5)],
+  run(v) {
+    if (!v.d1 || !v.d2) return [note('Fill in the number of days on both bills.')];
+    const a = v.u1 / v.d1, b = v.u2 / v.d2, t1 = v.u1 * v.p1 + v.d1 * v.f1 + v.o1, t2 = v.u2 * v.p2 + v.d2 * v.f2 + v.o2, d = t2 - t1;
+    const parts = [['The bill covers more or fewer days', (v.d2 - v.d1) * (a * v.p1 + v.f1)], ['You used more or less per day', v.d2 * (b - a) * v.p1], ['The price per unit changed', v.u2 * (v.p2 - v.p1)], ['The fixed cost changed', v.d2 * (v.f2 - v.f1)], ['Other costs', v.o2 - v.o1]].sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])), top = parts[0], you = parts.find(x => x[0].startsWith('You'))[1];
+    return [big(Math.abs(d) < 0.005 ? 'Both bills are the same' : `${m(Math.abs(d))} ${d > 0 ? 'higher' : 'lower'}`, d > 0 ? 'warn' : 'good', Math.abs(d) >= 0.005 ? `Biggest reason: ${top[0].toLowerCase()} (${top[1] > 0 ? '+' : ''}${m(top[1])}).` : ''), bars(parts.map(x => ({ l: x[0], v: x[1], t: (x[1] > 0 ? '+' : '') + m(x[1]), c: x[1] > 0 ? 'warn' : 'good' }))), p(`Per day you used ${n(a, 2)} before and ${n(b, 2)} now${a ? `, which is ${n(Math.abs(b / a - 1) * 100)}% ${b >= a ? 'more' : 'less'}` : ''}.`), d > 0 && p(you > d / 2 ? 'More than half of the rise is your own use, so look at heating, cooling and hot water first.' : 'Less than half of the rise is your own use, so comparing suppliers helps more than saving energy.'), note(`The new bill should come to ${m(t2)}. If the paper says something else, a cost is missing here or the meter reading was estimated.`)];
+  } });

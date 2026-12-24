@@ -1,0 +1,7 @@
+'use strict';
+T('shift-swap-chain', {
+  fields: [R('p', 'Everyone who wants to swap', [X('n', 'Name'), X('g', 'Shift they want to give away'), X('w', 'Shifts they would take')], [['Ana', 'Sat early', 'Sun late, Mon early'], ['Ben', 'Sun late', 'Tue night'], ['Chen', 'Tue night', 'Sat early'], ['Dee', 'Mon early', 'Fri late'], ['Eli', 'Fri late', 'Sat early']], { col: 170 })],
+  run(v) {
+    if (v.p.length > 16) return [note('This works for up to 16 people.')]; const ps = v.p, c = circles(ps.length, (i, j) => i !== j && list(ps[j].w).some(w => same(w, ps[i].g))), inn = new Set(c.flat()), out = ps.filter((_, i) => !inn.has(i)), pairs = c.filter(k => k.length === 2).length;
+    return [big(c.length ? `${pl(inn.size, 'person', 'people')} can swap` : 'No swap works yet', c.length ? 'good' : 'warn', c.length && pairs < c.length ? 'Including swaps that no two people could make alone.' : ''), c.length > 0 && doc(c.map((k, a) => `Swap ${a + 1}\n${k.map((i, q) => `- ${ps[k[(q + 1) % k.length]].n} takes ${ps[i].g} from ${ps[i].n}`).join('\n')}`).join('\n\n') + '\n\nThis only works if everyone in a swap says yes. Please approve it as one change.', 'shift-swap'), out.length > 0 && p(`Not yet: ${out.map(x => `${x.n} (${x.g})`).join(', ')}. Ask them for one more shift they would take.`), note('Write each shift the same way everywhere, for example “Sat early”. Check rest times between shifts and qualifications before you ask your manager.')];
+  } });
