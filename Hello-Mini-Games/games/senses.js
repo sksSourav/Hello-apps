@@ -12,7 +12,7 @@ G('heavy-pixels', async u => {
 G('whisper-ladder', async u => {
   const how = await u.ask('Every sound must be a tiny bit louder than the last one. How do you want to play?', ['With my voice', 'With my finger'], 1); let last = 0, k = 0;
   if (how === 0) {
-    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { /* no microphone */ }
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { /* no microphone */ } if (!u.on) { st?.getTracks().forEach(t => t.stop()); return; }
     if (!st) { u.say('No microphone. Allow it in the browser, or play with your finger.'); await u.ask(null, ['Play with my finger'], 0, { n: 1 }); } else {
       u.off.push(() => st.getTracks().forEach(t => t.stop())); const a = audio(), an = a.createAnalyser(), buf = new Float32Array(an.fftSize = 2048); a.createMediaStreamSource(st).connect(an); const db = () => { an.getFloatTimeDomainData(buf); return 10 * Math.log10(avg([...buf].map(x => x * x)) + 1e-9) + 90; };
       u.say('Quiet, please. Measuring the room.'); let floor = 0; for (let i = 0; i < 15; i++) { await u.wait(60); floor = Math.max(floor, db()); } let top = 0, quiet = 0, dead = false; u.say('Start with a whisper. Make 12 steps.');
