@@ -34,6 +34,7 @@
 .play .blue{stroke:var(--accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .play .oran{stroke:var(--dutch);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .play .fblue{fill:var(--accent)}.play .foran{fill:var(--dutch)}
+.play .fok{fill:var(--ok)}
 .play .sblue{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
 .play .soran{fill:var(--dutch-soft);stroke:var(--dutch);stroke-width:1.6}
 .play .plain{fill:var(--panel);stroke:var(--muted);stroke-width:1.6}
