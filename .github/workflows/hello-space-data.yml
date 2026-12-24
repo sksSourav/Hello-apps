@@ -23,8 +23,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - run: |
           git fetch --depth 1 origin hello-space-data && git show FETCH_HEAD:relay.json > /tmp/old.json || true
+          pip install --quiet numpy==2.5.3 eccodes==2.51.0 eccodeslib==2.50.2.38 || echo "::warning::no GRIB reader, the wind and wave maps keep their old values"
           mkdir /tmp/data && python3 scripts/hello_space.py /tmp/data/relay.json /tmp/old.json
           git switch --orphan hello-space-data
           cp /tmp/data/relay.json .

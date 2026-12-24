@@ -3,7 +3,9 @@
 Usage: python3 scripts/hello_space.py OUT.json [PREVIOUS.json]
 A source that fails keeps its values from PREVIOUS, with their old time, so the page can say how old they are.
 No keys and no accounts needed. The page reads the result from the hello-space-data branch.
+The wind and wave maps need numpy and eccodes; without them only those maps keep their old values.
 """
+import base64
 import json
 import re
 import sys
@@ -13,23 +15,99 @@ import urllib.request
 AGENT = "HelloSpace/1.0 (scheduled copy, every 2 hours)"
 
 
+def get_bytes(url, part=None):
+    headers = {"User-Agent": AGENT}
+    if part:
+        headers["Range"] = f"bytes={part[0]}-{part[1]}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as answer:
+        return answer.read()
+
+
 def get(url):
-    request = urllib.request.Request(url, headers={"User-Agent": AGENT})
-    with urllib.request.urlopen(request, timeout=60) as answer:
-        return answer.read().decode("utf-8", "replace")
+    return get_bytes(url).decode("utf-8", "replace")
+
+
+def number(text):
+    return None if text == "MM" else float(text)
 
 
 def waves():
-    """NOAA buoys that report a wave height: [lat, lon, metres, station]."""
+    """NOAA buoys that report a wave height: [lat, lon, metres, station, period in s, direction the waves come from, water in C]."""
     out = []
     for line in get("https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt").splitlines():
         f = line.split()
         if line.startswith("#") or len(f) < 12 or f[11] == "MM":
             continue
-        out.append([float(f[1]), float(f[2]), float(f[11]), f[0]])
+        out.append([float(f[1]), float(f[2]), float(f[11]), f[0], number(f[12]), number(f[14]), number(f[18])])
     if not out:
         raise ValueError("no wave heights")
     return {"buoys": out}
+
+
+BUCKET = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
+STEP = 3  # degrees between the points that the page gets
+
+
+def fields(address, wanted):
+    """Read some layers of a NOAA GRIB2 file, asking only for their bytes, as {name: grid with a point every STEP degrees}."""
+    import eccodes
+    import numpy
+
+    lines = [line.split(":") for line in get(address + ".idx").splitlines() if line]
+    out = {}
+    for i, line in enumerate(lines):
+        if (line[3], line[4]) not in wanted:
+            continue
+        end = int(lines[i + 1][1]) - 1 if i + 1 < len(lines) else ""
+        message = eccodes.codes_new_from_message(get_bytes(address, (line[1], end)))
+        try:
+            eccodes.codes_set(message, "missingValue", 9999)
+            wide, high = eccodes.codes_get(message, "Ni"), eccodes.codes_get(message, "Nj")
+            first = [eccodes.codes_get(message, "latitudeOfFirstGridPointInDegrees"), eccodes.codes_get(message, "longitudeOfFirstGridPointInDegrees")]
+            grid = eccodes.codes_get_values(message).reshape(high, wide)
+        finally:
+            eccodes.codes_release(message)
+        if first != [90, 0] or wide % 360 or high != wide // 2 + 1:
+            raise ValueError(f"unexpected grid {wide} x {high} from {first}")
+        skip = wide * STEP // 360
+        out[line[3]] = numpy.where(grid[::skip, ::skip] == 9999, numpy.nan, grid[::skip, ::skip])
+    if len(out) != len(wanted):
+        raise ValueError(f"layers missing in {address}")
+    return out
+
+
+def packed(grid, scale, kind):
+    """Bytes in base64: value times scale. In a uint8 grid 255 means no value (land or ice)."""
+    import numpy
+
+    low, top = (-127, 127) if kind == "int8" else (0, 254)
+    whole = numpy.clip(numpy.round(numpy.nan_to_num(grid * scale, nan=255 if kind == "uint8" else 0)), low, top)
+    if kind == "uint8":
+        whole = numpy.where(numpy.isnan(grid), 255, whole)
+    return base64.b64encode(whole.astype(kind).tobytes()).decode()
+
+
+def maps():
+    """Wind 10 m up and sea waves for about now, from NOAA's GFS and wave models (public domain).
+
+    Rows run from 90 N to 90 S, columns from 0 to 357 E. u and v: 0.5 m/s steps. high: 0.1 m steps. from: 1.5 degree steps.
+    """
+    now = time.time()
+    problem = None
+    for back in range(4):  # the newest run is published some hours late, so step back until one is there
+        run = (int(now) // 21600 - back) * 21600
+        ahead = int(now - run) // 10800 * 3
+        day, hour = time.strftime("%Y%m%d %H", time.gmtime(run)).split()
+        start = f"{BUCKET}/gfs.{day}/{hour}"
+        try:
+            air = fields(f"{start}/atmos/gfs.t{hour}z.pgrb2.1p00.f{ahead:03}", {("UGRD", "10 m above ground"), ("VGRD", "10 m above ground")})
+            sea = fields(f"{start}/wave/gridded/gfswave.t{hour}z.global.0p25.f{ahead:03}.grib2", {("HTSGW", "surface"), ("DIRPW", "surface")})
+        except OSError as error:
+            problem = error
+            continue
+        return {"for": (run + ahead * 3600) * 1000, "step": STEP, "u": packed(air["UGRD"], 2, "int8"), "v": packed(air["VGRD"], 2, "int8"),
+                "high": packed(sea["HTSGW"], 10, "uint8"), "from": packed(sea["DIRPW"], 1 / 1.5, "uint8")}
+    raise ValueError(f"no model run found: {problem}")
 
 
 def stations():
@@ -40,6 +118,24 @@ def stations():
     if not out:
         raise ValueError("no stations online")
     return {"online": out}
+
+
+def fires():
+    """Hot spots that NASA's MODIS satellites saw in the last 24 hours, joined per 1 degree square: [lat, lon, spots, megawatts]."""
+    lines = get("https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv").splitlines()
+    names = lines[0].split(",")
+    lat, lon, power = (names.index(name) for name in ("latitude", "longitude", "frp"))
+    squares = {}
+    for line in lines[1:]:
+        f = line.split(",")
+        y, x, mw = float(f[lat]), float(f[lon]), float(f[power])
+        square = squares.setdefault((y // 1, x // 1), [0, 0, 0, 0])
+        for i, more in enumerate((y, x, 1, mw)):
+            square[i] += more
+    if not squares:
+        raise ValueError("no hot spots")
+    out = [[round(y / n, 2), round(x / n, 2), n, round(mw)] for y, x, n, mw in squares.values()]
+    return {"total": len(lines) - 1, "places": sorted(out, key=lambda place: -place[3])[:400]}
 
 
 def alerts():
@@ -68,7 +164,7 @@ def main():
     except (IndexError, OSError, ValueError):
         data = {}
     fresh = 0
-    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts}.items():
+    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires}.items():
         try:
             data[name] = {"at": int(time.time() * 1000), **read()}
             fresh += 1

@@ -17,7 +17,7 @@
   .stage { overflow:hidden; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px 0; }
   h1 { font-size:22px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; }
-  #globe { display:block; width:100%; height:min(112vw,560px); touch-action:pan-y; cursor:grab; }
+  #globe { display:block; width:100%; height:min(100vw,560px); touch-action:pan-y; cursor:grab; }
   button { background:var(--btn); color:var(--txt); border:1px solid var(--stroke); border-radius:12px; min-height:44px; padding:8px 14px; font:inherit; cursor:pointer; }
   button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   button.main { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
@@ -31,6 +31,7 @@
   .src em { font-style:normal; font-size:13px; color:var(--dim); } .src em.live { color:#4cc38a; } .src em.fail { color:#ff6b70; } .src em.sample { color:var(--amber); }
   .src[aria-pressed=true] { background:#1c1c1c; box-shadow:0 0 0 6px #1c1c1c; border-radius:4px; }
   #star { width:100%; } #fall { width:100%; height:128px; margin:10px 0 6px; border-radius:8px; image-rendering:pixelated; display:block; } #wave { width:100%; margin-top:10px; } .panel .dim + .dim { margin-top:8px; }
+  #legend div { display:grid; grid-template-columns:48px minmax(0,1fr); gap:10px; align-items:center; border-top:1px solid var(--stroke); padding:6px 0; color:var(--dim); } #legend canvas { width:48px; height:40px; }
   .side { display:grid; gap:12px; } form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; } label, form input, form select { grid-column:1 / 3; } input, select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } input:focus-visible, select:focus-visible { outline:2px solid var(--accent); }
   #log div { border-top:1px solid var(--stroke); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } #log span { display:block; color:var(--dim); } summary { min-height:44px; padding:12px 0; cursor:pointer; }
   a { color:#7db0ff; }
@@ -43,12 +44,14 @@
     <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources"></canvas>
     <div class="info" id="info" aria-live="polite"></div>
     <div class="bar">
+      <button id="pause" aria-pressed="false">❚❚ Pause</button>
       <button id="speed" aria-pressed="true">Satellites 60×</button>
       <button id="sea" aria-pressed="true">Sea cables</button>
       <button id="links" aria-pressed="true">Satellite links</button>
+      <button id="wind" aria-pressed="true">Wind and waves</button>
+      <button id="aurora" aria-pressed="true">Aurora</button>
       <button id="dsn" aria-pressed="true">Deep space links</button>
       <button id="seti" aria-pressed="true">SETI stars</button>
-      <button id="pause" aria-pressed="false">❚❚ Pause</button>
     </div>
   </section>
   <div class="side">
@@ -75,8 +78,10 @@
     <h2 id="sum">Sources</h2>
     <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address.</p>
     <div id="list" style="margin-top:12px"></div>
+    <h2>What moves on the globe</h2>
+    <div id="legend"></div>
     <h2>Reading the globe</h2>
-    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every 2 hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Rings mark where the readings were taken. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
+    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every 2 hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
     <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
   </section>
   </div>
@@ -102,7 +107,7 @@ const nearest = pts => pts.reduce((m, p) => far(me, p) < far(me, m) ? p : m);
 const CITIES = [["Amsterdam",52.37,4.9],["London",51.5,-.12],["Madrid",40.4,-3.7],["Rome",41.9,12.5],["Oslo",59.9,10.75],["Istanbul",41,29],["Cairo",30,31.2],["Lagos",6.5,3.4],["Nairobi",-1.3,36.8],["Cape Town",-33.9,18.4],["Dubai",25.2,55.3],["Delhi",28.6,77.2],["Mumbai",19.1,72.9],["Kolkata",22.6,88.4],["Bengaluru",13,77.6],["Singapore",1.35,103.8],["Jakarta",-6.2,106.8],["Beijing",39.9,116.4],["Tokyo",35.7,139.7],["Sydney",-33.9,151.2],["Auckland",-36.8,174.8],["Honolulu",21.3,-157.9],["Anchorage",61.2,-149.9],["Los Angeles",34,-118.2],["Denver",39.7,-105],["Chicago",41.9,-87.6],["New York",40.7,-74],["Mexico City",19.4,-99.1],["Bogota",4.7,-74.1],["Lima",-12,-77],["Sao Paulo",-23.5,-46.6],["Reykjavik",64.1,-21.9]].map(([name, lat, lon]) => ({ name, lat, lon }));
 const meteo = async (list, extra = "") => {
   const j = await get(`https://api.open-meteo.com/v1/forecast?latitude=${list.map(c => c.lat)}&longitude=${list.map(c => c.lon)}&current=temperature_2m,wind_speed_10m${extra}`);
-  const pts = [].concat(j).map((r, i) => ({ ...list[i], text: `${list[i].name} ${Math.round(r.current.temperature_2m)} °C, wind ${Math.round(r.current.wind_speed_10m)} km/h` }));
+  const pts = [].concat(j).map((r, i) => ({ ...list[i], look:"vane", wind:r.current.wind_speed_10m, warm:r.current.temperature_2m, text: `${list[i].name} ${Math.round(r.current.temperature_2m)} °C, wind ${Math.round(r.current.wind_speed_10m)} km/h` }));
   return { text: nearest(pts).text, pts };
 };
 const TIDES = [["The Battery, New York","8518750",40.7,-74],["San Francisco","9414290",37.8,-122.5],["Honolulu","1612340",21.3,-157.9],["Key West","8724580",24.6,-81.8]];
@@ -111,43 +116,56 @@ const TIDES = [["The Battery, New York","8518750",40.7,-74],["San Francisco","94
 // Sources that browsers can't read are copied every 2 hours by a job in the site's repository (scripts/hello_space.py).
 let relayed = null;
 const relay = async id => { if (!relayed || Date.now() - relayed.at > 6e4) relayed = { at:Date.now(), data:get("https://raw.githubusercontent.com/sksSourav/Hello-apps/hello-space-data/relay.json") }; const d = (await relayed.data)[id]; if (!d) throw new Error("not copied yet"); return d; };
+// What the space weather sources found, and the wind and wave map. The drawing further down uses them.
+const space = { kp:0, speed:0, bz:0, xray:"", glow:[], waves:false }; let field = null;
 const S = [
   { id:"usgs", name:"USGS earthquakes", c:G.quake, home:[39.75,-105.2], every:5, sample:"M 4.8, south of Fiji",
     read: async () => { const f = (await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson")).features;
-      return { text: f.length ? `M ${f[0].properties.mag.toFixed(1)}, ${f[0].properties.place}, ${ago(f[0].properties.time)}` : "No quakes above M 2.5 today", pts: f.slice(0, 60).map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], size:e.properties.mag, text:`M ${e.properties.mag} ${e.properties.place}` })) }; } },
+      return { text: f.length ? `M ${f[0].properties.mag.toFixed(1)}, ${f[0].properties.place}, ${ago(f[0].properties.time)}` : "No quakes above M 2.5 today", pts: f.slice(0, 80).map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], look:"quake", t:e.properties.time, size:e.properties.mag, text:`M ${e.properties.mag.toFixed(1)} ${e.properties.place}, ${ago(e.properties.time)}` })) }; } },
   { id:"emsc", name:"EMSC earthquakes", c:G.quake, home:[48.7,2.2], every:5, sample:"M 3.1, Crete, Greece",
     read: async () => { const f = (await get("https://www.seismicportal.eu/fdsnws/event/1/query?limit=30&format=json")).features;
-      return { text:`M ${f[0].properties.mag}, ${f[0].properties.flynn_region}, ${ago(Date.parse(f[0].properties.time))}`, pts: f.map(e => ({ lat:e.properties.lat, lon:e.properties.lon, size:e.properties.mag, text:`M ${e.properties.mag} ${e.properties.flynn_region}` })) }; } },
+      return { text:`M ${f[0].properties.mag}, ${f[0].properties.flynn_region}, ${ago(Date.parse(f[0].properties.time))}`, pts: f.map(e => ({ lat:e.properties.lat, lon:e.properties.lon, look:"quake", t:Date.parse(e.properties.time), size:e.properties.mag, text:`M ${e.properties.mag.toFixed(1)} ${e.properties.flynn_region}, ${ago(Date.parse(e.properties.time))}` })) }; } },
   { id:"ndbc", name:"NOAA NDBC waves", c:G.water, home:[30.4,-89.6], every:60, word:"copy", sample:"Waves 2.4 m at a Gulf buoy",
-    read: async () => { const d = await relay("ndbc"), pts = d.buoys.map(b => ({ lat:b[0], lon:b[1], size:b[2] / 2, text:`Buoy ${b[3]}, waves ${b[2].toFixed(1)} m` })), top = d.buoys.reduce((a, b) => b[2] > a[2] ? b : a); return { text:`${pts.length} buoys, highest waves ${top[2].toFixed(1)} m, copied ${ago(d.at)}`, pts }; } },
+    read: async () => { const d = await relay("ndbc"), pts = d.buoys.map(b => ({ lat:b[0], lon:b[1], look:"buoy", high:b[2], every:b[4] || 7, text:`Buoy ${b[3]}, waves ${b[2].toFixed(1)} m${b[4] ? ` every ${b[4]} s` : ""}${b[6] == null ? "" : `, water ${Math.round(b[6])} °C`}` })), top = d.buoys.reduce((a, b) => b[2] > a[2] ? b : a); return { text:`${pts.length} buoys, highest waves ${top[2].toFixed(1)} m, copied ${ago(d.at)}`, pts }; } },
   { id:"coops", name:"NOAA CO-OPS tides", c:G.water, home:[39,-77], every:10, sample:"New York, water 0.62 m",
-    read: async () => { const pts = await Promise.all(TIDES.map(async ([n, st, lat, lon]) => { const d = await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=${st}&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json`); return { lat, lon, text:`${n}, water ${(+d.data[0].v).toFixed(2)} m` }; })); return { text: nearest(pts).text, pts }; } },
+    read: async () => { const pts = await Promise.all(TIDES.map(async ([n, st, lat, lon]) => { const d = await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?range=24&station=${st}&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json`); const v = d.data.filter(x => x.v !== "").map(x => +x.v); return { lat, lon, look:"tide", day:v, low:Math.min(...v), top:Math.max(...v), text:`${n}, water ${v.at(-1).toFixed(2)} m` }; })); return { text: nearest(pts).text, pts }; } },
   { id:"cmems", name:"Copernicus Marine currents", c:G.water, home:[43.6,1.45], why:"needs a free account, not set up yet", sample:"Gulf Stream 1.6 m/s" },
   { id:"water", name:"USGS rivers", c:G.water, home:[38.95,-77.37], every:60, sample:"Potomac River 118 m³/s",
     read: async () => { const f = (await get("https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&parameter_code=00060&limit=40&time=" + new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 19) + "Z/..")).features.filter(e => e.geometry);
-      const pts = f.map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], text:`Gauge ${e.properties.monitoring_location_id.replace("USGS-", "")}, ${(e.properties.value * .0283168).toFixed(1)} m³/s` })); return { text: pts[0].text, pts }; } },
+      const pts = f.map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], look:"river", flow:e.properties.value * .0283168, text:`River gauge ${e.properties.monitoring_location_id.replace("USGS-", "")}, ${(e.properties.value * .0283168).toFixed(1)} m³/s` })); return { text: pts[0].text, pts }; } },
   { id:"meteo", name:"Open-Meteo weather", c:G.air, home:[47,8.3], every:30, sample:"Amsterdam 7 °C, wind 22 km/h", read: () => meteo(CITIES) },
   { id:"knmi", name:"KNMI weather, through Open-Meteo", c:G.air, home:[52.1,5.18], every:30, sample:"Amsterdam 7 °C, wind 23 km/h", read: () => meteo(CITIES.slice(0, 2), "&models=knmi_seamless") },
-  { id:"firms", name:"NASA FIRMS wildfires", c:G.air, home:[38.99,-76.85], why:"needs a free key, not set up yet", sample:"1,204 hot spots today" },
-  { id:"eonet", name:"NASA EONET wildfires (no key)", c:G.air, home:[38.99,-76.85], every:60, sample:"Fire near Perth, Australia",
-    read: async () => { const e = (await get("https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires&status=open&limit=40")).events; const pts = e.map(x => { const g = x.geometry.at(-1); return { lat:g.coordinates[1], lon:g.coordinates[0], text:x.title }; }).filter(x => !x.text.startsWith("Prescribed")); return { text: pts[0].text, pts }; } },
+  { id:"firms", name:"NASA FIRMS wildfires", c:G.air, home:[38.99,-76.85], every:60, word:"copy", sample:"1,204 hot spots today",
+    read: async () => { const d = await relay("firms"); return { text:`${d.total.toLocaleString()} hot spots seen from space in 24 hours, copied ${ago(d.at)}`, pts:d.places.map(f => ({ lat:f[0], lon:f[1], look:"fire", power:f[3], text:`${f[2]} hot spot${f[2] === 1 ? "" : "s"}, ${f[3].toLocaleString()} MW of heat` })) }; } },
+  { id:"eonet", name:"NASA EONET volcanoes and storms", c:G.air, home:[38.99,-76.85], every:60, sample:"Fire near Perth, Australia",
+    read: async () => { const e = (await get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=400")).events, LOOKS = { wildfires:"fire", volcanoes:"volcano", severeStorms:"storm", seaLakeIce:"ice" };
+      const all = e.filter(x => LOOKS[x.categories[0]?.id] && !/^Prescribed/.test(x.title) && (x.categories[0].id !== "wildfires" || Date.now() - Date.parse(x.geometry.at(-1).date) < 30 * 864e5)).map(x => { const w = x.geometry.filter(g => g.type === "Point"), g = w.at(-1); return g && { lat:g.coordinates[1], lon:g.coordinates[0], look:LOOKS[x.categories[0].id], track:w.length > 1 && x.categories[0].id === "severeStorms" ? w.map(g => vec(g.coordinates[1], g.coordinates[0])) : null, text:`${x.title}${g.magnitudeUnit === "kts" ? `, wind ${Math.round(g.magnitudeValue * 1.852)} km/h` : ""}, ${ago(Date.parse(g.date))}` }; }).filter(Boolean);
+      const n = k => all.filter(x => x.look === k).length, pts = [...all.filter(x => x.look !== "fire"), ...all.filter(x => x.look === "fire").slice(0, 120)]; return { text:[["fire","fire in the last 30 days","fires in the last 30 days"],["volcano","active volcano","active volcanoes"],["storm","tropical storm","tropical storms"]].filter(k => n(k[0])).map(k => `${n(k[0])} ${k[n(k[0]) === 1 ? 1 : 2]}`).join(", ") || "Nothing open now", pts }; } },
   { id:"openaq", name:"OpenAQ air quality", c:G.air, home:[38.9,-77], why:"needs a free key, not set up yet", sample:"PM2.5 11 µg/m³" },
   { id:"swpc", name:"NOAA SWPC solar activity", c:G.sun, home:[40,-105.25], sky:"sun", every:10, sample:"Kp 3, quiet",
-    read: async () => { const r = (await get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")).at(-1), k = +(Array.isArray(r) ? r[1] : r.Kp ?? r.kp_index); return { text:`Kp ${k.toFixed(1)}, ${k >= 5 ? "geomagnetic storm" : k >= 4 ? "active" : "quiet"}`, pts:[] }; } },
+    read: async () => { const N = "https://services.swpc.noaa.gov/", [ks, w, m, x] = await Promise.all([get(N + "products/noaa-planetary-k-index.json"), get(N + "products/summary/solar-wind-speed.json"), get(N + "products/summary/solar-wind-mag-field.json"), get(N + "json/goes/primary/xray-flares-latest.json")]), r = ks.at(-1), k = +(Array.isArray(r) ? r[1] : r.Kp ?? r.kp_index);
+      Object.assign(space, { kp:k, speed:+w[0].proton_speed || 0, bz:+m[0].bz_gsm || 0, xray:x[0].current_class || "" }); return { text:`Solar wind ${Math.round(space.speed)} km/s, X-rays ${space.xray}, Kp ${k.toFixed(1)}, ${k >= 5 ? "geomagnetic storm" : k >= 4 ? "active" : "quiet"}`, pts:[] }; } },
+  { id:"aurora", name:"NOAA aurora forecast", c:"#5dffa0", home:[40,-105.25], every:30, sample:"Aurora near both poles",
+    read: async () => { const j = await get("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"), a = [0, 0]; let north = 90; space.glow = [];
+      for (const [o, l, v] of j.coordinates) { a[l > 0 ? 0 : 1] = Math.max(a[l > 0 ? 0 : 1], v); if (v >= 20 && l > 0) north = Math.min(north, l); if (v >= 5 && o % 3 === 0 && l % 2 === 0) space.glow.push([vec(l, o), v, o + l * 7]); }
+      return { text:`Chance to see it: up to ${a[0]}% in the north, ${a[1]}% in the south${north < 90 ? `, down to ${north}° N` : ""}`, pts:[] }; } },
+  { id:"gfs", name:"NOAA wind and wave model", c:"#9fd8ff", home:[38.97,-76.92], every:60, word:"copy", sample:"Strongest wind 24 m/s",
+    read: async () => { const d = await relay("gfs"), b = (k, T) => new T(Uint8Array.from(atob(d[k]), c => c.charCodeAt(0)).buffer); field = { n:360 / d.step, step:d.step, u:b("u", Int8Array), v:b("v", Int8Array), high:b("high", Uint8Array), from:b("from", Uint8Array) };
+      let w = 0, h = 0; for (let i = 0; i < field.u.length; i++) { w = Math.max(w, Math.hypot(field.u[i], field.v[i]) / 2); if (field.high[i] < 255) h = Math.max(h, field.high[i] / 10); } return { text:`Strongest wind ${Math.round(w * 3.6)} km/h, highest waves ${h.toFixed(1)} m, for ${new Date(d.for).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`, pts:[] }; } },
   { id:"donki", name:"NASA DONKI space weather", c:G.sun, home:[38.99,-76.85], sky:"sun", every:120, sample:"Flare M1.6",
     read: async () => { const d = t => new Date(t).toISOString().slice(0, 10), f = await get(`https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/FLR?startDate=${d(Date.now() - 14 * 864e5)}&endDate=${d(Date.now())}`); return { text: f.length ? `Flare ${f.at(-1).classType}, ${ago(Date.parse(f.at(-1).peakTime))}` : "No flares in 14 days", pts:[] }; } },
   { id:"imag", name:"INTERMAGNET magnetic field", c:G.sun, home:[55.9,-3.2], why:"its data is for non-commercial use, so only a link here", link:"https://intermagnet.org", sample:"Magnetic observatories" },
   { id:"satnogs", name:"SatNOGS ground stations", c:G.sat, home:[37.98,23.73], every:60, word:"copy", sample:"214 stations listening",
-    read: async () => { const d = await relay("satnogs"); return { text:`${d.online.length} stations online, copied ${ago(d.at)}`, pts:d.online.map(s => ({ lat:s[0], lon:s[1], text:`${s[2]} is online` })) }; } },
+    read: async () => { const d = await relay("satnogs"); return { text:`${d.online.length} stations online, copied ${ago(d.at)}`, pts:d.online.map(s => ({ lat:s[0], lon:s[1], look:"dish", text:`${s[2]} is online` })) }; } },
   { id:"camras", name:"CAMRAS Dwingeloo telescope", c:G.deep, home:[52.81,6.4], sky:[83.6,22], why:"recordings to download, no live feed to read", link:"https://www.camras.nl", sample:"Recordings archive" },
   { id:"dsn", name:"NASA Deep Space Network", c:"#7df0c0", home:[34.2,-118.17], every:.5, sample:"Voyager 1 to Madrid", read:() => readDsn() },
   { id:"listen", name:"Breakthrough Listen (SETI)", c:G.deep, home:[38.43,-79.84], data:true, why:"real recordings, saved in this page", link:"https://arxiv.org/abs/1906.07750", sample:"410 nearby stars, 12 with their radio picture" },
   { id:"gcn", name:"NASA GCN sky alerts", c:G.deep, home:[38.99,-76.85], sky:[150,40], every:60, word:"copy", link:"https://gcn.nasa.gov/circulars", sample:"Gamma-ray burst notice",
     read: async () => { const d = await relay("gcn"), c = d.circulars.find(c => c.sky) || d.circulars[0]; if (c.sky) S.find(s => s.id === "gcn").sky = c.sky; return { text:`${c.title}, ${ago(c.at)}`, pts:[] }; } },
   { id:"gwosc", name:"GWOSC gravitational waves", c:G.deep, home:[34.14,-118.13], sky:[197.4,-23.4], every:1440, sample:"GW170817",
-    read: async () => { const j = await get("https://gwosc.org/api/v2/events?format=json"); return { text:`${j.results_count ?? j.results.length} events, such as ${j.results[0].name}`, pts:[] }; } },
+    read: async () => { const j = await get("https://gwosc.org/api/v2/events?format=json"); space.waves = true; return { text:`${j.results_count ?? j.results.length} events, such as ${j.results[0].name}`, pts:[] }; } },
   { id:"inat", name:"iNaturalist sightings", c:G.life, home:[37.77,-122.42], every:5, sample:"Common kestrel, Spain",
-    read: async () => { const f = (await get("https://api.inaturalist.org/v1/observations?geo=true&geoprivacy=open&taxon_geoprivacy=open&order_by=created_at&per_page=40")).results.filter(o => o.geojson); const pts = f.map(o => ({ lat:o.geojson.coordinates[1], lon:o.geojson.coordinates[0], text: o.taxon?.preferred_common_name || o.taxon?.name || "Unidentified" })); return { text: pts[0].text, pts }; } },
+    read: async () => { const f = (await get("https://api.inaturalist.org/v1/observations?geo=true&geoprivacy=open&taxon_geoprivacy=open&order_by=created_at&per_page=40")).results.filter(o => o.geojson); const pts = f.map(o => ({ lat:o.geojson.coordinates[1], lon:o.geojson.coordinates[0], look:"life", kind:o.taxon?.iconic_taxon_name || "", text: o.taxon?.preferred_common_name || o.taxon?.name || "Unidentified" })); return { text: pts[0].text, pts }; } },
   { id:"cern", name:"CERN Open Data", c:G.life, home:[46.23,6.05], why:"a library to browse, no live feed", link:"https://opendata.cern.ch", sample:"Collision datasets" },
   { id:"celestrak", name:"CelesTrak satellite orbits", c:G.sat, home:[38.83,-104.82], every:360, sample:"Sample orbits",
     read: async () => { let t; try { const c = JSON.parse(localStorage.helloSpaceOrbits); if (Date.now() - c.at < 6 * 36e5) t = c.t; } catch {}
@@ -217,6 +235,70 @@ function cube(x, y, s, spin, hot) {
     g.beginPath(); for (const [u, v] of [[-1,-1],[1,-1],[1,1],[-1,1]]) { const p = [0, 0, 0]; p[ax] = sg; p[(ax + 1) % 3] = u; p[(ax + 2) % 3] = v; const z = rot(p); g.lineTo(x + z[0] * s, y - z[1] * s); } g.closePath();
     const l = Math.round(70 + 170 * Math.max(0, q[1] * .7 + q[2] * .4 - q[0] * .3)); g.fillStyle = hot ? `rgb(${l},${l * .72 | 0},40)` : `rgb(${l},${l},${Math.min(255, l + 12)})`; g.fill(); }
 }
+// ---------- every sensor has its own small animation. c = canvas, x y = place on the picture, p = the reading, i = its number ----------
+let tick = 0, showWind = true, showAurora = true; // tick: milliseconds of animation, stands still when paused
+const DAY = 24000, dayAt = () => (tick % DAY) / DAY; // the last 24 hours are replayed in 24 seconds
+const ring = (c, x, y, r, a) => { c.globalAlpha = Math.max(0, a); c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.stroke(); c.globalAlpha = 1; };
+const LOOK = {
+  // A quake sends out rings at its own moment in the 24-hour replay; stronger is wider.
+  quake(c, x, y, p) { const m = Math.max(1, p.size), age = ((dayAt() - (1 - (Date.now() - p.t) / 864e5)) % 1 + 1) % 1 * 24; c.beginPath(); c.arc(x, y, 1 + m * .45, 0, 7); c.fillStyle = c.strokeStyle + "90"; c.fill(); if (Date.now() - p.t > 864e5 && !p.demo) return; c.lineWidth = 1.6; for (const d of [0, .45, .9]) { const q = (age - d) / 2.2; if (q > 0 && q < 1) ring(c, x, y, 3 + q * (5 + m * m * 1.15), 1 - q); } },
+  // A buoy's line swings as high and as fast as its waves (sped up 3 times).
+  buoy(c, x, y, p) { const h = Math.min(8, .6 + p.high * 1.1), w = tick / 1000 * 3 * 6.28 / p.every; c.lineWidth = 1.5; c.beginPath(); for (let k = -8; k <= 8; k += 2) c.lineTo(x + k, y + Math.sin(k * .45 - w) * h); c.stroke(); },
+  // A tide gauge fills and empties as the water did in the last 24 hours.
+  tide(c, x, y, p) { const v = p.day[Math.min(p.day.length - 1, dayAt() * p.day.length | 0)], f = (v - p.low) / (p.top - p.low || 1) * 16; c.fillStyle = "#000000b0"; c.fillRect(x - 4, y - 18, 8, 18); c.fillStyle = c.strokeStyle; c.fillRect(x - 4, y - 1 - f, 8, f + 1); c.lineWidth = 1; c.strokeRect(x - 4, y - 18, 8, 18); },
+  // A river's drops run faster when more water passes.
+  river(c, x, y, p, i) { const f = .25 + Math.min(1.6, Math.log10(1 + Math.max(0, p.flow)) * .45); c.fillStyle = c.strokeStyle; for (const d of [0, .33, .66]) { const k = (tick / 1000 * f + d + i * .17) % 1; c.globalAlpha = Math.sin(k * 3.14); c.beginPath(); c.arc(x - 5 + k * 10 + Math.sin(k * 6.28) * 1.6, y - 4 + k * 8, 1.4, 0, 7); c.fill(); } c.globalAlpha = 1; },
+  // A windmill turns with the measured wind; blue is cold, red is hot.
+  vane(c, x, y, p, i) { const a = tick / 1000 * Math.min(14, p.wind * .22) + i, h = Math.max(0, Math.min(1, (p.warm + 10) / 45)); c.strokeStyle = `hsl(${220 - h * 215} 90% 68%)`; c.lineWidth = 1.8; c.beginPath(); for (let k = 0; k < 3; k++) { c.moveTo(x, y); c.lineTo(x + Math.cos(a + k * 2.094) * 7, y + Math.sin(a + k * 2.094) * 7); } c.stroke(); },
+  fire(c, x, y, p, i) { const z = .7 + Math.min(1, Math.log10(1 + (p.power ?? 60)) / 4), h = z * (6 + 2.2 * Math.sin(tick / 90 + i * 2) + 1.3 * Math.sin(tick / 47 + i)), b = Math.sin(tick / 160 + i) * 1.4; for (const [w, k, col] of [[3.4, 1, "#ff6a2a"], [1.7, .55, "#ffd45e"]]) { c.fillStyle = col; c.beginPath(); const m = w * z; c.moveTo(x - m, y); c.quadraticCurveTo(x - m, y - h * k * .5, x + b * k, y - h * k); c.quadraticCurveTo(x + m, y - h * k * .5, x + m, y); c.quadraticCurveTo(x, y + 2.5, x - m, y); c.fill(); } },
+  volcano(c, x, y, p, i) { c.fillStyle = "#c9c9c9"; for (const d of [0, .33, .66]) { const k = (tick / 2600 + d + i * .21) % 1; c.globalAlpha = .75 * (1 - k); c.beginPath(); c.arc(x + Math.sin(k * 5 + i) * 2.5, y - 6 - k * 14, 1.5 + k * 3.5, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = "#b5533c"; c.beginPath(); c.moveTo(x - 7, y + 4); c.lineTo(x - 2, y - 5); c.lineTo(x + 2, y - 5); c.lineTo(x + 7, y + 4); c.fill(); c.fillStyle = "#ffb03a"; c.fillRect(x - 2, y - 6, 4, 2); },
+  // A storm turns the way it really does: anticlockwise in the north, clockwise in the south.
+  storm(c, x, y, p) { const s = p.lat < 0 ? 1 : -1, a = tick / 420 * s; c.strokeStyle = "#ffffff"; c.lineWidth = 2; for (let k = 0; k < 3; k++) { c.beginPath(); for (let j = 0; j <= 10; j++) { const r = 2.5 + j * .95, z = a + k * 2.094 - s * j * .2; c.lineTo(x + Math.cos(z) * r, y + Math.sin(z) * r); } c.stroke(); } },
+  ice(c, x, y, p, i) { const d = Math.sin(tick / 700 + i) * 1.5; c.fillStyle = "#d8f4ff"; c.beginPath(); c.moveTo(x - 6, y + d); c.lineTo(x - 1, y - 7 + d); c.lineTo(x + 6, y + d); c.lineTo(x, y + 5 + d); c.fill(); },
+  dish(c, x, y, p, i) { c.fillStyle = c.strokeStyle; c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); c.lineWidth = 1.1; for (const d of [0, .5]) { const k = 1 - (tick / 1900 + d + i * .37) % 1; c.globalAlpha = Math.sin(k * 3.14); c.beginPath(); c.arc(x, y, 2 + k * 8, -2.2, -.94); c.stroke(); } c.globalAlpha = 1; },
+  life(c, x, y, p, i) { const w = Math.sin(tick / 150 + i * 1.7); c.lineWidth = 1.7; c.fillStyle = c.strokeStyle; if (p.kind === "Aves") { c.beginPath(); c.moveTo(x - 6, y - 2 - w * 3); c.quadraticCurveTo(x - 2, y - 3, x, y); c.quadraticCurveTo(x + 2, y - 3, x + 6, y - 2 - w * 3); c.stroke(); } else if (p.kind === "Plantae" || p.kind === "Fungi") { const b = Math.sin(tick / 600 + i) * 1.8; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + b * .4, y - 1); c.stroke(); c.beginPath(); c.ellipse(x + b, y - 3, 2.2, 4, b * .2, 0, 7); c.fill(); } else { c.beginPath(); c.arc(x, y - Math.abs(w) * 4, 2.3, 0, 7); c.fill(); } },
+};
+// Wind: light dots that drift the way the wind blows, about 80,000 times faster than real.
+let dots = [];
+function windAt(la, lo) { const F = field, y = (90 - la) / F.step, x = ((lo % 360 + 360) % 360) / F.step, i = Math.min(180 / F.step - 1, y | 0), j = (x | 0) % F.n, k = (j + 1) % F.n, a = y - i, b = x - (x | 0), q = A => ((A[i * F.n + j] * (1 - b) + A[i * F.n + k] * b) * (1 - a) + (A[(i + 1) * F.n + j] * (1 - b) + A[(i + 1) * F.n + k] * b) * a) / 2; return [q(F.u), q(F.v)]; }
+const inSight = () => { for (;;) { const z = Math.random() * 2 - 1, o = Math.random() * 360 - 180, la = Math.asin(z) / RAD; if (Math.abs(la) < 84 && view(vec(la, o))[2] > 0) return [la, o]; } };
+let windTick = 0;
+function drawWind() {
+  const n = Math.min(520, R * R / 75 | 0), dt = Math.min(.1, (tick - windTick) / 1000); windTick = tick; while (dots.length < n) { const [la, lo] = inSight(); dots.push({ la, lo, end:tick + Math.random() * 4200, tr:[] }); } dots.length = n;
+  const P = [new Path2D(), new Path2D(), new Path2D()];
+  for (const d of dots) { if (tick > d.end || Math.abs(d.la) > 86) { [d.la, d.lo] = inSight(); d.end = tick + 1800 + Math.random() * 3400; d.tr = []; }
+    const [u, v] = windAt(d.la, d.lo), w = Math.hypot(u, v); if (dt > 0) { d.la += v * .7 * dt; d.lo += u * .7 * dt / Math.max(.12, Math.cos(d.la * RAD)); if (!d.at || tick - d.at > 70 || tick < d.at) { d.tr.push(vec(d.la, d.lo)); d.at = tick; if (d.tr.length > 16) d.tr.shift(); } }
+    const q = P[w < 6 ? 0 : w < 13 ? 1 : 2]; let on = false; for (const t of d.tr) { const z = view(t, 1.003); if (z[2] > 0) { on ? q.lineTo(z[0], z[1]) : q.moveTo(z[0], z[1]); on = true; } else on = false; } }
+  g.lineWidth = 1.1; g.strokeStyle = "#9fd8ff70"; g.stroke(P[0]); g.strokeStyle = "#d5efffb8"; g.stroke(P[1]); g.lineWidth = 1.5; g.strokeStyle = "#ffe9a0e0"; g.stroke(P[2]);
+}
+// Waves: short crests that roll the way the sea does. Longer and brighter is higher.
+function drawSwell() {
+  const F = field, P = [new Path2D(), new Path2D(), new Path2D()]; for (let i = 5; i < 56; i += 3) { const la = 90 - i * F.step, skip = Math.max(3, Math.round(3 / Math.cos(la * RAD))); for (let j = i % 2; j < F.n; j += skip) { const h = F.high[i * F.n + j]; if (h === 255 || h < 5) continue; const lo = j * F.step, c = view(vec(la, lo)); if (c[2] < .12) continue;
+    const a = (F.from[i * F.n + j] * 1.5 + 180) * RAD, k = (tick / 3200 + (i * 7 + j * 3) % 10 / 10) % 1 * 5 - 2.5, co = Math.max(.2, Math.cos(la * RAD)), s = .5 + Math.min(2.4, h / 25), at = m => view(vec(la + (Math.cos(a) * k - Math.sin(a) * m), lo + (Math.sin(a) * k + Math.cos(a) * m) / co)), x = at(-s), y = at(s), q = P[h < 20 ? 0 : h < 45 ? 1 : 2]; q.moveTo(x[0], x[1]); q.lineTo(y[0], y[1]); } }
+  g.lineWidth = 1.3; g.strokeStyle = "#4c9bff70"; g.stroke(P[0]); g.strokeStyle = "#6fb3ffb0"; g.stroke(P[1]); g.lineWidth = 2; g.strokeStyle = "#b9dcff"; g.stroke(P[2]);
+}
+// Aurora: curtains where NOAA's forecast gives at least a 5% chance, taller and brighter with a higher chance.
+function drawAurora() {
+  const P = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]; for (const [v, chance, i] of space.glow) { const a = view(v, 1.004); if (a[2] < -.25) continue; const b = view(v, 1.012 + chance / 900 + .012 * Math.sin(tick / 420 + i * .35)); if (!seen(a) && !seen(b)) continue; const n = Math.min(3, chance / 14 | 0), q = P[n]; q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); }
+  g.save(); g.globalCompositeOperation = "lighter"; ["#2bff881c", "#37ff902e", "#5dffa048", "#c98cff50"].forEach((c, k) => { g.strokeStyle = c; g.lineWidth = Math.max(2.4, R * .021); g.stroke(P[k]); }); g.restore();
+}
+// Solar wind: dots leave the Sun at the measured speed and bend around Earth's magnetic field, which glows more with a higher Kp.
+function drawSolarWind(sp) {
+  const a = Math.atan2(sp[1] - cy, sp[0] - cx), far = Math.hypot(sp[0] - cx, sp[1] - cy), near = R * 1.09, X = [Math.cos(a), Math.sin(a)], put = (d, s) => [cx + X[0] * d - X[1] * s, cy + X[1] * d + X[0] * s];
+  g.fillStyle = "#ffcf70"; for (let k = 0; k < 34; k++) { const z = (tick / 1000 * space.speed / 1500 + k * .381966) % 1, side = ((k * .7548777) % 1 - .5) * 2, d = far - z * (far - near) * 1.7, s = side * (10 + z * R * .55) * (1 + Math.max(0, z - .5) * 1.2); const p = put(d, s); if (Math.hypot(p[0] - cx, p[1] - cy) < near) continue; g.globalAlpha = Math.sin(z * 3.14) * .9; g.fillRect(p[0] - 1, p[1] - 1, 2.2, 2.2); }
+  g.globalAlpha = 1; const hot = Math.min(1, space.kp / 7), b = .35 + .25 * Math.sin(tick / 500); g.strokeStyle = hot > .7 ? "#ff7b72" : hot > .5 ? "#ffcf70" : "#7db0ff"; for (const d of [0, 4]) { g.lineWidth = 2 - d * .3; g.globalAlpha = (b + hot * .4) / (1 + d * .3); g.beginPath(); g.arc(cx, cy, near + d, a - 1.05, a + 1.05); g.stroke(); } g.globalAlpha = 1;
+  const x = "ABCMX".indexOf(space.xray[0]); if (x >= 0) { g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; for (const d of [0, .5]) { const k = (tick / 1800 + d) % 1; ring(g, sp[0], sp[1], 9 + k * (4 + x * 4), (1 - k) * .8); } }
+}
+// Gravitational waves: a replay, hugely enlarged, of how a passing wave squeezes and stretches space, ever faster until the merger.
+function drawRipple() { const k = (tick % 21000) / 3400; if (k > 1) return; const a = .045 * k * Math.sin(34 * Math.pow(k, 2.6)) * (k > .93 ? (1 - k) / .07 : 1); g.strokeStyle = G.deep; g.lineWidth = 1.6; for (const m of [1.03, 1.07]) { g.globalAlpha = .8 - (m - 1) * 6; g.beginPath(); g.ellipse(cx, cy, R * m * (1 + a), R * m * (1 - a), 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
+function drawBurst(a) { const k = (tick % 8000) / 1700; if (k > 1) return; g.strokeStyle = "#ffd9ec"; g.lineWidth = 1.6; g.globalAlpha = 1 - k; g.beginPath(); for (let j = 0; j < 8; j++) { const z = j * .785, r = 4 + k * 16; g.moveTo(a[0] + Math.cos(z) * r * .45, a[1] + Math.sin(z) * r * .45); g.lineTo(a[0] + Math.cos(z) * r, a[1] + Math.sin(z) * r); } g.stroke(); g.globalAlpha = 1; }
+function drawPoints(s) {
+  const full = {}; s.pts.forEach((q, i) => { const p = view(q.v ??= vec(q.lat, q.lon)); if (p[2] < .04) return;
+    if (!solo) { const cell = `${p[0] / 17 | 0},${p[1] / 17 | 0}`; if (full[cell]) return; full[cell] = 1; } // keep crowded places readable; choosing a source shows all
+    if (q.track) { g.strokeStyle = "#ffffff90"; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.beginPath(); for (const v of q.track) { const z = view(v); if (z[2] > 0) g.lineTo(z[0], z[1]); } g.stroke(); g.setLineDash([]); }
+    g.strokeStyle = s.c; if (LOOK[q.look]) LOOK[q.look](g, p[0], p[1], q, i); else if (s.id !== "dsn") { g.lineWidth = 1.2; ring(g, p[0], p[1], 2.5, .7); }
+    hits.push([p[0], p[1], null, null, null, [s.name, q.text]]); });
+}
 function draw(now) {
   const L = lon0 * RAD, P = lat0 * RAD, t = Date.now(); cL = Math.cos(L); sL = Math.sin(L); cP = Math.cos(P); sP = Math.sin(P);
   g.clearRect(0, 0, W, H); hits = [];
@@ -235,19 +317,22 @@ function draw(now) {
   const su = sun(t), sv = view(su), dx = (sv[0] - cx) / R, dy = (sv[1] - cy) / R, an = Math.atan2(dy, dx);
   g.beginPath(); g.arc(cx, cy, R + 1, an + Math.PI / 2, an - Math.PI / 2); g.ellipse(cx, cy, Math.abs(sv[2]) * R, R + 1, an, -Math.PI / 2, Math.PI / 2, sv[2] > 0); g.closePath(); g.fillStyle = "#0000008c"; g.fill();
   if (showSea) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
+  const mine = id => !solo || solo.id === id; if (field && showWind && mine("gfs")) { drawSwell(); drawWind(); }
   g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.strokeStyle = "#5b6b78"; g.lineWidth = 1.2; g.stroke();
   // the Sun, at the edge of the picture in its true direction
   const edge = (v, m) => { const p = view(v), h = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m]; };
   const rim = Math.min(W, H) * .475, sp = edge(su, rim); g.beginPath(); g.arc(sp[0], sp[1], 9, 0, 7); g.fillStyle = "#f5a524"; g.fill(); g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -14 : 14), sp[1] + 5); g.textAlign = "left";
+  if (showAurora && mine("aurora")) drawAurora(); if (space.speed && mine("swpc")) drawSolarWind(sp); if (space.waves && mine("gwosc")) drawRipple();
   // sources
   const u = vec(me.lat, me.lon);
   for (const s of S) { if (solo && solo !== s) continue; const h = vec(...s.home), f = t => view(along(s.route, t), 1.004), dead = s.state !== "live" && s.state !== "wait" && !s.data, hp = view(h);
     if (s.sky) { const a = s.sky === "sun" ? sp : edge(sky(...s.sky, t), rim); if (seen(hp)) { g.setLineDash([2, 5]); g.strokeStyle = s.c + "80"; g.beginPath(); g.moveTo(...a); g.lineTo(hp[0], hp[1]); g.stroke(); g.setLineDash([]); if (s.sky !== "sun") { g.strokeStyle = s.c; g.beginPath(); g.moveTo(a[0] - 4, a[1]); g.lineTo(a[0] + 4, a[1]); g.moveTo(a[0], a[1] - 4); g.lineTo(a[0], a[1] + 4); g.stroke(); } } }
     g.strokeStyle = s.c + (dead ? "80" : solo ? "dd" : "a0"); g.lineWidth = solo ? 2 : 1.2; g.setLineDash(dead ? [4, 6] : []); trace(f, 90); g.setLineDash([]);
-    for (const q of s.pts) { const p = view(vec(q.lat, q.lon)); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], q.size ? 1 + q.size : 2.5, 0, 7); g.strokeStyle = s.c + (solo ? "ff" : "90"); g.lineWidth = 1.2; g.stroke(); } }
+    if (s.id === "gcn" && s.state === "live") drawBurst(edge(sky(...s.sky, t), rim)); drawPoints(s);
     for (const q of s.pulses) { const k = (now - q.at) / 3600; if (k < 0 || k > 1) continue; const p = f(q.out ? 1 - k : k); if (seen(p)) { g.beginPath(); g.arc(p[0], p[1], q.out ? 2.6 : 3.2, 0, 7); g.fillStyle = q.out ? "#ffffff" : s.c; g.fill(); } }
     s.pulses = s.pulses.filter(q => now - q.at < 3700);
     if (seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
+  if (S.some(s => s.pts.some(q => q.look === "quake" || q.look === "tide")) && (!solo || /usgs|emsc|coops/.test(solo.id))) { g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#9a9a9a"; g.textAlign = "right"; g.fillText(`Quakes and tides, last 24 h: ${new Date(Date.now() - 864e5 * (1 - dayAt())).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`, W - 12, H - 6); g.textAlign = "left"; }
   // you
   const m = view(u); if (m[2] > 0) { g.strokeStyle = "#000"; for (const [w, col] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); } }
   if (showSat) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
@@ -392,6 +477,17 @@ function say(a, b) { const h = document.createElement("b"); h.textContent = a; $
 function where() { chosen = null; shown = null; say(`You: ${Math.abs(me.lat).toFixed(2)}° ${me.lat >= 0 ? "N" : "S"}, ${Math.abs(me.lon).toFixed(2)}° ${me.lon >= 0 ? "E" : "W"}`, me.how); }
 function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; for (const s of S) s.route = route(vec(...s.home), vec(lat, lon)); if (turn) { lon0 = lon; lat0 = Math.max(-50, Math.min(50, lat * .6)); } where(); }
 
+// ---------- the same small animations, explained ----------
+const TELL = [["quake", G.quake, "Earthquake: rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3.6, demo:true }], ["buoy", G.water, "Wave buoy: swings as high and as often as the waves there.", { high:3, every:8 }], ["tide", G.water, "Tide gauge: fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
+  ["river", G.water, "River gauge: runs faster when more water passes.", { flow:60 }], ["vane", G.air, "Weather: turns with the wind. Blue is cold, red is hot.", { wind:25, warm:24 }], ["fire", G.air, "Fire seen from space, volcano and tropical storm. A bigger flame gives off more heat.", {}, ["volcano", "storm"]], ["dish", G.sat, "Listening station: radio waves coming down from satellites.", {}], ["life", G.life, "Sightings of nature: birds flap, plants sway, other animals hop.", { kind:"Aves" }],
+  ["dots", "#d5efff", "Drifting lines are the wind now, about 80,000 times faster than real. Yellow is strong wind, over 47 km/h. Short blue bars at sea are waves, rolling their real way.", {}], ["glow", "#5dffa0", "Green curtains: where the aurora may be seen. Dots from the Sun: solar wind at its measured speed.", {}]].map(([look, c, text, p, more]) => {
+  const row = document.createElement("div"), cv = document.createElement("canvas"), t = document.createElement("span"); cv.width = 96; cv.height = 80; cv.setAttribute("aria-hidden", "true"); t.textContent = text; row.append(cv, t); $("legend").append(row); return { cv, c, look, p:{ lat:20, t:Date.now() - 12 * 36e5, ...p }, more }; });
+setInterval(() => { if (document.hidden || paused) return; const b = $("legend").getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return;
+  for (const l of TELL) { const c = l.cv.getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 48, 40); c.strokeStyle = l.c; c.lineWidth = 1.5;
+    if (l.look === "dots") for (let k = 0; k < 5; k++) { const x = (tick / 28 + k * 23) % 66 - 14; c.beginPath(); c.moveTo(x, 6 + k * 7); c.lineTo(x + 13, 4 + k * 7); c.stroke(); }
+    else if (l.look === "glow") for (let k = 0; k < 12; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; c.beginPath(); c.moveTo(3 + k * 3.8, 30 - Math.sin(k / 3.5) * 8); c.lineTo(3 + k * 3.8, 14 - Math.sin(k / 3.5) * 8 + 3 * Math.sin(tick / 420 + k)); c.stroke(); c.globalAlpha = 1; }
+    else { LOOK[l.look](c, l.more ? 7 : 24, l.look === "tide" ? 29 : 21, l.p, 0); (l.more || []).forEach((m, k) => LOOK[m](c, 21 + k * 16, 21, l.p, 0)); } } }, 60);
+
 // ---------- list and reading loop ----------
 const WORD = { wait:"reading", live:"live", off:"sample", arch:"archive", fail:"sample" };
 function list() {
@@ -415,6 +511,8 @@ setInterval(() => { if (paused || document.hidden) return; const a = solo ? [sol
 $("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "Satellites 60×" : "Real-time satellites"; };
 $("sea").onclick = () => $("sea").setAttribute("aria-pressed", showSea = !showSea);
 $("links").onclick = () => $("links").setAttribute("aria-pressed", showSat = !showSat);
+$("wind").onclick = () => $("wind").setAttribute("aria-pressed", showWind = !showWind);
+$("aurora").onclick = () => $("aurora").setAttribute("aria-pressed", showAurora = !showAurora);
 $("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (!t) return $("text").focus(); send(t, $("to").value); $("text").value = ""; $("text").blur(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
 $("hear").onclick = () => { listen(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
 $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶ Play" : "❚❚ Pause"; };
@@ -423,7 +521,7 @@ cv.onpointerdown = e => { drag = { x:e.clientX, y:e.clientY, moved:0 }; cv.setPo
 cv.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); lon0 -= dx / R * 57; if (e.pointerType === "mouse") lat0 = Math.max(-80, Math.min(80, lat0 + dy / R * 57)); drag.x = e.clientX; drag.y = e.clientY; };
 cv.onpointercancel = () => drag = null;
 cv.onpointerup = e => { const d = drag; drag = null; if (!d || d.moved > 8) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
+  const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); say(...h[1][5]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
 
 // First guess for the cross: the device's time zone, read here and not sent anywhere.
 const TZ = { Amsterdam:0, London:1, Madrid:2, Rome:3, Berlin:0, Paris:0, Brussels:0, Oslo:4, Stockholm:4, Istanbul:5, Cairo:6, Lagos:7, Nairobi:8, Johannesburg:9, Dubai:10, Kolkata:13, Calcutta:13, Singapore:15, Jakarta:16, Shanghai:17, Tokyo:18, Sydney:19, Auckland:20, Honolulu:21, Anchorage:22, Los_Angeles:23, Denver:24, Chicago:25, New_York:26, Mexico_City:27, Bogota:28, Lima:29, Sao_Paulo:30, Reykjavik:31 };
@@ -436,7 +534,7 @@ size(); addEventListener("resize", size); setMe(guess.lat, guess.lon, "Rough gue
 // The page places the cross itself: the browser asks once if it may share the device's location. If not, the guess stays.
 navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only, gone when you close it.", !solo), () => {}, { maximumAge:600000, timeout:15000 });
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
 <script src="../hello-bar.js" defer></script>
