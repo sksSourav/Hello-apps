@@ -2,3 +2,4 @@ _site/
 Hello-Nsebse/data.json
 .DS_Store
 __pycache__/
+node_modules/

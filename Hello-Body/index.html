@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Hello Body</title>
+<meta name="description" content="A 3D human body to turn, move and zoom. Take off layers, cut it open, and tap any part to see its name. Free, no account, in your browser.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Back to Hello apps">‹</a><h1>Hello Body</h1>
+  <div class="two" role="group" aria-label="Which body"><button type="button" data-who="man" aria-pressed="true">Man</button><button type="button" data-who="woman" aria-pressed="false">Woman</button></div>
+  <div id="search"><input id="q" type="search" placeholder="Find a part" aria-label="Find a part, for example knee or heart" autocomplete="off"><div id="found" hidden></div></div>
+</header>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="3D body. Drag to turn, pinch or scroll to zoom, two fingers or right mouse button to move. With a keyboard: arrow keys move, plus and minus zoom."></canvas>
+  <p id="load" role="status">Loading the body…</p>
+  <button id="back" type="button" hidden></button>
+  <div id="tools"><button id="in" type="button" aria-label="Zoom in">+</button><button id="out" type="button" aria-label="Zoom out">−</button><button id="spin" type="button" aria-label="Turn slowly" aria-pressed="false">↻</button><button id="reset" type="button" aria-label="Start again">⌂</button></div>
+  <section id="card" aria-live="polite" hidden><button id="close" type="button" aria-label="Close">×</button><h2 id="name"></h2><p id="latin"></p><p id="text"></p><div class="acts"><button id="zoom" type="button">Zoom in on it</button><button id="only" type="button">Only this</button><button id="hide" type="button">Hide it</button></div></section>
+  <section id="sheet" aria-label="Layers and tools" hidden>
+    <button id="shut" type="button" aria-label="Close">×</button><h2>Layers</h2><div id="layers"></div>
+    <h2>Look from</h2><div class="acts"><button type="button" data-view="0,0,1">Front</button><button type="button" data-view="0,0,-1">Back</button><button type="button" data-view="1,0,0">Left</button><button type="button" data-view="-1,0,0">Right</button><button type="button" data-view="0,1,0.01">Top</button></div>
+    <h2><label for="cut">Cut it open</label></h2><div class="pair"><input id="cut" type="range" min="0" max="100" value="0"><select id="how" aria-label="Cut from"><option value="front">from the front</option><option value="side">from the side</option><option value="top">from the top</option></select></div>
+    <h2><label for="spread">Pull the parts apart</label></h2><input id="spread" type="range" min="0" max="100" value="0">
+    <p id="count" class="note"></p>
+    <p class="note">For learning, not for medical decisions. Every real body is a little different.</p>
+    <p class="note">Man: Z-Anatomy, the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), based on <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC Attribution 4.0 International</a>, prepared by <a href="https://github.com/authorOd/3d-anatomy-atlas">Svitylo 3D Anatomy Atlas</a>. Woman: <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a> (CC BY 4.0). <a href="model/CREDITS.md">All sources, licences and changes</a>.</p>
+  </section>
+</main>
+<nav><div id="presets" role="group" aria-label="What to show"></div><button id="more" type="button" aria-expanded="false" aria-controls="sheet">Layers &amp; tools</button></nav>
+<noscript>This page needs JavaScript.</noscript>
+<script type="module" src="body.js"></script>
+</body>
+</html>
