@@ -46,6 +46,7 @@
   <div><button class="chip on" id="nse">NSE</button><button class="chip" id="bse">BSE</button><button class="chip on" id="liq" title="On: only Nifty 500 shares, like most brokers' top gainers. Off: every share with at least ₹5 crore traded and price ≥ ₹20">Nifty 500</button></div>
   <div class="box" id="summary"></div>
   <div id="list"></div>
+  <div id="hello-download" style="margin-top:18px"></div>
   <p class="disc">Not investment advice. The ranges come only from each share's past volatility (ATR and Bollinger width).
   They say how far the price usually moves in a day, not which way it will go, and a 70% band is expected to miss about
   3 days in 10. Classic indicator rules are shown with their real track record, which is close to a coin toss. Prices are
@@ -239,7 +240,7 @@ $("refresh").onclick = load;
 addEventListener("resize", drawAll);
 load();
 </script>
-<script src="../hello-net.js" defer></script>
-<script src="../hello-donate.js" defer></script>
+<script src="../hello-download.js" data-app="nsebse" defer></script>
+<script src="../hello-bar.js" defer></script>
 </body>
 </html>

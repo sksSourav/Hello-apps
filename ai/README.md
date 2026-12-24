@@ -1,5 +1,7 @@
 # The AI chat partner in Messages
 
+**Messages is off on the website since December 2026. Keep this folder: the Hello-Message Android app downloads its model from here.**
+
 `hello-net.js` starts `worker.js`, which runs SmolLM2 360M in the visitor's own browser. Nothing typed goes to an AI service.
 
 | File | What it is |

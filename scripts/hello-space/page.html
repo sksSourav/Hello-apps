@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Hello Space</title>
+<meta name="description" content="A live globe with satellites, sea cables, NASA's deep space dishes and open science data.">
+<link rel="icon" href="../icons/space.png">
+<style>
+  :root { color-scheme:dark; --bg:#000000; --card:#111111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff; --btn:#1c1c1c; --red:#e5484d; --green:#30a46c; --amber:#f5a524; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left)); display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px) { main { grid-template-columns:minmax(0,1fr) 380px; align-items:start; } .stage { position:sticky; top:14px; } #globe { height:min(100vh - 210px, 820px) !important; } }
+  .card { background:var(--card); border:1px solid var(--stroke); border-radius:20px; }
+  .stage { overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px 0; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; }
+  #globe { display:block; width:100%; height:min(112vw,560px); touch-action:pan-y; cursor:grab; }
+  button { background:var(--btn); color:var(--txt); border:1px solid var(--stroke); border-radius:12px; min-height:44px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.main { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
+  button[aria-pressed=true] { border-color:var(--accent); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:0 14px 14px; } @media (max-width:480px) { .bar { display:grid; grid-template-columns:1fr 1fr; } .bar button { padding:8px 6px; } }
+  .dim { color:var(--dim); margin:0; } .info { padding:0 14px 10px; min-height:52px; }
+  .info b { display:block; }
+  .panel { padding:4px 14px 14px; }
+  .src { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:2px 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:10px 0; }
+  .src i { width:10px; height:10px; border-radius:50%; margin-top:6px; } .src span { grid-column:2 / 4; color:var(--dim); overflow-wrap:anywhere; }
+  .src em { font-style:normal; font-size:13px; color:var(--dim); } .src em.live { color:#4cc38a; } .src em.fail { color:#ff6b70; } .src em.sample { color:var(--amber); }
+  .src[aria-pressed=true] { background:#1c1c1c; box-shadow:0 0 0 6px #1c1c1c; border-radius:4px; }
+  #star { width:100%; } #fall { width:100%; height:128px; margin:10px 0 6px; border-radius:8px; image-rendering:pixelated; display:block; } #wave { width:100%; margin-top:10px; } .panel .dim + .dim { margin-top:8px; }
+  .side { display:grid; gap:12px; } form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; } label, form input, form select { grid-column:1 / 3; } input, select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } input:focus-visible, select:focus-visible { outline:2px solid var(--accent); }
+  #log div { border-top:1px solid var(--stroke); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } #log span { display:block; color:var(--dim); } summary { min-height:44px; padding:12px 0; cursor:pointer; }
+  a { color:#7db0ff; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card stage" aria-label="Globe">
+    <div class="top"><h1>Hello Space</h1><span class="dim" id="clock"></span></div>
+    <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources"></canvas>
+    <div class="info" id="info" aria-live="polite"></div>
+    <div class="bar">
+      <button class="main" id="loc">Use my location</button>
+      <button id="pick" aria-pressed="false">Pick on the globe</button>
+      <button id="speed" aria-pressed="true">Satellites 60×</button>
+      <button id="sea" aria-pressed="true">Sea cables</button>
+      <button id="links" aria-pressed="true">Satellite links</button>
+      <button id="dsn" aria-pressed="true">Deep space links</button>
+      <button id="seti" aria-pressed="true">SETI stars</button>
+      <button id="pause" aria-pressed="false">❚❚ Pause</button>
+    </div>
+  </section>
+  <div class="side">
+  <section class="card panel" aria-label="Messages">
+    <h2>Messages to and from space</h2>
+    <form id="form">
+      <label for="text">Your message</label><input id="text" maxlength="140" autocomplete="off" placeholder="Hello from Earth">
+      <label for="to">Send it to</label><select id="to"><option value="iss">Space Station</option><option value="moon">The Moon</option><option value="voyager">Voyager 1</option><option value="proxima">Proxima Centauri</option></select>
+      <button class="main">Send (simulation)</button><button type="button" id="hear">Receive from space</button>
+    </form>
+    <p class="dim">Sending shows the route and the travel time. Nothing is transmitted and your text stays in this tab. Receiving is real: the newest readings from spacecraft.</p>
+    <div id="log" aria-live="polite"></div>
+    <details><summary>Send one for real</summary><p class="dim">With an amateur radio licence you can reach satellites that repeat short messages. Blockstream broadcasts paid messages from its satellites back to Earth.</p><p><a href="https://www.esa.int/Education/Educational_Satellites/Connect_and_communicate_with_a_satellite_via_the_LEDSAT_Digipeater_Challenge" target="_blank" rel="noopener noreferrer">ESA on amateur satellite messages</a><br><a href="https://help.blockstream.com/blockstream-satellite/perform-advanced-functionality/broadcast-a-message-over-the-blockstream-satellite-network" target="_blank" rel="noopener noreferrer">How Blockstream broadcasts work</a></p></details>
+  </section>
+  <section class="card panel" aria-label="SETI">
+    <h2>Listening for life (SETI)</h2>
+    <label for="star">Star</label><select id="star"></select>
+    <canvas id="fall" role="img" aria-label="Radio picture of the chosen star"></canvas>
+    <p class="dim" id="starinfo"></p>
+    <p class="dim">The bright band is hydrogen gas in our own galaxy, not a message. An artificial signal would look like a very thin line, much finer than this small picture can show. No confirmed one has been found.</p>
+    <button id="wave">Show its path to me</button>
+  </section>
+  <section class="card panel" aria-label="Sources">
+    <h2 id="sum">Sources</h2>
+    <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address.</p>
+    <div id="list" style="margin-top:12px"></div>
+    <h2>Reading the globe</h2>
+    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every 2 hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Rings mark where the readings were taken. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
+    <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
+  </section>
+  </div>
+</main>
+<script>
+"use strict";
+const LAND = /*LAND*/[];
+const MODEL = /*MODEL*/{};
+const SETI = /*SETI*/{};
+const $ = id => document.getElementById(id), RAD = Math.PI / 180;
+const G = { quake:"#ff7b72", water:"#4c9bff", air:"#3ecf9a", sun:"#f5a524", deep:"#ea6aa6", life:"#b3a1ff", sat:"#ededed" };
+
+// ---------- reading helpers ----------
+async function get(url, as = "json") {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000), credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r[as]();
+}
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const far = (a, b) => 6371 * Math.acos(Math.min(1, Math.max(-1, dot(vec(a.lat, a.lon), vec(b.lat, b.lon)))));
+const nearest = pts => pts.reduce((m, p) => far(me, p) < far(me, m) ? p : m);
+// Fixed cities: the page asks for all of them and picks the nearest here, so your location is never in a request.
+const CITIES = [["Amsterdam",52.37,4.9],["London",51.5,-.12],["Madrid",40.4,-3.7],["Rome",41.9,12.5],["Oslo",59.9,10.75],["Istanbul",41,29],["Cairo",30,31.2],["Lagos",6.5,3.4],["Nairobi",-1.3,36.8],["Cape Town",-33.9,18.4],["Dubai",25.2,55.3],["Delhi",28.6,77.2],["Mumbai",19.1,72.9],["Kolkata",22.6,88.4],["Bengaluru",13,77.6],["Singapore",1.35,103.8],["Jakarta",-6.2,106.8],["Beijing",39.9,116.4],["Tokyo",35.7,139.7],["Sydney",-33.9,151.2],["Auckland",-36.8,174.8],["Honolulu",21.3,-157.9],["Anchorage",61.2,-149.9],["Los Angeles",34,-118.2],["Denver",39.7,-105],["Chicago",41.9,-87.6],["New York",40.7,-74],["Mexico City",19.4,-99.1],["Bogota",4.7,-74.1],["Lima",-12,-77],["Sao Paulo",-23.5,-46.6],["Reykjavik",64.1,-21.9]].map(([name, lat, lon]) => ({ name, lat, lon }));
+const meteo = async (list, extra = "") => {
+  const j = await get(`https://api.open-meteo.com/v1/forecast?latitude=${list.map(c => c.lat)}&longitude=${list.map(c => c.lon)}&current=temperature_2m,wind_speed_10m${extra}`);
+  const pts = [].concat(j).map((r, i) => ({ ...list[i], text: `${list[i].name} ${Math.round(r.current.temperature_2m)} °C, wind ${Math.round(r.current.wind_speed_10m)} km/h` }));
+  return { text: nearest(pts).text, pts };
+};
+const TIDES = [["The Battery, New York","8518750",40.7,-74],["San Francisco","9414290",37.8,-122.5],["Honolulu","1612340",21.3,-157.9],["Key West","8724580",24.6,-81.8]];
+
+// ---------- the sources. home = where the source is run; read() = how a browser reads it, if it can ----------
+// Sources that browsers can't read are copied every 2 hours by a job in the site's repository (scripts/hello_space.py).
+let relayed = null;
+const relay = async id => { if (!relayed || Date.now() - relayed.at > 6e4) relayed = { at:Date.now(), data:get("https://raw.githubusercontent.com/sksSourav/Hello-apps/hello-space-data/relay.json") }; const d = (await relayed.data)[id]; if (!d) throw new Error("not copied yet"); return d; };
+const S = [
+  { id:"usgs", name:"USGS earthquakes", c:G.quake, home:[39.75,-105.2], every:5, sample:"M 4.8, south of Fiji",
+    read: async () => { const f = (await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson")).features;
+      return { text: f.length ? `M ${f[0].properties.mag.toFixed(1)}, ${f[0].properties.place}, ${ago(f[0].properties.time)}` : "No quakes above M 2.5 today", pts: f.slice(0, 60).map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], size:e.properties.mag, text:`M ${e.properties.mag} ${e.properties.place}` })) }; } },
+  { id:"emsc", name:"EMSC earthquakes", c:G.quake, home:[48.7,2.2], every:5, sample:"M 3.1, Crete, Greece",
+    read: async () => { const f = (await get("https://www.seismicportal.eu/fdsnws/event/1/query?limit=30&format=json")).features;
+      return { text:`M ${f[0].properties.mag}, ${f[0].properties.flynn_region}, ${ago(Date.parse(f[0].properties.time))}`, pts: f.map(e => ({ lat:e.properties.lat, lon:e.properties.lon, size:e.properties.mag, text:`M ${e.properties.mag} ${e.properties.flynn_region}` })) }; } },
+  { id:"ndbc", name:"NOAA NDBC waves", c:G.water, home:[30.4,-89.6], every:60, word:"copy", sample:"Waves 2.4 m at a Gulf buoy",
+    read: async () => { const d = await relay("ndbc"), pts = d.buoys.map(b => ({ lat:b[0], lon:b[1], size:b[2] / 2, text:`Buoy ${b[3]}, waves ${b[2].toFixed(1)} m` })), top = d.buoys.reduce((a, b) => b[2] > a[2] ? b : a); return { text:`${pts.length} buoys, highest waves ${top[2].toFixed(1)} m, copied ${ago(d.at)}`, pts }; } },
+  { id:"coops", name:"NOAA CO-OPS tides", c:G.water, home:[39,-77], every:10, sample:"New York, water 0.62 m",
+    read: async () => { const pts = await Promise.all(TIDES.map(async ([n, st, lat, lon]) => { const d = await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=${st}&product=water_level&datum=MLLW&time_zone=gmt&units=metric&format=json`); return { lat, lon, text:`${n}, water ${(+d.data[0].v).toFixed(2)} m` }; })); return { text: nearest(pts).text, pts }; } },
+  { id:"cmems", name:"Copernicus Marine currents", c:G.water, home:[43.6,1.45], why:"needs a free account, not set up yet", sample:"Gulf Stream 1.6 m/s" },
+  { id:"water", name:"USGS rivers", c:G.water, home:[38.95,-77.37], every:60, sample:"Potomac River 118 m³/s",
+    read: async () => { const f = (await get("https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&parameter_code=00060&limit=40&time=" + new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 19) + "Z/..")).features.filter(e => e.geometry);
+      const pts = f.map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], text:`Gauge ${e.properties.monitoring_location_id.replace("USGS-", "")}, ${(e.properties.value * .0283168).toFixed(1)} m³/s` })); return { text: pts[0].text, pts }; } },
+  { id:"meteo", name:"Open-Meteo weather", c:G.air, home:[47,8.3], every:30, sample:"Amsterdam 7 °C, wind 22 km/h", read: () => meteo(CITIES) },
+  { id:"knmi", name:"KNMI weather, through Open-Meteo", c:G.air, home:[52.1,5.18], every:30, sample:"Amsterdam 7 °C, wind 23 km/h", read: () => meteo(CITIES.slice(0, 2), "&models=knmi_seamless") },
+  { id:"firms", name:"NASA FIRMS wildfires", c:G.air, home:[38.99,-76.85], why:"needs a free key, not set up yet", sample:"1,204 hot spots today" },
+  { id:"eonet", name:"NASA EONET wildfires (no key)", c:G.air, home:[38.99,-76.85], every:60, sample:"Fire near Perth, Australia",
+    read: async () => { const e = (await get("https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires&status=open&limit=40")).events; const pts = e.map(x => { const g = x.geometry.at(-1); return { lat:g.coordinates[1], lon:g.coordinates[0], text:x.title }; }).filter(x => !x.text.startsWith("Prescribed")); return { text: pts[0].text, pts }; } },
+  { id:"openaq", name:"OpenAQ air quality", c:G.air, home:[38.9,-77], why:"needs a free key, not set up yet", sample:"PM2.5 11 µg/m³" },
+  { id:"swpc", name:"NOAA SWPC solar activity", c:G.sun, home:[40,-105.25], sky:"sun", every:10, sample:"Kp 3, quiet",
+    read: async () => { const r = (await get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")).at(-1), k = +(Array.isArray(r) ? r[1] : r.Kp ?? r.kp_index); return { text:`Kp ${k.toFixed(1)}, ${k >= 5 ? "geomagnetic storm" : k >= 4 ? "active" : "quiet"}`, pts:[] }; } },
+  { id:"donki", name:"NASA DONKI space weather", c:G.sun, home:[38.99,-76.85], sky:"sun", every:120, sample:"Flare M1.6",
+    read: async () => { const d = t => new Date(t).toISOString().slice(0, 10), f = await get(`https://kauai.ccmc.gsfc.nasa.gov/DONKI/WS/get/FLR?startDate=${d(Date.now() - 14 * 864e5)}&endDate=${d(Date.now())}`); return { text: f.length ? `Flare ${f.at(-1).classType}, ${ago(Date.parse(f.at(-1).peakTime))}` : "No flares in 14 days", pts:[] }; } },
+  { id:"imag", name:"INTERMAGNET magnetic field", c:G.sun, home:[55.9,-3.2], why:"its data is for non-commercial use, so only a link here", link:"https://intermagnet.org", sample:"Magnetic observatories" },
+  { id:"satnogs", name:"SatNOGS ground stations", c:G.sat, home:[37.98,23.73], every:60, word:"copy", sample:"214 stations listening",
+    read: async () => { const d = await relay("satnogs"); return { text:`${d.online.length} stations online, copied ${ago(d.at)}`, pts:d.online.map(s => ({ lat:s[0], lon:s[1], text:`${s[2]} is online` })) }; } },
+  { id:"camras", name:"CAMRAS Dwingeloo telescope", c:G.deep, home:[52.81,6.4], sky:[83.6,22], why:"recordings to download, no live feed to read", link:"https://www.camras.nl", sample:"Recordings archive" },
+  { id:"dsn", name:"NASA Deep Space Network", c:"#7df0c0", home:[34.2,-118.17], every:.5, sample:"Voyager 1 to Madrid", read:() => readDsn() },
+  { id:"listen", name:"Breakthrough Listen (SETI)", c:G.deep, home:[38.43,-79.84], data:true, why:"real recordings, saved in this page", link:"https://arxiv.org/abs/1906.07750", sample:"410 nearby stars, 12 with their radio picture" },
+  { id:"gcn", name:"NASA GCN sky alerts", c:G.deep, home:[38.99,-76.85], sky:[150,40], every:60, word:"copy", link:"https://gcn.nasa.gov/circulars", sample:"Gamma-ray burst notice",
+    read: async () => { const d = await relay("gcn"), c = d.circulars.find(c => c.sky) || d.circulars[0]; if (c.sky) S.find(s => s.id === "gcn").sky = c.sky; return { text:`${c.title}, ${ago(c.at)}`, pts:[] }; } },
+  { id:"gwosc", name:"GWOSC gravitational waves", c:G.deep, home:[34.14,-118.13], sky:[197.4,-23.4], every:1440, sample:"GW170817",
+    read: async () => { const j = await get("https://gwosc.org/api/v2/events?format=json"); return { text:`${j.results_count ?? j.results.length} events, such as ${j.results[0].name}`, pts:[] }; } },
+  { id:"inat", name:"iNaturalist sightings", c:G.life, home:[37.77,-122.42], every:5, sample:"Common kestrel, Spain",
+    read: async () => { const f = (await get("https://api.inaturalist.org/v1/observations?geo=true&geoprivacy=open&taxon_geoprivacy=open&order_by=created_at&per_page=40")).results.filter(o => o.geojson); const pts = f.map(o => ({ lat:o.geojson.coordinates[1], lon:o.geojson.coordinates[0], text: o.taxon?.preferred_common_name || o.taxon?.name || "Unidentified" })); return { text: pts[0].text, pts }; } },
+  { id:"cern", name:"CERN Open Data", c:G.life, home:[46.23,6.05], why:"a library to browse, no live feed", link:"https://opendata.cern.ch", sample:"Collision datasets" },
+  { id:"celestrak", name:"CelesTrak satellite orbits", c:G.sat, home:[38.83,-104.82], every:360, sample:"Sample orbits",
+    read: async () => { let t; try { const c = JSON.parse(localStorage.helloSpaceOrbits); if (Date.now() - c.at < 6 * 36e5) t = c.t; } catch {}
+      if (!t) { t = await get("https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=csv", "text"); if (!t.startsWith("OBJECT_NAME")) throw new Error("no orbits"); try { localStorage.helloSpaceOrbits = JSON.stringify({ at:Date.now(), t }); } catch {} }
+      const [h, ...rows] = t.trim().split(/\r?\n/).map(l => l.split(",")), k = n => h.indexOf(n);
+      sats = rows.map(r => orbit(r[k("OBJECT_NAME")], Date.parse(r[k("EPOCH")] + "Z"), ...["MEAN_MOTION","ECCENTRICITY","INCLINATION","RA_OF_ASC_NODE","ARG_OF_PERICENTER","MEAN_ANOMALY"].map(n => +r[k(n)]))); satsLive = true;
+      return { text:`${sats.length} bright satellites`, pts:[] }; } },
+];
+for (const s of S) { s.state = s.read ? "wait" : s.link ? "arch" : "off"; s.text = s.sample; s.pts = []; s.pulses = []; }
+
+// ---------- satellites: Kepler orbit with the slow turning caused by Earth's bulge ----------
+let sats = [], satsLive = false;
+function orbit(name, epoch, n, e, i, node, peri, M) {
+  const w = n * 2 * Math.PI / 86400, a = Math.cbrt(398600.4418 / (w * w)), p = a * (1 - e * e), k = 1.5 * 1.08262668e-3 * (6378.137 / p) ** 2 * w, ci = Math.cos(i * RAD);
+  return { name, epoch, w, a, e, i:i * RAD, node:node * RAD, peri:peri * RAD, M:M * RAD, dN:-k * ci, dP:k * (2 - 2.5 * Math.sin(i * RAD) ** 2) };
+}
+const gmst = t => ((280.46061837 + 360.98564736629 * (t / 86400000 - 10957.5)) % 360) * RAD;
+function place(o, t) {
+  const s = (t - o.epoch) / 1000, M = o.M + o.w * s; let E = M; for (let k = 0; k < 5; k++) E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
+  const v = Math.atan2(Math.sqrt(1 - o.e * o.e) * Math.sin(E), Math.cos(E) - o.e), r = o.a * (1 - o.e * Math.cos(E)), u = v + o.peri + o.dP * s, N = o.node + o.dN * s - gmst(t);
+  const x = Math.cos(N) * Math.cos(u) - Math.sin(N) * Math.sin(u) * Math.cos(o.i), y = Math.sin(N) * Math.cos(u) + Math.cos(N) * Math.sin(u) * Math.cos(o.i), z = Math.sin(u) * Math.sin(o.i);
+  return { v:[y, z, x], alt:r - 6371, speed:Math.sqrt(398600.4418 * (2 / r - 1 / o.a)) };
+}
+// Until real orbits arrive: made-up ones, in the usual height bands.
+for (let k = 0; k < 90; k++) sats.push(orbit(`Sample satellite ${k + 1}`, Date.now(), k % 9 === 0 ? 2.0057 : k % 11 === 0 ? 1.0027 : 14.2 + (k * 7 % 13) / 10, .001, k % 11 === 0 ? 0.1 : [51.6, 97.6, 53, 82.5, 70][k % 5], k * 137.5 % 360, 0, k * 73 % 360));
+
+// ---------- drawing ----------
+const cv = $("globe"), g = cv.getContext("2d");
+let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, showSea = true, showSat = true, solo = null, paused = false, picking = false, fast = true, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
+const vec = (lat, lon) => { const a = lat * RAD, o = lon * RAD; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+let cL, sL, cP, sP;
+function view(v, r = 1) { const x = v[0] * cL - v[2] * sL, z = v[2] * cL + v[0] * sL; return [cx + R * r * x, cy - R * r * (v[1] * cP - z * sP), r * (z * cP + v[1] * sP)]; }
+const seen = p => p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) > R;
+// ---------- sea cables: big systems, drawn by hand from their public landing places. Paths are simplified, the list is not complete ----------
+const LAND_AT = { VAB:[36.85,-75.98,"NA"], NYC:[40.75,-72.9,"NA"], NJ:[40.15,-74,"NA"], LYN:[42.46,-70.9,"NA"], BOC:[26.35,-80.05,"NA"], ORE:[45.2,-124,"NA"], LAX:[33.86,-118.42,"NA"], NFL:[48.2,-53.9,"NA"], BIL:[43.4,-3,"EU"], SHR:[46.7,-2,"EU"], BUD:[50.83,-4.6,"EU"], KIL:[54.25,-9.2,"EU"], BLA:[55.7,8.1,"EU"], SNS:[37.95,-8.9,"EU"], SES:[38.4,-9.15,"EU"], MRS:[43.25,5.35,"EU"], CHA:[35.55,24,"EU"], SCO:[58.65,-3.4,"EU"], ICE:[63.5,-20.2,"IS"], NUK:[64.15,-51.8,"GL"], TOK:[34.9,140,"JP"], TPE:[24.9,121.9,"TW"], HKG:[22.2,114.25,"AS"], SGP:[1.3,104,"AS"], MUM:[19.05,72.8,"AS"], JED:[21.5,39.1,"AS"], FUJ:[25.1,56.4,"AS"], SYD:[-33.9,151.3,"OC"], PER:[-31.95,115.7,"OC"], AKL:[-36.75,174.8,"NZ"], SUV:[-18.15,178.4,"FJ"], HNL:[21.3,-158.1,"HI"], GUM:[13.4,144.7,"GU"], FOR:[-3.7,-38.5,"SA"], SAN:[-24.05,-46.4,"SA"], VAL:[-33,-71.65,"SA"], LAG:[6.4,3.4,"AF"], LUA:[-8.8,13.2,"AF"], SWK:[-22.7,14.5,"AF"], CPT:[-33.7,18.4,"AF"], MTZ:[-28.95,31.8,"AF"], MOM:[-4.05,39.7,"AF"], DJI:[11.6,43.2,"AF"], PSD:[19.6,37.25,"AF"], ALX:[31.2,29.9,"AF"], SUZ:[29.9,32.55,"AF"] };
+const CABLES = [["MAREA","VAB",[42,-50],[45,-20],"BIL"],["Dunant","VAB",[41,-50],[46,-15],"SHR"],["Grace Hopper","NYC",[41.5,-50],[49,-14],"BUD"],["Amitié","LYN",[42.3,-50],[49.5,-14],"BUD"],["AEConnect","NYC",[42,-50],[53,-20],"KIL"],["Havfrue","NJ",[42.5,-50],[55,-20],[59.7,-5],[59.6,-1],[57.5,5],"BLA"],["FASTER","ORE",[48,-150],[45,170],"TOK"],["FASTER","TOK",[30,133],"TPE"],["JUPITER","LAX",[42,-150],[41,170],"TOK"],["Unity","LAX",[39,-150],[37,175],"TOK"],["Southern Cross","LAX","HNL"],["Southern Cross","HNL","SUV"],["Southern Cross","SUV",[-28,165],"SYD"],["Southern Cross","AKL",[-34,173],"SYD"],["Hawaiki","ORE","HNL"],["Hawaiki","HNL",[-12,-172],[-33,177],"AKL"],["SEA-US","HNL","GUM"],["Australia-Japan Cable","GUM","TOK"],["Australia-Japan Cable","GUM",[-2,162],[-22,157],"SYD"],["Curie","LAX",[25,-118],[10,-105],[-20,-82],"VAL"],["EllaLink","SNS",[30,-20],[10,-30],"FOR"],["SACS","LUA","FOR"],["Monet","BOC",[27.3,-77.5],[20,-58],[3,-42],"FOR"],["Monet","FOR",[-5,-33],[-20,-36],"SAN"],["Seabras-1","NJ",[30,-60],[0,-32],[-20,-35],"SAN"],["AAE-1","MRS",[39,8],[37.4,11.2],[35,19],"CHA"],["AAE-1","CHA","ALX"],["AAE-1","SUZ",[27,34.5],"JED"],["AAE-1","JED",[14.5,42],"DJI"],["AAE-1","DJI",[12.3,46],[15,57],[23.5,60],"FUJ"],["AAE-1","FUJ",[24,60],"MUM"],["AAE-1","MUM",[8,75.5],[5,80],[5.9,94],[4.5,98.8],[2.4,101.4],"SGP"],["AAE-1","SGP",[8,109],"HKG"],["APG","HKG",[21.4,120.5],"TPE"],["WACS","CPT","SWK",[-17,10],"LUA",[0,6],"LAG",[3.8,-6],[13,-19.5],[33,-13],"SES"],["WACS","SES",[44,-11],"BUD"],["Equiano","CPT",[-15,2],"LAG",[3,-10],[14,-21],"SES"],["EASSy","MTZ",[-19,40.5],"MOM"],["EASSy","MOM",[0,46],[12.8,52.5],[12.2,46],"DJI"],["EASSy","DJI",[14.5,42],"PSD"],["Australia-Singapore Cable","PER",[-18,110],[-7,104.6],[-4,106.8],"SGP"],["FARICE-1","ICE",[61,-12],"SCO"],["DANICE","ICE",[61.7,-8],[61.3,1],[58,5],"BLA"],["Greenland Connect","NFL",[55,-50],"NUK"],["Greenland Connect","NUK",[58.5,-45],[61,-35],"ICE"]];
+const ang = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
+function line(a, b, out) { const w = ang(a, b), n = Math.max(1, Math.ceil(w / .05)), s = Math.sin(w) || 1; for (let k = out.length ? 1 : 0; k <= n; k++) out.push(w < 1e-6 ? a : [0, 1, 2].map(i => (a[i] * Math.sin((1 - k / n) * w) + b[i] * Math.sin(k / n * w)) / s)); return out; }
+const km = p => { let d = 0; for (let k = 1; k < p.length; k++) d += ang(p[k - 1], p[k]); return d * 6371; };
+const NODE = Object.fromEntries(Object.entries(LAND_AT).map(([k, [a, o, r]]) => [k, { v:vec(a, o), r, to:[] }])), seaPaths = [];
+for (const [name, ...stops] of CABLES) { let from = null, p = []; for (const s of stops) { const v = typeof s === "string" ? NODE[s].v : vec(...s); p = p.length ? line(p.at(-1), v, p) : [v]; if (typeof s === "string") { if (from) { const d = km(p), q = p; seaPaths.push(q); NODE[from].to.push([s, d, q, name]); NODE[s].to.push([from, d, [...q].reverse(), name]); } from = s; p = [v]; } } }
+for (const [k, n] of Object.entries(NODE)) for (const [j, m] of Object.entries(NODE)) if (k !== j && n.r === m.r) n.to.push([j, ang(n.v, m.v) * 6371 * 1.2 + 60, line(n.v, m.v, []), ""]);
+const region = v => Object.values(NODE).reduce((a, b) => ang(v, b.v) < ang(v, a.v) ? b : a).r;
+// Shortest path over these cables and straight lines on land: an estimate, because a page cannot see the real route.
+function route(a, b) {
+  const ra = region(a), rb = region(b), best = {}, todo = new Set(Object.keys(NODE)); let end = null, endD = ra === rb ? ang(a, b) * 6371 * 1.2 : Infinity;
+  for (const k in NODE) best[k] = NODE[k].r === ra ? { d:ang(a, NODE[k].v) * 6371 * 1.2 } : { d:Infinity };
+  while (todo.size) { let k = null; for (const j of todo) if (k === null || best[j].d < best[k].d) k = j; todo.delete(k); if (best[k].d >= endD) break;
+    if (NODE[k].r === rb) { const d = best[k].d + ang(NODE[k].v, b) * 6371 * 1.2; if (d < endD) { endD = d; end = k; } }
+    for (const [j, d, p, c] of NODE[k].to) if (best[k].d + d < best[j].d) best[j] = { d:best[k].d + d, from:k, p, c }; }
+  const legs = []; if (end) { legs.push([line(NODE[end].v, b, []), ""]); let k = end; while (best[k].from) { legs.unshift([best[k].p, best[k].c]); k = best[k].from; } legs.unshift([line(a, NODE[k].v, []), ""]); } else legs.push([line(a, b, []), ""]);
+  const p = [], sea = []; for (const [q, c] of legs) q.forEach((v, k) => { if (k || !p.length) { p.push(v); sea.push(!!c); } });
+  const at = [0]; for (let k = 1; k < p.length; k++) at.push(at[k - 1] + ang(p[k - 1], p[k])); return { p, sea, at, km:at.at(-1) * 6371, via:[...new Set(legs.map(l => l[1]).filter(Boolean))] };
+}
+function along(r, t) { const d = t * r.at.at(-1); let k = 1; while (k < r.at.length - 1 && r.at[k] < d) k++; if (r.p.length < 2) return r.p[0]; const f = (d - r.at[k - 1]) / (r.at[k] - r.at[k - 1] || 1); return [0, 1, 2].map(i => r.p[k - 1][i] + (r.p[k][i] - r.p[k - 1][i]) * f); }
+const told = r => r.km < 150 ? "It is close to you." : `About ${(Math.round(r.km / 100) * 100).toLocaleString()} km away by ${r.via.length ? "sea cable. Drawn along " + r.via.join(" and ") + ", a likely path" : "land"}.`;
+const landV = LAND.map(r => { const a = []; for (let k = 0; k < r.length; k += 2) a.push([vec(r[k + 1] / 10, r[k] / 10), Math.abs(r[k]) > 1798 || r[k + 1] < -898]); return a; });
+function sun(t) { const d = t / 86400000 - 10957.5, q = (280.459 + .98564736 * d) * RAD, m = (357.529 + .98560028 * d) * RAD, l = q + (1.915 * Math.sin(m) + .02 * Math.sin(2 * m)) * RAD, e = 23.439 * RAD; return sky(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / RAD, Math.asin(Math.sin(e) * Math.sin(l)) / RAD, t); }
+const sky = (ra, dec, t) => vec(dec, ra - gmst(t) / RAD);
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); R = Math.min(W, H) * .355; cx = W / 2; cy = H / 2; }
+function arc(a, b) { const w = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))), s = Math.sin(w) || 1, up = .06 + w * .16; return t => { const p = w < .001 ? a : [0, 1, 2].map(k => (a[k] * Math.sin((1 - t) * w) + b[k] * Math.sin(t * w)) / s); return view(p, 1 + up * Math.sin(Math.PI * t)); }; }
+function trace(f, n = 36) { g.beginPath(); let on = false; for (let k = 0; k <= n; k++) { const p = f(k / n); if (seen(p)) { on ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); on = true; } else on = false; } g.stroke(); }
+const FACES = [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]];
+function cube(x, y, s, spin, hot) {
+  const a = Math.cos(spin), b = Math.sin(spin), c = .82, d = .57, rot = p => { const X = p[0] * a - p[2] * b, Z = p[0] * b + p[2] * a; return [X, p[1] * c - Z * d, Z * c + p[1] * d]; };
+  for (const [ax, sg] of FACES) { const n = [0, 0, 0]; n[ax] = sg; const q = rot(n); if (q[2] <= .02) continue;
+    g.beginPath(); for (const [u, v] of [[-1,-1],[1,-1],[1,1],[-1,1]]) { const p = [0, 0, 0]; p[ax] = sg; p[(ax + 1) % 3] = u; p[(ax + 2) % 3] = v; const z = rot(p); g.lineTo(x + z[0] * s, y - z[1] * s); } g.closePath();
+    const l = Math.round(70 + 170 * Math.max(0, q[1] * .7 + q[2] * .4 - q[0] * .3)); g.fillStyle = hot ? `rgb(${l},${l * .72 | 0},40)` : `rgb(${l},${l},${Math.min(255, l + 12)})`; g.fill(); }
+}
+function draw(now) {
+  const L = lon0 * RAD, P = lat0 * RAD, t = Date.now(); cL = Math.cos(L); sL = Math.sin(L); cP = Math.cos(P); sP = Math.sin(P);
+  g.clearRect(0, 0, W, H); hits = [];
+  g.fillStyle = "#6f6f6f"; for (let k = 0; k < 90; k++) g.fillRect((k * 7919 % 997) / 997 * W, (k * 6101 % 991) / 991 * H, k % 7 ? 1 : 2, k % 7 ? 1 : 2);
+  const pos = sats.map(o => { const p = place(o, simT); return { o, p, s:view(p.v, 1.06 + .07 * Math.log2(1 + Math.max(0, p.alt) / 1500)) }; }).filter(q => isFinite(q.s[0]));
+  refresh(KINDS[turnNow++ % KINDS.length], now); drawStars(now);
+  const box = q => { const k = modelOf(q.o), z = BIG[k] * (q.o === chosen ? 1.5 : 1); if (q.o === chosen) { g.beginPath(); g.arc(q.s[0], q.s[1], z * .7, 0, 7); g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; g.stroke(); } put(k, q.s[0], q.s[1], z); hits.push([q.s[0], q.s[1], q.o, q.p]); };
+  for (const q of pos) if (q.s[2] <= 0 && seen(q.s)) box(q);
+  // sea, land, night
+  const sea = g.createRadialGradient(cx - R * .3, cy - R * .4, R * .1, cx, cy, R); sea.addColorStop(0, "#12283f"); sea.addColorStop(1, "#07121d");
+  g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = sea; g.fill(); g.save(); g.clip();
+  g.strokeStyle = "#ffffff18"; g.lineWidth = 1; for (let o = -180; o < 180; o += 30) trace(k => view(vec(-90 + 180 * k, o)), 30); for (let a = -60; a <= 60; a += 30) trace(k => view(vec(a, 360 * k)), 60);
+  for (const r of landV) { let any = false; const p = r.map(q => { const z = view(q[0]); if (z[2] > 0) any = true; return z; }); if (!any) continue;
+    g.beginPath(); for (const z of p) { let [x, y] = z; if (z[2] <= 0) { const m = R / (Math.hypot(x - cx, y - cy) || 1); x = cx + (x - cx) * m; y = cy + (y - cy) * m; } g.lineTo(x, y); } g.closePath(); g.fillStyle = "#113a2a"; g.fill();
+    g.beginPath(); let on = false; for (let k = 0; k < p.length; k++) { if (p[k][2] > 0 && !(r[k][1] && r[Math.max(0, k - 1)][1])) { on ? g.lineTo(p[k][0], p[k][1]) : g.moveTo(p[k][0], p[k][1]); on = true; } else on = false; } g.strokeStyle = "#30c46c"; g.lineWidth = 1.1; g.stroke(); }
+  const su = sun(t), sv = view(su), dx = (sv[0] - cx) / R, dy = (sv[1] - cy) / R, an = Math.atan2(dy, dx);
+  g.beginPath(); g.arc(cx, cy, R + 1, an + Math.PI / 2, an - Math.PI / 2); g.ellipse(cx, cy, Math.abs(sv[2]) * R, R + 1, an, -Math.PI / 2, Math.PI / 2, sv[2] > 0); g.closePath(); g.fillStyle = "#0000008c"; g.fill();
+  if (showSea) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
+  g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.strokeStyle = "#5b6b78"; g.lineWidth = 1.2; g.stroke();
+  // the Sun, at the edge of the picture in its true direction
+  const edge = (v, m) => { const p = view(v), h = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m]; };
+  const rim = Math.min(W, H) * .475, sp = edge(su, rim); g.beginPath(); g.arc(sp[0], sp[1], 9, 0, 7); g.fillStyle = "#f5a524"; g.fill(); g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -14 : 14), sp[1] + 5); g.textAlign = "left";
+  // sources
+  const u = vec(me.lat, me.lon);
+  for (const s of S) { if (solo && solo !== s) continue; const h = vec(...s.home), f = t => view(along(s.route, t), 1.004), dead = s.state !== "live" && s.state !== "wait" && !s.data, hp = view(h);
+    if (s.sky) { const a = s.sky === "sun" ? sp : edge(sky(...s.sky, t), rim); if (seen(hp)) { g.setLineDash([2, 5]); g.strokeStyle = s.c + "80"; g.beginPath(); g.moveTo(...a); g.lineTo(hp[0], hp[1]); g.stroke(); g.setLineDash([]); if (s.sky !== "sun") { g.strokeStyle = s.c; g.beginPath(); g.moveTo(a[0] - 4, a[1]); g.lineTo(a[0] + 4, a[1]); g.moveTo(a[0], a[1] - 4); g.lineTo(a[0], a[1] + 4); g.stroke(); } } }
+    g.strokeStyle = s.c + (dead ? "80" : solo ? "dd" : "a0"); g.lineWidth = solo ? 2 : 1.2; g.setLineDash(dead ? [4, 6] : []); trace(f, 90); g.setLineDash([]);
+    for (const q of s.pts) { const p = view(vec(q.lat, q.lon)); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], q.size ? 1 + q.size : 2.5, 0, 7); g.strokeStyle = s.c + (solo ? "ff" : "90"); g.lineWidth = 1.2; g.stroke(); } }
+    for (const q of s.pulses) { const k = (now - q.at) / 3600; if (k < 0 || k > 1) continue; const p = f(q.out ? 1 - k : k); if (seen(p)) { g.beginPath(); g.arc(p[0], p[1], q.out ? 2.6 : 3.2, 0, 7); g.fillStyle = q.out ? "#ffffff" : s.c; g.fill(); } }
+    s.pulses = s.pulses.filter(q => now - q.at < 3700);
+    if (seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
+  // you
+  const m = view(u); if (m[2] > 0) { g.strokeStyle = "#000"; for (const [w, col] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); } }
+  if (showSat) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
+    for (const [, q] of up.slice(0, 6)) if (m[2] > 0 && seen(q.s)) { g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(q.s[0], q.s[1]); g.stroke(); }
+    g.strokeStyle = "#ffd27a90"; for (const [lon, d] of [...RELAY, [-137, "Wallops"], [-75.2, "Wallops"]]) { const a = view(vec(0, lon), high), b = view(vec(...(DISH[d] || [37.9, -75.5]))); if (seen(a)) { if (seen(b)) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } g.setLineDash([]); put(d === "Wallops" ? "goes" : "tdrs", a[0], a[1], 38); g.setLineDash([3, 4]); hits.push([a[0], a[1], null, null, d === "Wallops" ? [`GOES-${lon < -100 ? 18 : 19}, weather satellite`, "35,786 km up. Its data comes down at Wallops, Virginia.", "goes"] : ["NASA relay satellite", `35,786 km up. It links the Space Station with ${d}. Place is approximate.`, "tdrs"]]); } } g.setLineDash([]); }
+  for (const q of pos) if (q.s[2] > 0) box(q);
+  drawDsn(now); drawCards(now); drawTrips(now); inspect(now);
+  if (chosen) { const q = pos.find(q => q.o === chosen); if (q) $("info").firstChild.nextSibling.textContent = `${Math.round(q.p.alt).toLocaleString()} km up, ${q.p.speed.toFixed(1)} km/s. ${WHAT[shown] || ""}`; }
+}
+// ---------- messages to and from space ----------
+const DISH = { Goldstone:[35.43,-116.89], Madrid:[40.43,-4.25], Canberra:[-35.4,148.98], "White Sands":[32.5,-106.6], Guam:[13.59,144.84] };
+const RELAY = [[-41,"White Sands"],[-171,"White Sands"],[85,"Guam"]]; // NASA relay satellites, approximate places above the equator
+const high = 1.385; // where 35,786 km up is drawn
+function moon(t) { const d = t / 864e5 - 10957.5, m = (134.963 + 13.064993 * d) * RAD, l = (218.316 + 13.176396 * d) * RAD + 6.289 * RAD * Math.sin(m), b = 5.128 * RAD * Math.sin((93.272 + 13.22935 * d) * RAD), e = 23.439 * RAD, x = Math.cos(b) * Math.cos(l), y = Math.cos(e) * Math.cos(b) * Math.sin(l) - Math.sin(e) * Math.sin(b), z = Math.sin(e) * Math.cos(b) * Math.sin(l) + Math.cos(e) * Math.sin(b); return { v:sky(Math.atan2(y, x) / RAD, Math.asin(z) / RAD, t), km:385001 - 20905 * Math.cos(m) }; }
+const TO = { iss:{ name:"the Space Station" }, moon:{ name:"the Moon" }, voyager:{ name:"Voyager 1", ra:257.9, dec:12.4, s:86400, took:"about one day" }, proxima:{ name:"Proxima Centauri", ra:217.43, dec:-62.68, s:4.25 * 31557600, took:"about 4.25 years" } };
+let trips = [], log = [];
+// A trip is a list of legs. Each leg gives a screen point for t from 0 to 1.
+const ground = (r, back) => t => view(along(r, back ? 1 - t : t), 1.004);
+const hop = (a, b) => t => { const p = a(), q = b(); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
+const outer = v => () => { const p = view(v()), h = Math.hypot(p[0] - cx, p[1] - cy) || 1, m = Math.min(W, H) * .475; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m, p[2]]; };
+const onG = v => () => view(v, 1.004);
+function bitsOf(s) { return [...new TextEncoder().encode(s)].map(b => b.toString(2).padStart(8, "0")).join(""); }
+function send(text, id) {
+  const to = TO[id], u = vec(me.lat, me.lon), now = Date.now(); let legs, dish, took, s;
+  if (id === "iss") {
+    const o = sats.find(o => o.name.startsWith("ISS")) || sats[0], p = place(o, simT), [lon, d] = RELAY.reduce((a, b) => ang(vec(0, b[0]), p.v) < ang(vec(0, a[0]), p.v) ? b : a); dish = d; const g0 = vec(...DISH[d]), up = vec(0, lon);
+    legs = [ground(route(u, g0)), hop(onG(g0), () => view(up, high)), hop(() => view(up, high), () => { const q = place(o, simT); return view(q.v, 1.06 + .07 * Math.log2(1 + Math.max(0, q.alt) / 1500)); })]; took = "under a second"; s = .3;
+  } else {
+    const v = id === "moon" ? moon(now).v : sky(to.ra, to.dec, now); dish = ["Goldstone","Madrid","Canberra"].reduce((a, b) => dot(vec(...DISH[b]), v) > dot(vec(...DISH[a]), v) ? b : a); const g0 = vec(...DISH[dish]);
+    legs = [ground(route(u, g0)), hop(onG(g0), outer(() => v))]; s = to.s ?? moon(now).km / 299792; took = to.took ?? `${s.toFixed(1)} seconds`;
+  }
+  solo = null; list(); paused && $("pause").click(); chosen = null; trips.push({ legs, at:performance.now(), c:"#ffffff", bits:bitsOf(text), name:to.name });
+  const w = legs.length > 1 ? vec(...DISH[dish]) : u; lon0 = Math.atan2(u[0] + w[0], u[2] + w[2]) / RAD; lat0 = Math.max(-45, Math.min(45, (me.lat + DISH[dish][0]) / 2));
+  shown = null; say(`Sending to ${to.name}`, `Simulation, through the ${dish} ground station.`);
+  const eta = new Date(now + s * 1000);
+  note(`You to ${to.name}: ${text}`, `Simulated through ${dish}, ${text.length} characters as ${bitsOf(text).length} bits. A real radio signal would take ${took}${s > 3600 ? `, arriving ${eta.toLocaleDateString([], s > 1e7 ? { month:"long", year:"numeric" } : { weekday:"long", day:"numeric", month:"long" })}` : ""}.`);
+}
+function note(a, b) { log.unshift([a, b]); log = log.slice(0, 12); $("log").replaceChildren(...log.map(([a, b]) => { const d = document.createElement("div"), h = document.createElement("b"), t = document.createElement("span"); h.textContent = a; t.textContent = b; d.append(h, t); return d; })); }
+const utc = t => Date.parse(/Z$/.test(t) ? t : t.replace(" ", "T") + "Z");
+async function listen() {
+  $("hear").disabled = true; const N = "https://services.swpc.noaa.gov/", u = vec(me.lat, me.lon), boulder = vec(40, -105.25), wallops = vec(37.9, -75.5), t = Date.now();
+  try {
+    const [w, m, x] = await Promise.all([get(N + "products/summary/solar-wind-speed.json"), get(N + "products/summary/solar-wind-mag-field.json"), get(N + "json/goes/primary/xray-flares-latest.json")]);
+    const S1 = sun(t), g18 = vec(0, -137), rb = route(u, boulder), rw = route(u, wallops), a = performance.now();
+    trips.push({ legs:[hop(outer(() => S1), onG(boulder)), ground(rb, true)], at:a, c:G.sun, bits:bitsOf(String(w[0].proton_speed)), name:"solar wind probe" });
+    trips.push({ legs:[hop(outer(() => S1), () => view(g18, high)), hop(() => view(g18, high), onG(wallops)), ground(rw, true)], at:a + 1500, c:"#ffd27a", bits:bitsOf(x[0].current_class), name:"GOES-18" });
+    note(`GOES-${x[0].satellite} to you: solar X-rays at level ${x[0].current_class}`, `Real reading, ${ago(utc(x[0].time_tag))}, from 35,786 km above the equator.`);
+    note(`Solar wind probe to you: ${w[0].proton_speed} km/s, magnetic field ${m[0].bt} nT`, `Real reading, ${ago(utc(w[0].time_tag))}, from about 1.5 million km towards the Sun.`);
+    chosen = shown = null; say("Receiving from space", "Real readings from a solar wind probe and GOES-18.");
+    solo = null; list(); lon0 = (me.lon - 105) / 2; lat0 = 35;
+  } catch { note("Nothing received", "The space weather service could not be read just now."); }
+  $("hear").disabled = false;
+}
+function drawTrips(now) {
+  trips = trips.filter(t => now - t.at < t.legs.length * 2600 + 1500);
+  for (const t of trips) { const n = t.legs.length, q = (now - t.at) / 2600; if (q < 0) continue;
+    t.legs.forEach((f, i) => { if (q < i) return; g.strokeStyle = t.c + "90"; g.lineWidth = 1.6; g.setLineDash(i ? [6, 5] : []); trace(k => f(k * Math.min(1, q - i)), 40); g.setLineDash([]); });
+    for (let k = 23; k >= 0; k--) { const z = q - k * .035; if (z < 0 || z >= n) continue; const p = t.legs[z | 0](z % 1); if (!seen(p)) continue; const one = t.bits[k % t.bits.length] === "1"; g.beginPath(); g.arc(p[0], p[1], k ? (one ? 3 : 1.6) : 4.5, 0, 7); g.fillStyle = one || !k ? t.c : t.c + "80"; g.fill(); }
+    if (q > n) { const p = t.legs[n - 1](1), k = q - n; if (seen(p)) { g.beginPath(); g.arc(p[0], p[1], 6 + k * 40, 0, 7); g.strokeStyle = t.c; g.globalAlpha = Math.max(0, 1 - k * 1.7); g.stroke(); g.globalAlpha = 1; } }
+  }
+}
+// ---------- live readings, shown where they were taken ----------
+let cards = [];
+function newCard() {
+  const pool = (solo ? [solo] : S).filter(s => s.state === "live" && s.id !== "celestrak" && !cards.some(c => c.s === s && !solo)); if (!pool.length) return; const s = pool[Math.random() * pool.length | 0];
+  const near = s.pts.filter(p => view(vec(p.lat, p.lon))[2] > .25 && !cards.some(c => c.p === p)), p = near.length ? near[Math.random() * near.length | 0] : { lat:s.home[0], lon:s.home[1], text:s.text };
+  cards.push({ s, p, v:vec(p.lat, p.lon), h:vec(...s.home), at:performance.now() }); setTimeout(() => { if (!paused) flow(s, 3); }, 1300);
+}
+function drawCards(now) {
+  cards = cards.filter(c => now - c.at < 5200 && (!solo || c.s === solo)); const you = view(vec(me.lat, me.lon)), boxes = you[2] > 0 ? [[you[0] - 14, you[1] - 23, 28]] : [];
+  for (const c of cards) { const k = (now - c.at) / 1000, p = view(c.v), h = view(c.h); if (p[2] <= 0) continue;
+    for (const d of [0, .5, 1]) { const q = k - d; if (q > 0 && q < 1.6) { g.beginPath(); g.arc(p[0], p[1], 3 + q * 16, 0, 7); g.strokeStyle = c.s.c; g.globalAlpha = 1 - q / 1.6; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; } }
+    if (k < 1.3) { const f = arc(c.v, c.h), z = f(k / 1.3); if (seen(z)) { g.beginPath(); g.arc(z[0], z[1], 3.4, 0, 7); g.fillStyle = c.s.c; g.fill(); } }
+    let s = c.p.text; g.font = "600 13px Roboto, system-ui, sans-serif"; const wide = Math.min(230, W * .56); if (g.measureText(s).width > wide - 16) { while (s && g.measureText(s + "…").width > wide - 16) s = s.slice(0, -1); s += "…"; }
+    g.font = "600 13px Roboto, system-ui, sans-serif"; const a = g.measureText(s).width; g.font = "13px Roboto, system-ui, sans-serif"; const name = c.s.name.split(",")[0], w = Math.max(a, g.measureText(name).width) + 16;
+    const x = Math.max(4, Math.min(W - w - 4, p[0] + 12)); let y = Math.max(4, p[1] - 52); for (const b of boxes) if (x < b[0] + b[2] && b[0] < x + w && Math.abs(y - b[1]) < 46) y = b[1] + 48; if (y > H - 46) continue; boxes.push([x, y, w]);
+    g.globalAlpha = Math.min(1, k * 4, (5.2 - k) * 2); g.fillStyle = "#111111ee"; g.strokeStyle = c.s.c; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, 42, 8); g.fill(); g.stroke(); g.fillStyle = c.s.c; g.fillText(name, x + 8, y + 16); g.fillStyle = "#ededed"; g.font = "600 13px Roboto, system-ui, sans-serif"; g.fillText(s, x + 8, y + 33); g.globalAlpha = 1; }
+}
+setInterval(() => { if (!paused && !document.hidden && cards.length < (W < 500 ? 2 : 3) && !trips.some(t => !t.quiet)) newCard(); }, 1700);
+// ---------- 3D models: NASA's own, cut down to a few hundred triangles each, plus two simple shapes made here ----------
+const box3 = (x0, x1, y0, y1, z0, z1, c, o) => [[x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0,x0,y0,z1,x1,y0,z1,x1,y1,z1,x0,y1,z1], [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]].flatMap(q => [q[0]+o,q[1]+o,q[2]+o,c,q[0]+o,q[2]+o,q[3]+o,c])];
+{ const p = [box3(-20,20,-24,24,-20,20,0,0), box3(-100,-26,-20,20,-2,2,1,8), box3(26,100,-20,20,-2,2,1,16)]; MODEL.mini = [p.flatMap(q => q[0]), p.flatMap(q => q[1]), [[226,190,120],[96,130,214]]];
+  const v = [], t = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; v.push(-90, 24 * Math.cos(a), 24 * Math.sin(a), 70, 24 * Math.cos(a), 24 * Math.sin(a)); const i = k * 2, j = (k * 2 + 2) % 16; t.push(i, i + 1, j + 1, k % 4 ? 0 : 1, i, j + 1, j, k % 4 ? 0 : 1); } v.push(98, 0, 0); for (let k = 0; k < 8; k++) t.push(k * 2 + 1, (k * 2 + 3) % 16, 16, 1); MODEL.rocket = [v, t, [[222,222,222],[150,150,156]]]; }
+function solid(q, k, x, y, size, spin, tilt = .45) {
+  const [V, T, pal] = MODEL[k], a = Math.cos(spin), b = Math.sin(spin), c = Math.cos(tilt), d = Math.sin(tilt), P = new Float32Array(V.length), f = size / 200, F = [];
+  for (let i = 0; i < V.length; i += 3) { const X = V[i] * a + V[i + 2] * b, Z = V[i + 2] * a - V[i] * b; P[i] = X; P[i + 1] = V[i + 1] * c - Z * d; P[i + 2] = V[i + 1] * d + Z * c; }
+  for (let i = 0; i < T.length; i += 4) F.push([P[T[i] * 3 + 2] + P[T[i + 1] * 3 + 2] + P[T[i + 2] * 3 + 2], i]); F.sort((m, n) => m[0] - n[0]); q.lineWidth = .5;
+  for (const [, i] of F) { const A = T[i] * 3, B = T[i + 1] * 3, C = T[i + 2] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], wx = P[C] - P[A], wy = P[C + 1] - P[A + 1], wz = P[C + 2] - P[A + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = .42 + .66 * Math.abs(ny * .6 + nz * .7 + nx * .3) / (Math.hypot(nx, ny, nz) || 1), p = pal[T[i + 3]];
+    q.beginPath(); q.moveTo(x + P[A] * f, y - P[A + 1] * f); q.lineTo(x + P[B] * f, y - P[B + 1] * f); q.lineTo(x + P[C] * f, y - P[C + 1] * f); q.closePath(); q.fillStyle = q.strokeStyle = `rgb(${Math.min(255, p[0] * l) | 0},${Math.min(255, p[1] * l) | 0},${Math.min(255, p[2] * l) | 0})`; q.fill(); q.stroke(); }
+}
+// Each model is drawn once into a small picture that all its satellites share; one picture is refreshed per frame.
+const PIC = {}, KINDS = Object.keys(MODEL).filter(k => k !== "sat"); let turnNow = 0;
+function refresh(k, now) { const p = PIC[k] ??= Object.assign(document.createElement("canvas"), { width:160, height:160 }), q = p.getContext("2d"); q.clearRect(0, 0, 160, 160); solid(q, k, 80, 80, 120, k === "dish" ? .6 : now / 2600, k === "dish" ? .3 : .45); }
+function put(k, x, y, size) { if (!PIC[k]) refresh(k, 0); const s = size * 160 / 120; g.drawImage(PIC[k], x - s / 2, y - s / 2, s, s); }
+const modelOf = o => { const n = o.name; return /^ISS/.test(n) ? "iss" : n === "HST" ? "hst" : n === "TERRA" ? "terra" : n === "AQUA" ? "aqua" : / R\/B|AGENA|CENTAUR/.test(n) ? "rocket" : "mini"; };
+const BIG = { iss:34, hst:26, terra:24, aqua:24, rocket:15, mini:17 }, WHAT = { iss:"NASA model of the Space Station", hst:"NASA model of Hubble", terra:"NASA model of Terra", aqua:"NASA model of Aqua", rocket:"Simple shape: a spent rocket stage", mini:"General satellite model, not this one's real shape", goes:"NASA model of a GOES satellite", tdrs:"NASA model of a relay satellite" };
+let shown = null;
+function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x = 14 + s / 2, y = H - 30 - s / 2; g.fillStyle = "#0b0b0bdd"; g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.beginPath(); g.roundRect(8, H - s - 44, s + 12, s + 36, 14); g.fill(); g.stroke(); solid(g, shown === "mini" ? "sat" : shown, x, y - 8, s * .84, now / 1800); g.fillStyle = "#c9c9c9"; g.font = "13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(shown === "mini" ? "General model" : shown === "rocket" ? "Rocket stage" : "NASA model", x, H - 18); g.textAlign = "left"; }
+
+// ---------- Deep Space Network: which dish is talking to which spacecraft right now ----------
+const SITE = { gdscc:["Goldstone",35.24,-116.89], mdscc:["Madrid",40.24,-4.25], cdscc:["Canberra",-35.22,148.98] };
+let links = [], craft = null, showDsn = true, showSeti = true;
+const speed = r => r >= 1e6 ? `${(r / 1e6).toFixed(1)} Mbit/s` : r >= 1000 ? `${Math.round(r / 1000)} kbit/s` : r > 0 ? `${Math.round(r)} bit/s` : "carrier signal";
+function aim(lat, lon, az, el) { const a = lat * RAD, o = lon * RAD, z = az * RAD, e = el * RAD, u = vec(lat, lon), E = [Math.cos(o), 0, -Math.sin(o)], N = [-Math.sin(a) * Math.sin(o), Math.cos(a), -Math.sin(a) * Math.cos(o)]; return [0, 1, 2].map(k => Math.sin(e) * u[k] + Math.cos(e) * (Math.sin(z) * E[k] + Math.cos(z) * N[k])); }
+async function readDsn() {
+  const xml = async u => new DOMParser().parseFromString(await get(u, "text"), "text/xml");
+  craft ??= await xml("https://eyes.nasa.gov/apps/dsn-now/config.xml").then(d => Object.fromEntries([...d.querySelectorAll("spacecraft")].map(s => [s.getAttribute("name").toUpperCase(), s.getAttribute("friendlyName").replace(/ \(.*/, "")])), () => null);
+  const d = await xml(`https://eyes.nasa.gov/dsn/data/dsn.xml?r=${Math.floor(Date.now() / 5000)}`), out = []; let site = null;
+  for (const n of d.documentElement.children) { if (n.tagName === "station") { site = SITE[n.getAttribute("name")]; continue; } if (n.tagName !== "dish" || !site) continue;
+    for (const t of n.querySelectorAll("target")) { const id = t.getAttribute("name"), sig = q => [...n.querySelectorAll(q)].filter(s => s.getAttribute("active") === "true" && s.getAttribute("spacecraft") === id), down = sig("downSignal"), up = sig("upSignal"); if (!down.length && !up.length || id === "DSN") continue;
+      const name = craft?.[id] || id, rate = Math.max(0, ...down.map(s => +s.getAttribute("dataRate") || 0)), how = down.length ? `${name} to ${site[0]}, ${speed(rate)}` : `${site[0]} to ${name}`;
+      out.push({ id, name, site:site[0], lat:site[1], lon:site[2], text:how, up:up.length > 0, down:down.length > 0, v:aim(site[1], site[2], +n.getAttribute("azimuthAngle") || 0, +n.getAttribute("elevationAngle") || 0), at:Date.now() }); } }
+  if (!d.querySelector("station")) throw new Error("no stations"); links = out; if (!out.length) return { text:"No dish is talking just now", pts:[] };
+  const v = out.find(l => /^VGR/.test(l.id)) || out[0]; return { text:`${v.text}. ${out.length} links open`, pts:out };
+}
+function drawDsn(now) {
+  const only = solo?.id === "dsn"; if (!showDsn || solo && !only) return;
+  links.forEach((l, i) => { const a = view(vec(l.lat, l.lon), 1.01); if (!seen(a) || a[2] < 0) return; const b = outer(() => l.v)(), dx = b[0] - a[0], dy = b[1] - a[1], far = /^VGR/.test(l.id);
+    g.strokeStyle = l.down ? "#7df0c0b0" : "#ffffff90"; g.lineWidth = only ? 1.8 : 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    for (let k = 0; k < 4; k++) { const z = (now / 2600 + k / 4 + i * .13) % 1; if (l.down) { g.fillStyle = "#7df0c0"; g.beginPath(); g.arc(b[0] - dx * z, b[1] - dy * z, 2.4, 0, 7); g.fill(); } if (l.up && k % 2) { g.fillStyle = "#fff"; g.beginPath(); g.arc(a[0] + dx * z, a[1] + dy * z, 2, 0, 7); g.fill(); } }
+    if (far) put("vgr", b[0], b[1], 34); else { g.fillStyle = "#7df0c0"; g.fillRect(b[0] - 3, b[1] - 3, 6, 6); }
+    if (only || far) { g.font = "13px Roboto, system-ui, sans-serif"; const s = l.name, w = g.measureText(s).width, x = Math.max(4, Math.min(W - w - 4, b[0] - w / 2)); let y = b[1] < cy ? b[1] - (far ? 20 : 9) : b[1] + (far ? 28 : 18); y = Math.max(14, Math.min(H - 6, y)); if (only && !far) y = Math.max(14, Math.min(H - 6, y + (i % 3) * 15 * (b[1] < cy ? -1 : 1))); g.fillStyle = "#000000b0"; g.fillRect(x - 2, y - 12, w + 4, 16); g.fillStyle = "#c8f7e4"; g.fillText(s, x, y); }
+  });
+  for (const [, la, lo] of Object.values(SITE)) { const p = view(vec(la, lo), 1.02); if (p[2] > 0) put("dish", p[0], p[1] - 9, 26); }
+}
+
+// ---------- SETI: real recordings by the Green Bank Telescope for Breakthrough Listen ----------
+const GREEN = [38.43, -79.84], starV = s => sky(s[0], s[1], Date.now());
+function drawStars(now) { if (!showSeti || solo && solo.id !== "listen") return; const t = Date.now(), hot = solo?.id === "listen"; SETI.stars.forEach((s, i) => { const p = view(sky(s[0], s[1], t), 1.41); if (p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) < R) return; g.globalAlpha = .35 + .5 * Math.abs(Math.sin(now / 900 + i)); g.fillStyle = "#ff9cc8"; const z = hot ? 3 : 2; g.fillRect(p[0], p[1], z, z); }); g.globalAlpha = 1; }
+let star = 2;
+const dateOf = m => new Date((m - 40587) * 864e5).toLocaleDateString([], { day:"numeric", month:"long", year:"numeric" });
+function showStar() {
+  const s = SETI.hi[star], c = $("fall"), q = c.getContext("2d"), raw = atob(s.w), n = 160, rows = raw.length / n; c.width = n; c.height = rows; const im = q.createImageData(n, rows);
+  for (let i = 0; i < raw.length; i++) { const v = raw.charCodeAt(i) / 255; im.data.set([255 * Math.min(1, v * 1.7), 255 * Math.max(0, v * 1.5 - .5), 255 * Math.min(1, v * 1.1 + .06), 255], i * 4); } q.putImageData(im, 0, 0);
+  $("starinfo").textContent = `${s.name}, ${s.ly} light-years away. Heard on ${dateOf(s.mjd)} for about 5 minutes. Left to right is frequency, 1419.8 to 1421.0 MHz; top to bottom is time.`;
+}
+function hearStar(quiet) {
+  const s = SETI.hi[star], v = () => sky(s.ra, s.dec, Date.now()), gb = vec(...GREEN); if (!quiet) { solo = S.find(s => s.id === "listen"); list(); chosen = shown = null; say(`From the direction of ${s.name}`, `Recorded at Green Bank, West Virginia, while its telescope pointed at this star. ${told(solo.route)}`); lon0 = GREEN[1] + 35; lat0 = 25; }
+  trips.push({ legs:[hop(outer(v), onG(gb)), ground(route(vec(me.lat, me.lon), gb), true)], at:performance.now(), c:"#ff9cc8", bits:"1011001110100101", name:s.name, quiet:true });
+}
+function say(a, b) { const h = document.createElement("b"); h.textContent = a; $("info").replaceChildren(h, document.createTextNode(b)); }
+function where() { chosen = null; shown = null; say(`You: ${Math.abs(me.lat).toFixed(2)}° ${me.lat >= 0 ? "N" : "S"}, ${Math.abs(me.lon).toFixed(2)}° ${me.lon >= 0 ? "E" : "W"}`, me.how); }
+function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; for (const s of S) s.route = route(vec(...s.home), vec(lat, lon)); if (turn) { lon0 = lon; lat0 = Math.max(-50, Math.min(50, lat * .6)); } where(); }
+
+// ---------- list and reading loop ----------
+const WORD = { wait:"reading", live:"live", off:"sample", arch:"archive", fail:"sample" };
+function list() {
+  $("list").replaceChildren(...S.map(s => { const b = document.createElement("button"); b.className = "src"; b.setAttribute("aria-pressed", solo === s); const i = document.createElement("i"), n = document.createElement("b"), e = document.createElement("em"), t = document.createElement("span");
+    i.style.background = s.c; n.textContent = s.name; e.textContent = s.state === "live" && s.word || WORD[s.state]; e.className = s.state === "live" ? s.word ? "" : "live" : s.state === "wait" || s.state === "arch" ? "" : "sample"; t.textContent = s.text + (s.state === "off" || s.state === "arch" ? ` (${s.why})` : s.state === "fail" ? " (could not be read just now)" : "");
+    b.append(i, n, e, t); b.onclick = () => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${t.textContent}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); }; return b; }));
+  const n = S.filter(s => s.state === "live" && !s.word).length; $("sum").textContent = `${S.length} sources, ${n} live now`;
+}
+const flow = (s, n, delay = 0) => { const at = performance.now() + delay; for (let k = 0; k < n; k++) s.pulses.push({ at:at + k * 260 }); };
+async function read(s) {
+  s.next = Date.now() + s.every * 60000; s.pulses.push({ at:performance.now(), out:true });
+  try { const r = await s.read(); s.text = r.text; s.pts = r.pts.filter(p => isFinite(p.lat) && isFinite(p.lon)); s.state = "live"; flow(s, Math.min(8, 2 + s.pts.length), 3600); }
+  catch { s.next = Date.now() + Math.min(s.every, 3) * 60000; if (s.state !== "live") s.state = "fail"; }
+  list();
+}
+setInterval(() => { if (paused || document.hidden) return; for (const s of S) if (s.read && Date.now() > (s.next || 0)) { read(s); break; } }, 700);
+// Between readings, the last answer is replayed now and then so that the paths stay visible.
+setInterval(() => { if (paused || document.hidden) return; const a = solo ? [solo] : S.filter(s => s.state === "fail"); if (a.length) flow(a[Math.random() * a.length | 0], 3); }, 900);
+
+// ---------- controls ----------
+$("loc").onclick = () => { if (!navigator.geolocation) return say("This browser has no location", "Pick on the globe instead."); say("Waiting for your browser", "It will ask if this page may see your location."); navigator.geolocation.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only, gone when you close it."), () => say("Location not given", "The cross stays where it is. You can pick it on the globe instead."), { maximumAge:600000, timeout:15000 }); };
+$("pick").onclick = () => { picking = !picking; $("pick").setAttribute("aria-pressed", picking); if (picking) say("Tap where you are", "The cross moves there."); else where(); };
+$("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "Satellites 60×" : "Real-time satellites"; };
+$("sea").onclick = () => $("sea").setAttribute("aria-pressed", showSea = !showSea);
+$("links").onclick = () => $("links").setAttribute("aria-pressed", showSat = !showSat);
+$("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (!t) return $("text").focus(); send(t, $("to").value); $("text").value = ""; $("text").blur(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
+$("hear").onclick = () => { listen(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
+$("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶ Play" : "❚❚ Pause"; };
+let drag = null;
+cv.onpointerdown = e => { drag = { x:e.clientX, y:e.clientY, moved:0 }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); lon0 -= dx / R * 57; if (e.pointerType === "mouse") lat0 = Math.max(-80, Math.min(80, lat0 + dy / R * 57)); drag.x = e.clientX; drag.y = e.clientY; };
+cv.onpointercancel = () => drag = null;
+cv.onpointerup = e => { const d = drag; drag = null; if (!d || d.moved > 8) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  if (picking) { const X = (x - cx) / R, Y = (cy - y) / R, q = 1 - X * X - Y * Y; if (q < 0) return; const Z = Math.sqrt(q), P = lat0 * RAD, la = Math.asin(Y * Math.cos(P) + Z * Math.sin(P)), lo = lon0 + Math.atan2(X, Z * Math.cos(P) - Y * Math.sin(P)) / RAD; picking = false; $("pick").setAttribute("aria-pressed", false); return setMe(la / RAD, ((lo + 540) % 360 + 360) % 360 - 180, "Chosen by you on the globe.", false); }
+  const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
+
+// First guess for the cross: the device's time zone, read here and not sent anywhere.
+const TZ = { Amsterdam:0, London:1, Madrid:2, Rome:3, Berlin:0, Paris:0, Brussels:0, Oslo:4, Stockholm:4, Istanbul:5, Cairo:6, Lagos:7, Nairobi:8, Johannesburg:9, Dubai:10, Kolkata:13, Calcutta:13, Singapore:15, Jakarta:16, Shanghai:17, Tokyo:18, Sydney:19, Auckland:20, Honolulu:21, Anchorage:22, Los_Angeles:23, Denver:24, Chicago:25, New_York:26, Mexico_City:27, Bogota:28, Lima:29, Sao_Paulo:30, Reykjavik:31 };
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop(), guess = zone === "Calcutta" || zone === "Kolkata" ? { lat:22, lon:79 } : CITIES[TZ[zone]] || { lat:20, lon:-new Date().getTimezoneOffset() / 4 };
+$("star").replaceChildren(...SETI.hi.map((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; return o; })); $("star").value = star; showStar();
+$("star").onchange = e => { star = +e.target.value; showStar(); }; $("wave").onclick = () => { hearStar(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
+$("dsn").onclick = () => $("dsn").setAttribute("aria-pressed", showDsn = !showDsn); $("seti").onclick = () => $("seti").setAttribute("aria-pressed", showSeti = !showSeti);
+setInterval(() => { if (!paused && !document.hidden && showSeti && !trips.length && (!solo || solo.id === "listen")) { const keep = star; star = Math.random() * SETI.hi.length | 0; hearStar(true); star = keep; } }, 14000);
+size(); addEventListener("resize", size); setMe(guess.lat, guess.lon, "Rough guess from your time zone. Use the buttons below to put the cross right."); list();
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+<script src="../hello-bar.js" defer></script>
+</body>
+</html>

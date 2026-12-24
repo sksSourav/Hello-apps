@@ -4,23 +4,29 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
-cp -R index.html hello-net.js hello-donate.js icons download Hello-Nsebse Hello-IRCTC-railways Hello-AI-Learning _site/
+cp -R index.html hello.css hello-bar.js hello-online.js hello-download.js icons download Hello-* _site/
+# The Hello-Message Android app downloads its AI model from here, so ai/ stays although Messages is off on the site.
 mkdir _site/ai && cp ai/*.wasm ai/worker.js ai/*.slm ai/README.md _site/ai/
 touch _site/.nojekyll
 python3 scripts/nsebse.py _site/Hello-Nsebse/data.json || echo "::warning::Hello Nsebse data not refreshed"
 test -s _site/Hello-Nsebse/data.json || echo "::warning::no Hello Nsebse data at all"
 tmp=$(mktemp)
-if curl -fsSL --retry 3 -o "$tmp" https://sksSourav.github.io/Hello-SKS-Apps/hello-irctc-railways.html \
+# RAILWAYS=file uses a local copy of the map instead, to test without the network
+if { if [ -n "$RAILWAYS" ]; then cp "$RAILWAYS" "$tmp"; else curl -fsSL --retry 3 -o "$tmp" https://sksSourav.github.io/Hello-SKS-Apps/hello-irctc-railways.html; fi; } \
    && [ "$(wc -c < "$tmp")" -gt 100000 ]; then
   mv "$tmp" _site/Hello-IRCTC-railways/index.html
-  # the map comes from another repo, so its Donate button is added here
+  # the map comes from another repo, so the bar and the Download button are added here; its own controls in the bottom
+  # right corner move up to make room for them
   python3 - _site/Hello-IRCTC-railways/index.html <<'PY'
 import sys
 path = sys.argv[1]
 page = open(path, encoding="utf-8").read()
 before, body, after = page.rpartition("</body>")
-tag = '<script src="../hello-donate.js" data-no-room defer></script>\n'
-open(path, "w", encoding="utf-8").write(before + tag + body + after if body else page + tag)
+tags = """<style>#wxbar, #attr { margin-bottom: 118px }</style>
+<script src="../hello-bar.js" data-no-room defer></script>
+<script src="../hello-download.js" data-app="railways" defer></script>
+"""
+open(path, "w", encoding="utf-8").write(before + tags + body + after if body else page + tags)
 PY
 else
   echo "::warning::Hello IRCTC Railways download failed, keeping the redirect page"
