@@ -49,8 +49,6 @@
     <div class="info" id="info" aria-live="polite"></div>
     <div class="bar">
       <button class="main narrow" form="form" id="go2">Send a new burst</button>
-      <button id="loc">Use my location</button>
-      <button id="pick" aria-pressed="false">Pick on the globe</button>
       <button id="sea" aria-pressed="true">All sea cables</button>
       <button id="replay" disabled>Replay</button>
     </div>
@@ -81,7 +79,7 @@
       <p class="dim" id="appNote" hidden><span class="tag m">Measured</span> In this app also: the machines on the way, asked by your own phone, and your cell tower's number and signal if you allow it. The city of a machine is still an estimate.</p>
       <p class="dim">Cable paths are simplified and the list is not complete. Towers and satellites are drawn near you as a picture, not at their true place.</p></details>
     <details><summary>Who gets what</summary>
-      <p class="dim" id="who">Postman and websocket.org get the random code. Amazon's data centres get a small "are you there" request without the code. If you ask for a real trace, Globalping gets the name of the country your cross is in, and RIPE NCC gets the addresses of the machines on the way. All of them see your internet address, as any website does. Your location stays in this tab.</p></details>
+      <p class="dim" id="who">Postman and websocket.org get the random code. Amazon's data centres get a small "are you there" request without the code. If you ask for a real trace, Globalping gets the name of the country your cross is in, and RIPE NCC gets the addresses of the machines on the way. All of them see your internet address, as any website does. The cross is placed by your device, or by its time zone if you do not share your location. Your location stays in this tab.</p></details>
     <p class="dim">Map: Natural Earth. City answers: AWS. Traces: Globalping. Places of machines: RIPE IPmap.</p>
   </section>
   </div>
@@ -154,9 +152,9 @@ function access() {
 function plan(t) {
   const a = access(), near = !a.sat && ang(me.v, a.hub.v) * 6371 < 700 && ang(me.v, t.v) > ang(me.v, a.hub.v), from = near ? a.hub.v : a.start, head = near ? [...a.legs, { kind:"land", p:line(me.v, a.hub.v), home:true }] : a.legs;
   const ways = [], ban = []; for (let k = 0; k < 4 && ways.length < 3; k++) { const r = route(from, t.v, ban); if (!r) break; ways.push(r); const sea = r.filter(l => l.kind === "sea").sort((x, y) => km(y.p) - km(x.p)); if (!sea.length) break; ban.push(sea[0].name); }
-  return ways.map(r => way([...head, ...r], a));
+  return ways.map(r => way([...head, ...r], a, t));
 }
-function way(list, a) {
+function way(list, a, t) {
   list = list.reduce((o, l) => { const z = o.at(-1); if (z && !z.home && !l.home && l.kind !== "sat" && z.kind === l.kind && z.name === l.name) z.p = [...z.p, ...l.p.slice(1)]; else o.push({ ...l }); return o; }, []);
   const legs = list.filter(l => l.kind === "sat" || km(l.p) > 1), glass = legs.filter(l => l.kind !== "sat").reduce((s, l) => s + km(l.p), 0), air = legs.filter(l => l.ms).reduce((s, l) => s + l.ms, 0);
     const pts = []; for (const l of legs) l.p.forEach((v, k) => pts.push({ v, r:l.r ? l.r[k] : 1.003, kind:l.kind })); if (!pts.length) pts.push({ v:me.v, r:1.003, kind:"land" }, { v:t.v, r:1.003, kind:"land" });
@@ -170,13 +168,13 @@ function best(t) { if (!t.ways) { t.ways = plan(t); t.pick = 0; if (t.rtt != nul
 function through(t, spots) {
   const a = access(), stops = [a.start]; for (const h of spots) if (ang(h.v, stops.at(-1)) * 6371 > 40) stops.push(h.v); if (ang(t.v, stops.at(-1)) * 6371 > 5) stops.push(t.v);
   const legs = [...a.legs]; for (let k = 1; k < stops.length; k++) { const r = route(stops[k - 1], stops[k]); if (!r) return null; legs.push(...r); }
-  const w = way(legs, a); w.traced = true; return w;
+  const w = way(legs, a, t); w.traced = true; return w;
 }
 const replan = () => { for (const t of T) t.ways = null; };
 
 // ---------- drawing ----------
 const cv = $("globe"), g = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)");
-let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, showSea = true, picking = false, solo = null, run = null, busy = false, echoes = [], trace = null, aim = null;
+let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, showSea = true, solo = null, run = null, busy = false, echoes = [], trace = null, aim = null;
 let cL, sL, cP, sP;
 function view(v, r = 1) { const x = v[0] * cL - v[2] * sL, z = v[2] * cL + v[0] * sL; return [cx + R * r * x, cy - R * r * (v[1] * cP - z * sP), r * (z * cP + v[1] * sP)]; }
 const seen = p => p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) > R;
@@ -188,7 +186,20 @@ function drawWay(w, strong) { g.lineWidth = strong ? 2.6 : 1.3; g.globalAlpha = 
 // A ring of all points at one distance from you: the farthest an echo can have gone.
 function ring(d) { const w = d / 6371; if (w > 3) return; const e = Math.abs(me.v[1]) > .9 ? [1, 0, 0] : [0, 1, 0], n = Math.hypot(...[0, 1, 2].map(i => e[i] - me.v[i] * dot(e, me.v))), a = [0, 1, 2].map(i => (e[i] - me.v[i] * dot(e, me.v)) / n), b = [me.v[1] * a[2] - me.v[2] * a[1], me.v[2] * a[0] - me.v[0] * a[2], me.v[0] * a[1] - me.v[1] * a[0]], p = [];
   for (let k = 0; k <= 90; k++) { const q = k / 90 * 2 * Math.PI, c = Math.cos(q) * Math.sin(w), s = Math.sin(q) * Math.sin(w); p.push(view([0, 1, 2].map(i => me.v[i] * Math.cos(w) + a[i] * c + b[i] * s), 1.002)); } g.strokeStyle = "#8f9aa3"; g.lineWidth = 1.4; stroke(p); }
-function label(text, p, boxes, bold) { g.font = `${bold ? "600 14px" : "13px"} Roboto, system-ui, sans-serif`; const w = g.measureText(text).width + 10; for (const [dx, dy] of [[8, -20], [8, 4], [-w - 8, -20], [-w - 8, 4], [-w / 2, -28], [-w / 2, 10]]) { const x = p[0] + dx, y = p[1] + dy; if (x < 2 || x + w > W - 2 || y < 2 || y > H - 20 || boxes.some(b => x < b[0] + b[2] && b[0] < x + w && y < b[1] + 20 && b[1] < y + 20)) continue; boxes.push([x, y, w]); g.fillStyle = "#000000b8"; g.beginPath(); g.roundRect(x, y, w, 19, 5); g.fill(); g.fillStyle = "#ededed"; g.textAlign = "left"; g.fillText(text, x + 5, y + 14.5); return; } }
+// a name next to its dot; when there is no room, farther away with a thin line back to the dot
+function label(text, p, boxes, bold) {
+  g.font = `${bold ? "600 14px" : "13px"} Roboto, system-ui, sans-serif`; const w = g.measureText(text).width + 10, near = [[8, -20], [8, 4], [-w - 8, -20], [-w - 8, 4], [-w / 2, -28], [-w / 2, 10]], far = [];
+  for (let d = 30; d < 170; d += 14) for (let k = 0; k < 16; k++) { const a = Math.cos(k * Math.PI / 8), b = Math.sin(k * Math.PI / 8); far.push([a * d - w * (1 - a) / 2, b * d - 10]); }
+  const all = [...near.map(n => [...n, true]), ...far]; for (const strict of [true, false]) for (const [dx, dy, close] of all) {
+    const x = p[0] + dx, y = p[1] + dy; if (x < 2 || x + w > W - 2 || y < 2 || y > H - 20 || boxes.some(b => x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + 20)) continue;
+    if (!close) {
+      const ex = Math.max(x, Math.min(p[0], x + w)), ey = Math.max(y, Math.min(p[1], y + 19)), hit = b => !(p[0] > b[0] && p[0] < b[0] + b[2] && p[1] > b[1] && p[1] < b[1] + b[3]) && [.1, .2, .3, .4, .5, .6, .7, .8, .9].some(k => { const u = p[0] + (ex - p[0]) * k, v = p[1] + (ey - p[1]) * k; return u > b[0] && u < b[0] + b[2] && v > b[1] && v < b[1] + b[3]; });
+      if (strict && boxes.some(hit)) continue; g.strokeStyle = "#ededed"; g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(ex, ey); g.stroke();
+    }
+    boxes.push([x, y, w, 20]);
+    g.fillStyle = "#000000b8"; g.beginPath(); g.roundRect(x, y, w, 19, 5); g.fill(); g.fillStyle = "#ededed"; g.textAlign = "left"; g.fillText(text, x + 5, y + 14.5); return true;
+  }
+}
 const SLOW = 20; // replay speed: one real millisecond takes this many
 function draw(now) {
   if (aim) { const f = still.matches ? 1 : .12, d = ((aim[1] - lon0 + 540) % 360 + 360) % 360 - 180; lon0 += d * f; lat0 += (aim[0] - lat0) * f; if (Math.abs(d) + Math.abs(aim[0] - lat0) < .2) aim = null; }
@@ -201,7 +212,7 @@ function draw(now) {
     g.beginPath(); let on = false; for (let k = 0; k < p.length; k++) { if (p[k][2] > 0 && !(r[k][1] && r[Math.max(0, k - 1)][1])) { on ? g.lineTo(p[k][0], p[k][1]) : g.moveTo(p[k][0], p[k][1]); on = true; } else on = false; } g.strokeStyle = "#2a8f56"; g.lineWidth = 1; g.stroke(); }
   if (showSea) { g.strokeStyle = "#7cc8f0"; g.globalAlpha = .28; g.lineWidth = 1; for (const p of seaPaths) stroke(p.map(v => view(v, 1.001))); g.globalAlpha = 1; }
   g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.strokeStyle = "#5b6b78"; g.lineWidth = 1.2; g.stroke();
-  const got = T.filter(t => t.rtt != null), m = view(me.v, 1.003), boxes = m[2] > 0 ? [[m[0] - 14, m[1] - 14, 28]] : [], q = run ? (now - run) / SLOW : Infinity;
+  const got = T.filter(t => t.rtt != null), m = view(me.v, 1.003), boxes = m[2] > 0 ? [[m[0] - 14, m[1] - 14, 28, 28]] : [], q = run ? (now - run) / SLOW : Infinity;
   if (solo) { if (solo.rtt != null) ring(solo.rtt * 100); drawWay(best(solo), true); } else { for (const t of got) drawWay(best(t), false); }
   if (trace && trace.t === solo && trace.spots) for (const h of trace.spots) { const p = view(h.v, 1.004); if (p[2] > 0) { g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.strokeStyle = "#4cc38a"; g.lineWidth = 2.5; g.stroke(); } }
   const s = (solo ? best(solo) : best(T[0])).sat; if (s) { const p = view(s.v, s.h); if (seen(p)) { g.fillStyle = COL.sat; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); g.fillRect(p[0] - 13, p[1] - 2, 7, 4); g.fillRect(p[0] + 6, p[1] - 2, 7, 4); } }
@@ -212,7 +223,8 @@ function draw(now) {
   if (run && !flying) { run = null; $("replay").disabled = false; }
   if (busy && !still.matches && m[2] > 0) for (const d of [0, .5]) { const k = (now / 1500 + d) % 1; g.beginPath(); g.arc(m[0], m[1], 8 + k * R * .5, 0, 7); g.strokeStyle = "#fff"; g.globalAlpha = (1 - k) * .7; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1; }
   // cities
-  for (const t of [...T].sort((a, b) => (b === solo) - (a === solo) || (a.rtt ?? 1e9) - (b.rtt ?? 1e9))) { const p = view(t.v, 1.003); if (p[2] <= 0) continue; const home = t.rtt != null && (!run || q >= Math.max(t.rtt, 25)); g.beginPath(); g.arc(p[0], p[1], t === solo ? 5 : 3.6, 0, 7); g.fillStyle = home ? "#4cc38a" : t.state === "lost" ? "#ff6b70" : "#c9d2d8"; g.fill(); if (!solo || t === solo) label(t.name + (home ? ` ${msText(t.rtt)} ms` : ""), p, boxes, t === solo); }
+  if (!solo) for (const t of T) { const p = view(t.v, 1.003); if (p[2] > 0) boxes.push([p[0] - 7, p[1] - 7, 14, 14]); }
+  for (const t of [...T].sort((a, b) => (b === solo) - (a === solo) || (a.rtt ?? 1e9) - (b.rtt ?? 1e9))) { const p = view(t.v, 1.003); if (p[2] <= 0) continue; const home = t.rtt != null && (!run || q >= Math.max(t.rtt, 25)); g.beginPath(); g.arc(p[0], p[1], t === solo ? 5 : 3.6, 0, 7); g.fillStyle = home ? "#4cc38a" : t.state === "lost" ? "#ff6b70" : "#c9d2d8"; g.fill(); if (!solo || t === solo) label(t.name + (home ? ` ${msText(t.rtt)} ms` : ""), p, boxes, t === solo); }
   // you
   if (m[2] > 0) { for (const [w, c] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); }
     if (link === "cell") { const x = m[0] + 20, y = m[1] - 6; g.strokeStyle = COL.radio; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 5, y + 14); g.lineTo(x, y - 4); g.lineTo(x + 5, y + 14); g.stroke(); for (const r of [5, 9]) { g.beginPath(); g.arc(x, y - 4, r, -2.4, -.7); g.stroke(); } } }
@@ -245,27 +257,27 @@ async function burst(first) {
 function play() { run = still.matches ? null : performance.now(); $("replay").disabled = !!run; }
 function summary() {
   const got = T.filter(t => t.rtt != null).sort((a, b) => a.rtt - b.rtt); if (!got.length) return; const f = got[0], odd = got.filter(tooFast), slow = got.at(-1);
-  if (odd.length) return say("Your cross seems to be in the wrong place", `${odd[0].name} answered in ${msText(odd[0].rtt)} ms, too fast for that distance. Move the cross, or you may be on a VPN.`);
-  if (link === "geo" && f.rtt < 477) return say("This is not a high orbit satellite", `${f.name} answered in ${msText(f.rtt)} ms. Up and down to a high orbit alone takes 477 ms.`);
-  if (link !== "geo" && f.rtt > 477) return say("You may be on a high orbit satellite", `Even the fastest answer took ${msText(f.rtt)} ms, which is long enough for one. A slow line can do the same.`);
-  say(`${got.length} of ${T.length} cities answered`, `Fastest ${f.name}, ${msText(f.rtt)} ms. Slowest ${slow.name}, ${msText(slow.rtt)} ms. Shown ${SLOW} times slower than real.`);
+  if (odd.length) return say("Your cross seems to be in the wrong place", `${odd[0].name} answered in ${msText(odd[0].rtt)} ms, too fast for that distance. You may be on a VPN, or your device does not know its place.`);
+  if (link === "geo" && f.rtt < 477) return say("This is not a high orbit satellite", `${f.name} answered in ${msText(f.rtt)} ms. Up and down to a high orbit alone takes 477 ms.`);
+  if (link !== "geo" && f.rtt > 477) return say("You may be on a high orbit satellite", `Even the fastest answer took ${msText(f.rtt)} ms, which is long enough for one. A slow line can do the same.`);
+  say(`${got.length} of ${T.length} cities answered`, `Fastest ${f.name}, ${msText(f.rtt)} ms. Slowest ${slow.name}, ${msText(slow.rtt)} ms. Shown ${SLOW} times slower than real.`);
 }
 function caught(msg) {
   const box = $("caught"); box.replaceChildren(); if (!msg) return;
-  for (const e of echoes) { const p = el("p", null, "say"); if (!e.back) p.style.setProperty("--c", "#ff6b70"); const h = el("b", e.back ? `Caught: ${msg}` : `No echo from ${e.name}`); p.append(h, el("span", e.back ? `${e.name} sent it back unchanged ${e.back} of ${e.sent} times, fastest ${msText(e.rtt)} ms. That server is within ${round(e.rtt * 100)} km of you by cable.` : "The service did not answer. The cities below are a separate test.", "dim")); h.style.display = "block"; h.style.overflowWrap = "anywhere"; box.append(p); }
+  for (const e of echoes) { const p = el("p", null, "say"); if (!e.back) p.style.setProperty("--c", "#ff6b70"); const h = el("b", e.back ? `Caught: ${msg}` : `No echo from ${e.name}`); p.append(h, el("span", e.back ? `${e.name} sent it back unchanged ${e.back} of ${e.sent} times, fastest ${msText(e.rtt)} ms. That server is within ${round(e.rtt * 100)} km of you by cable.` : "The service did not answer. The cities below are a separate test.", "dim")); h.style.display = "block"; h.style.overflowWrap = "anywhere"; box.append(p); }
 }
 
 // ---------- panels ----------
 function say(a, b) { $("info").replaceChildren(el("b", a), document.createTextNode(b)); }
 function list() {
   const got = T.filter(t => t.rtt != null), top = Math.max(1, ...got.map(t => t.rtt)), order = [...T].sort((a, b) => (a.rtt ?? 1e6 + bird(a)) - (b.rtt ?? 1e6 + bird(b)));
-  $("list").replaceChildren(...order.map(t => { const b = el("button", null, "row"); b.setAttribute("aria-pressed", t === solo); b.append(el("b", t.name), el("span", t.rtt != null ? `${msText(t.rtt)} ms` : t.state === "wait" ? "listening" : t.state === "lost" ? "no answer" : "", "num"));
+  $("list").replaceChildren(...order.map(t => { const b = el("button", null, "row"); b.setAttribute("aria-pressed", t === solo); b.append(el("b", t.name), el("span", t.rtt != null ? `${msText(t.rtt)} ms` : t.state === "wait" ? "listening" : t.state === "lost" ? "no answer" : "", "num"));
     if (t.rtt != null) { const k = el("div", null, "track"), i = el("i"); i.style.width = t.rtt / top * 100 + "%"; k.append(i); b.append(k); }
     const w = best(t); b.append(el("span", w.via.length ? "Likely by " + w.via.join(", ") : w.sat ? "Likely by satellite, then land" : "Likely over land", "dim")); b.onclick = () => choose(solo === t ? null : t); return b; }));
   if (got.length || busy) { $("sum").textContent = `${got.length} of ${T.length} cities answered`; $("sumText").textContent = "Tap a city to see its path. The time is there and back."; }
 }
 function choose(t, scroll = true) {
-  solo = t; if (t) { const d = ((t.lon - me.lon + 540) % 360) - 180, w = best(t), mid = spotV(w); aim = [Math.max(-60, Math.min(60, Math.asin(mid[1]) / RAD)), Math.abs(d) < 5 ? t.lon : Math.atan2(mid[0], mid[2]) / RAD]; say(`You to ${t.name}`, t.rtt != null ? `${msText(t.rtt)} ms there and back, measured. The path is an estimate.` : "This is the likely path. Send a burst to measure the time."); if (t.rtt != null && !busy) play(); if (scroll && matchMedia("(max-width:899px)").matches) cv.scrollIntoView({ block:"start", behavior:still.matches ? "auto" : "smooth" }); } else { where(); }
+  solo = t; if (t) { const d = ((t.lon - me.lon + 540) % 360) - 180, w = best(t), mid = spotV(w); aim = [Math.max(-60, Math.min(60, Math.asin(mid[1]) / RAD)), Math.abs(d) < 5 ? t.lon : Math.atan2(mid[0], mid[2]) / RAD]; say(`You to ${t.name}`, t.rtt != null ? `${msText(t.rtt)} ms there and back, measured. The path is an estimate.` : "This is the likely path. Send a burst to measure the time."); if (t.rtt != null && !busy) play(); if (scroll && matchMedia("(max-width:899px)").matches) cv.scrollIntoView({ block:"start", behavior:still.matches ? "auto" : "smooth" }); } else { where(); }
   list(); detail(); if (t && APP && !busy && !(trace && trace.t === t)) follow(t);
 }
 const spotV = w => { const s = w.pts.reduce((a, p) => [a[0] + p.v[0], a[1] + p.v[1], a[2] + p.v[2]], [0, 0, 0]), n = Math.hypot(...s) || 1; return s.map(x => x / n); };
@@ -283,7 +295,7 @@ const ask1 = (text, go, off) => { const b = el("button", text), d = el("div", nu
 function detail() {
   const box = $("detail"), t = solo; box.hidden = !t; if (!t) return; const w = best(t), out = [el("h2", `You to ${t.name}`)];
   if (t.rtt != null) {
-    const f = el("div", null, "facts"); f.append(el("span", "There and back, measured"), el("b", `${msText(t.rtt)} ms`), el("span", "Least time light needs on this path"), el("b", `${msText(w.min)} ms`), el("span", "Answers that came back"), el("b", `${t.back} of ${t.sent}`)); out.push(f);
+    const f = el("div", null, "facts"); f.append(el("span", "There and back, measured"), el("b", `${msText(t.rtt)} ms`), el("span", "Least time light needs on this path"), el("b", `${msText(w.min)} ms`), el("span", "Answers that came back"), el("b", `${t.back} of ${t.sent}`)); out.push(f);
     const fit = t.ways.filter(x => x.min <= t.rtt).length, bad = tooFast(t), v = el("p", bad ? "Too fast for this distance, so your cross is in the wrong place or you use a VPN." : w.min > t.rtt && w.sat ? "Too fast for a trip by satellite, so you are probably connected another way." : w.min > t.rtt ? "Too fast for this path, so the real one is shorter, probably a cable that is not on this map." : t.rtt > w.min * 2.5 + 30 ? "This path fits, but the time is long. Your data may take a detour, or a slow line adds the rest." : fit > 1 ? `This path fits the time. So do ${fit - 1} other known way${fit > 2 ? "s" : ""}, so it is a good guess, not proof.` : "This path fits the time.", "say"); if (bad || w.min > t.rtt) v.style.setProperty("--c", COL.radio); out.push(v);
   }
   if (w.traced) out.push(el("p", "This path is drawn through the machines your phone found, with likely cables between them.", "dim")); if (t.ways.length > 1) { const b = el("div", null, "btns"); t.ways.forEach((x, k) => { const y = el("button", (x.traced ? "Through the machines found" : x.via.join(" + ") || "Over land")); y.type = "button"; y.setAttribute("aria-pressed", k === t.pick); y.onclick = () => { t.pick = k; list(); detail(); if (t.rtt != null) play(); }; b.append(y); }); out.push(b); }
@@ -292,7 +304,7 @@ function detail() {
   if (mine?.hops) {
     out.push(el("p", `${mine.from}Green rings on the globe are machines with a likely place, from their name or a public database. Some may be wrong.`, "dim")); const h = el("ol");
     const rows = []; for (const x of mine.hops) { const key = x.place || (x.ip ? "Place not known" : "No reply"), z = rows.at(-1); z && z.key === key ? z.all.push(x) : rows.push({ key, all:[x] }); }
-    for (const { key, all } of rows) { const l = el("li"), x = all.find(q => q.ms != null), nm = all.find(q => q.name || q.ip); l.style.setProperty("--c", all[0].v ? "#4cc38a" : "#777"); l.append(el("b", key), el("span", [all.length > 1 && `${all.length} machines`, nm && (nm.name || nm.ip), x && `${x.over ? "under " : ""}${msText(x.ms)} ms`].filter(Boolean).join(", "), "dim")); l.lastChild.style.overflowWrap = "anywhere"; h.append(l); } out.push(h);
+    for (const { key, all } of rows) { const l = el("li"), x = all.find(q => q.ms != null), nm = all.find(q => q.name || q.ip); l.style.setProperty("--c", all[0].v ? "#4cc38a" : "#777"); l.append(el("b", key), el("span", [all.length > 1 && `${all.length} machines`, nm && (nm.name || nm.ip), x && `${x.over ? "under " : ""}${msText(x.ms)} ms`].filter(Boolean).join(", "), "dim")); l.lastChild.style.overflowWrap = "anywhere"; h.append(l); } out.push(h);
   } else if (APP && !mine?.failed) { out.push(el("p", mine?.text || "Your phone can ask each machine on the way who it is.", "dim")); if (!mine) out.push(ask1("Trace from this phone", () => follow(t))); }
   else { out.push(el("p", mine?.text || `A web page cannot trace its own path. A volunteer's computer in ${nearest(me.v).cc} can trace the same trip instead.`, "dim")); out.push(ask1(mine?.on ? "Tracing" : "Trace from a computer near me", () => volunteer(t), mine?.on)); }
   box.replaceChildren(...out);
@@ -335,6 +347,10 @@ async function volunteer(t) {
 const code = () => { const a = "ACDEFGHJKLMNPQRTUVWXY3479"; return "HELLO-" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => a[b % a.length]).join(""); };
 function where() { say(`You: ${Math.abs(me.lat).toFixed(1)}° ${me.lat >= 0 ? "N" : "S"}, ${Math.abs(me.lon).toFixed(1)}° ${me.lon >= 0 ? "E" : "W"}`, me.how); }
 function setMe(lat, lon, how, turn = true) { me = { lat, lon, how, v:vec(lat, lon) }; trace = null; replan(); if (turn) aim = [Math.max(-35, Math.min(35, lat * .6)), lon]; where(); list(); detail(); }
+function placed(lat, lon, how) { setMe(lat, lon, how, !solo); if (!busy) summary(); }
+function findMe() { // the device places the cross; without its location the time zone's place stays
+  if (APP) return APP.locate(); navigator.geolocation?.getCurrentPosition(p => placed(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only."), () => {}, { maximumAge:600000, timeout:15000 });
+}
 let phone = null;
 function phoneNet() { // what the Android app knows about the connection
   phone = JSON.parse(APP.link()); const k = phone.kind, c = phone.cell; if (k === "cell") link = "cell"; else if (k === "satellite") link = "leo"; else if (link === "cell") link = "home"; $("how").value = link;
@@ -342,8 +358,8 @@ function phoneNet() { // what the Android app knows about the connection
   $("tower").hidden = k !== "cell" || !!c; replan();
 }
 window.echoNative = { // called by the Android app
-  link() { phoneNet(); list(); detail(); },
-  place(p) { p ? (setMe(p[0], p[1], "From your phone. Kept in this app only."), summary()) : say("Location not given", "You can pick your place on the globe instead."); },
+  link(asked) { phoneNet(); list(); detail(); if (asked && phone.kind === "cell" && !phone.cell) say("No tower to show", "Your phone did not name one. It needs precise location allowed and location switched on."); },
+  place(p) { if (p) placed(p[0], p[1], "From your phone. Kept in this app only."); },
   async traced(id, r) { const z = trace; if (!z || z.id !== id) return; const hops = r.hops, t = z.t; if (!hops.some(h => open(h.ip))) { Object.assign(z, { on:false, failed:true, text:"Your network hides its machines. A volunteer's computer can trace the trip instead." }); return detail(); }
     await findPlaces(hops, me.v, t, r.target); if (trace !== z) return; const spots = hops.filter(h => h.v); Object.assign(z, { on:false, from:"Traced by your own phone. ", hops, spots });
     best(t); const w = spots.length > 1 && through(t, spots); if (w && (t.rtt == null || w.min <= t.rtt)) { t.ways = [w, ...t.ways.filter(x => !x.traced)]; t.pick = 0; } list(); detail(); },
@@ -352,8 +368,6 @@ window.echoNative = { // called by the Android app
 };
 function net() { if (APP) return phoneNet(); const c = navigator.connection, k = c && c.type; if (k === "cellular") { link = $("how").value = "cell"; } $("net").textContent = k === "cellular" ? "Your browser says: mobile data." : k === "wifi" ? "Your browser says: Wi-Fi. It cannot see what comes after the Wi-Fi." : k === "ethernet" ? "Your browser says: network cable." : "Your browser does not say, so please choose."; replan(); }
 $("tower").onclick = () => APP.askTower();
-$("loc").onclick = () => { if (APP) { say("Waiting for your phone", "It may ask if this app may see your location."); return APP.locate(); } if (!navigator.geolocation) return say("This browser has no location", "Pick on the globe instead."); say("Waiting for your browser", "It will ask if this page may see your location."); navigator.geolocation.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only."), () => say("Location not given", "You can pick your place on the globe instead."), { maximumAge:600000, timeout:15000 }); };
-$("pick").onclick = () => { picking = !picking; $("pick").setAttribute("aria-pressed", picking); picking ? say("Tap where you are", "The cross moves there.") : where(); };
 $("sea").onclick = () => $("sea").setAttribute("aria-pressed", showSea = !showSea);
 $("replay").onclick = () => { if (T.some(t => t.rtt != null)) play(); };
 $("how").onchange = () => { link = $("how").value; replan(); list(); detail(); summary(); };
@@ -363,7 +377,6 @@ cv.onpointerdown = e => { drag = { x:e.clientX, y:e.clientY, moved:0 }; cv.setPo
 cv.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > 4) aim = null; lon0 -= dx / R * 57; if (e.pointerType === "mouse") lat0 = Math.max(-80, Math.min(80, lat0 + dy / R * 57)); drag.x = e.clientX; drag.y = e.clientY; };
 cv.onpointercancel = () => drag = null;
 cv.onpointerup = e => { const d = drag; drag = null; if (!d || d.moved > 8) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  if (picking) { const X = (x - cx) / R, Y = (cy - y) / R, q = 1 - X * X - Y * Y; if (q < 0) return; const Z = Math.sqrt(q), P = lat0 * RAD, la = Math.asin(Y * Math.cos(P) + Z * Math.sin(P)), lo = lon0 + Math.atan2(X, Z * Math.cos(P) - Y * Math.sin(P)) / RAD; picking = false; $("pick").setAttribute("aria-pressed", false); setMe(la / RAD, ((lo + 540) % 360 + 360) % 360 - 180, "Chosen by you on the globe.", false); return summary(); }
   const h = T.map(t => { const p = view(t.v); return [p[2] > 0 ? Math.hypot(p[0] - x, p[1] - y) : 99, t]; }).sort((a, b) => a[0] - b[0])[0]; if (h[0] < 20) choose(h[1], false); else if (solo) choose(null); };
 
 // First guess for the cross: the device's time zone, read here and not sent anywhere.
@@ -371,11 +384,11 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop().r
 const guess = zone === "Calcutta" || zone === "Kolkata" ? { lat:22, lon:79 } : CITIES.find(c => c.name === (ALSO[zone] || zone)) || { lat:20, lon:-new Date().getTimezoneOffset() / 4 };
 size(); addEventListener("resize", size); if (APP) { $("appNote").hidden = false; $("who").textContent = $("who").textContent.replace("If you ask for a real trace, Globalping gets the name of the country your cross is in, and RIPE NCC", "When you open a city, your phone asks the machines on the way. If you ask a volunteer's computer instead, Globalping gets the name of the country your cross is in. RIPE NCC").replace("stays in this tab", "stays in this app"); }
 net(); if (!APP) navigator.connection?.addEventListener?.("change", () => { net(); list(); detail(); });
-setMe(guess.lat, guess.lon, "Rough guess from your time zone. Put the cross right for better paths."); lon0 = aim[1]; lat0 = aim[0];
+setMe(guess.lat, guess.lon, "Rough guess from your time zone."); lon0 = aim[1]; lat0 = aim[0];
 let drawn = 0; // a still globe is redrawn only now and then, to save the battery
 function frame(now) { if (!document.hidden && now - drawn > (aim || run || busy || drag ? (APP ? 30 : 0) : 250)) { drawn = now; draw(now); } $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-burst(true);
+burst(true); findMe();
 </script>
 <script src="../hello-bar.js" defer></script>
 </body>
