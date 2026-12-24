@@ -182,6 +182,7 @@ nav.rail li.part,.road li.part{font:700 12px var(--display);letter-spacing:.05em
 .gl{margin:0}.gl div{padding:9px 0;border-bottom:1px solid var(--line)}
 .gl dt{font:700 16px var(--display)}.gl dd{margin:0;font-size:16px;line-height:1.5}
 </style>
+<link rel="stylesheet" href="play.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -210,6 +211,31 @@ nav.rail li.part,.road li.part{font:700 12px var(--display);letter-spacing:.05em
   <h1>AI from the ground up</h1>
   <p class="lede">One chapter at a time, as deep as the topic needs. We start with the metal and sand inside a computer and end with how a chatbot thinks. By the end you will know the theory, not just the buzzwords.</p>
 
+<section class="routebox" aria-label="Teen route">
+<h3>New here? Take the teen route</h3>
+<p>Sixteen chapters, one question: how does a machine learn, and how does that become a chatbot? Each has an animation. You guess first, then try it yourself.</p>
+<ol>
+<li><a href="#chapter-27">What machine learning is</a></li>
+<li><a href="#chapter-8">Vectors</a></li>
+<li><a href="#chapter-7">Exponents and logarithms</a></li>
+<li><a href="#chapter-9">Slopes: the derivative</a></li>
+<li><a href="#chapter-13">Gradients: slopes in many directions</a></li>
+<li><a href="#chapter-22">Gradient descent</a></li>
+<li><a href="#chapter-28">Linear regression</a></li>
+<li><a href="#chapter-31">Overfitting and validation</a></li>
+<li><a href="#chapter-33">The artificial neuron</a></li>
+<li><a href="#chapter-34">Backpropagation</a></li>
+<li><a href="#chapter-36">Convolutional networks: seeing</a></li>
+<li><a href="#chapter-38">Attention</a></li>
+<li><a href="#chapter-40">Tokens and language models</a></li>
+<li><a href="#chapter-41">How a chatbot is trained</a></li>
+<li><a href="#chapter-43">Prompts, retrieval and agents</a></li>
+<li><a href="#chapter-48">Evaluation, fairness, safety and law</a></li>
+</ol>
+<a class="btn" id="routeGo" href="#chapter-27">Start the route</a>
+</section>
+<section class="rev" id="todayFive" aria-label="Today’s five questions"></section>
+<details class="fold sort" id="routeSort"><summary>Finished the route? Put its 16 ideas in order from memory</summary></details>
   <h3>How each chapter works</h3>
   <div class="how">
     <div><b>The idea</b>Plain English first. A drawing comes with it.</div>
@@ -5574,7 +5600,7 @@ w = 9,220 ÷ 3,280 = 2.81        b = 248 − 2.81 × 82 = 17.5</pre>
 <p>That is a dot product (<a href="#chapter-8">Chapter 8</a>). You can read the weights: if w₃ = −1.2, each extra year lowers the price by €1,200, <i>if all else stays the same</i>. Take care, though: when two inputs are strongly related, their weights can become meaningless, because the model cannot tell which deserves the credit.</p>
 <p>You can also add x² as an input, and the “line” becomes a curve. It is still called <i>linear</i> regression, because it is linear in the weights.</p>
 <h3 id="c28-5">How good is it?</h3>
-<p><b>R²</b> compares your model with always guessing the average. R² = 1 is perfect, and 0 is no better than the average. For our houses it is about 0.99. (Real houses are messier. These were made up to be tidy.)</p>
+<p><b>R²</b> compares your model with always guessing the average. R² = 1 is perfect, and 0 is no better than the average. For our houses it is about 0.98. (Real houses are messier. These were made up to be tidy.)</p>
 <p>Two warnings. Do not <b>extrapolate</b>: a line through houses of 50 to 120 m² says nothing about a castle. And always look at the picture. In 1973 Francis Anscombe made four data sets with the same means, line and R², one of them a curve, one ruined by a single point.</p>
 <h3 id="c28-6">Keeping weights small</h3>
 <p>With many inputs and few examples, weights can become wild. <b>Ridge</b> regression adds a penalty for large weights: loss + λ × (sum of squared weights). <b>Lasso</b> uses the sum of absolute values and sets many weights to exactly zero, so it also chooses which inputs matter.</p>
@@ -9082,6 +9108,7 @@ for x, y in loader:                      # mini-batches
   paint(); route();
 })();
 </script>
+<script src="play.js" defer></script>
 <script src="../hello-bar.js" defer></script>
 </body>
 </html>
