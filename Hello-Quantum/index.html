@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hello Quantum</title>
+<meta name="description" content="Famous quantum experiments as moving 3D models that you can turn, zoom and change.">
+<meta name="theme-color" content="#07090e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='none' stroke='%234d9aff' stroke-width='6'><ellipse cx='50' cy='50' rx='44' ry='17'/><ellipse cx='50' cy='50' rx='44' ry='17' transform='rotate(60 50 50)'/><ellipse cx='50' cy='50' rx='44' ry='17' transform='rotate(120 50 50)'/></g><circle cx='50' cy='50' r='9' fill='%23ffc04d'/></svg>">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="home">
+  <a class="back" href="../">‹ Hello apps</a>
+  <h1>Hello Quantum</h1>
+  <p class="lead"><span id="count"></span> famous quantum experiments, as moving 3D models. Turn them, zoom in, change something, and see what nature does.</p>
+  <div id="list"></div>
+  <footer><p>The chances, energies and patterns are worked out from the real formulas. Sizes, speeds and colours are changed so that you can see something. The texts were written with an AI and have not been checked by a physicist.</p><p>No account, no tracking. Made with <a href="https://threejs.org">three.js</a>.</p></footer>
+</main>
+<main id="view" hidden>
+  <header><a class="round" href="#" aria-label="All experiments">‹</a><h1 tabindex="-1"></h1></header>
+  <div id="stage">
+    <p id="nogl" hidden>This browser can’t show 3D. Try another browser, or switch on WebGL.</p>
+    <p id="hint">Drag to turn. Pinch or scroll to zoom.</p>
+    <div id="tools"><button id="play" type="button"></button><button id="slow" type="button" aria-pressed="false" title="Slow motion" aria-label="Slow motion">¼</button><button id="in" type="button" aria-label="Closer" title="Closer">+</button><button id="out" type="button" aria-label="Further away" title="Further away">−</button><button id="reset" type="button" aria-label="Back to the first view" title="Back to the first view">⌂</button></div>
+  </div>
+  <div id="panel">
+    <p id="line"></p>
+    <p id="read"></p>
+    <div id="controls"></div>
+    <div id="charts"></div>
+    <section><h2>What you see</h2><p id="see"></p><h2>Try this</h2><p id="tryIt"></p><h2>Why it is strange</h2><p id="why"></p><h2>Good to know</h2><p id="note"></p><p class="dim">Year: <span id="year"></span></p><button id="again" type="button">Start this one again</button></section>
+    <nav><a id="prev" href="#">‹ <span></span></a><a id="next" href="#"><span></span> ›</a></nav>
+  </div>
+</main>
+<script type="module" src="quantum.js"></script>
+</body>
+</html>

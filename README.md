@@ -16,6 +16,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-Mini-Games/` | 100 short games about being human, each on its own page | the pages here; the list and how it was made: [`Hello-Mini-Games/README.md`](Hello-Mini-Games/README.md) |
 | `/Hello-Quantum-Games/` | 53 short games with the rules of quantum physics | the pages here, with the kit of Hello Mini Games; notes: [`Hello-Quantum-Games/README.md`](Hello-Quantum-Games/README.md) |
 | `/Hello-AI-Games/` | 54 short games about artificial intelligence: beat it, be it, teach it | the pages here, with the kit of Hello Mini Games; notes: [`Hello-AI-Games/README.md`](Hello-AI-Games/README.md) |
+| `/Hello-Quantum/` | 26 quantum experiments as moving 3D models | the pages here; what is real and what is simplified: [`Hello-Quantum/README.md`](Hello-Quantum/README.md) |
 | `/Hello-Remote/`, `/Hello-Keyboard/` | demos on a pretend TV and computer; browsers can't do the real thing | the page here |
 | `/Hello-Message/` | downloads only | the page here |
 | `/hello.css` | the look of the WiFi, TV, Remote, Keyboard and Message pages | `hello.css` |
