@@ -14,6 +14,8 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-WiFi/`, `/Hello-TV/` | smaller web editions: Wi-Fi QR code and speed test; clocks, weather, headlines, rates and calendar | the page here. `Hello-WiFi/qrcode.js` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT) |
 | `/Hello-Mini-Tools/` | 100 small tools for new everyday problems, each on its own page | the pages here; the list and how it was made: [`Hello-Mini-Tools/README.md`](Hello-Mini-Tools/README.md) |
 | `/Hello-Mini-Games/` | 100 short games about being human, each on its own page | the pages here; the list and how it was made: [`Hello-Mini-Games/README.md`](Hello-Mini-Games/README.md) |
+| `/Hello-Quantum-Games/` | 53 short games with the rules of quantum physics | the pages here, with the kit of Hello Mini Games; notes: [`Hello-Quantum-Games/README.md`](Hello-Quantum-Games/README.md) |
+| `/Hello-AI-Games/` | 54 short games about artificial intelligence: beat it, be it, teach it | the pages here, with the kit of Hello Mini Games; notes: [`Hello-AI-Games/README.md`](Hello-AI-Games/README.md) |
 | `/Hello-Remote/`, `/Hello-Keyboard/` | demos on a pretend TV and computer; browsers can't do the real thing | the page here |
 | `/Hello-Message/` | downloads only | the page here |
 | `/hello.css` | the look of the WiFi, TV, Remote, Keyboard and Message pages | `hello.css` |
