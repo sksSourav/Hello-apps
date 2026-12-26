@@ -6,12 +6,14 @@ Usage: python3 scripts/railway_weather.py OUT_FOLDER [PREVIOUS_FOLDER]
 A source that fails keeps its file from PREVIOUS_FOLDER. No keys needed; the GFS file needs numpy and eccodes.
 MET Norway doesn't want browsers and phone apps to call it directly, so this job asks for them, at most every 5 hours.
 """
+import concurrent.futures
 import datetime
 import email.utils
 import json
 import os
 import shutil
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -108,37 +110,41 @@ def met(old):
     with open(os.path.join(HERE, "railway_places.json"), encoding="utf-8") as f:
         places = json.load(f)
     before = old.get("places", {})
-    out, fresh, failed, problem = {}, 0, 0, None
-    for code, lat, lon in places:
+    problems = []
+    refused = threading.Event()
+
+    def ask(place):
+        """One station's forecast, as (row, whether MET Norway answered). Keeps the old row when it can't be read."""
+        code, lat, lon = place
         kept = before.get(code)
+        if refused.is_set() or len(problems) > 20:
+            return kept, False
         headers = {"User-Agent": AGENT}
         if kept:
             headers["If-Modified-Since"] = email.utils.formatdate(kept[0], usegmt=True)
         try:
             with urllib.request.urlopen(urllib.request.Request(f"{MET}?lat={lat}&lon={lon}", headers=headers), timeout=30) as answer:
-                changed = email.utils.parsedate_to_datetime(answer.headers["Last-Modified"]).timestamp() if answer.headers["Last-Modified"] else time.time()
-                out[code] = [int(changed), lat, lon, days(json.load(answer)["properties"]["timeseries"])]
-            fresh += 1
-        except urllib.error.HTTPError as error:
-            if error.code != 304:
-                problem = error
-                failed += 1
-            else:
-                fresh += 1
-            if kept:
-                out[code] = kept
-            if error.code in (403, 429):  # refused or too fast: stop asking
-                break
+                sent = answer.headers["Last-Modified"]
+                changed = email.utils.parsedate_to_datetime(sent).timestamp() if sent else time.time()
+                return [int(changed), lat, lon, days(json.load(answer)["properties"]["timeseries"])], True
         except (OSError, ValueError, KeyError) as error:
-            problem = error
-            failed += 1
-            if kept:
-                out[code] = kept
-        if failed > 20:
-            break
-        time.sleep(0.2)
+            status = getattr(error, "code", 0)
+            if status == 304:
+                return kept, True
+            if status in (403, 429):  # refused or too fast: stop asking
+                refused.set()
+            problems.append(error)
+            return kept, False
+        finally:
+            time.sleep(0.3)
+
+    # four at a time stays below 14 requests a second; MET Norway allows 20
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        answers = list(pool.map(ask, places))
+    out = {place[0]: row for place, (row, _) in zip(places, answers) if row}
+    fresh = sum(answered for _, answered in answers)
     if fresh < len(places) * 0.8:
-        raise ValueError(f"only {fresh} of {len(places)} forecasts: {problem}")
+        raise ValueError(f"only {fresh} of {len(places)} forecasts: {problems[:1]}")
     return {"at": int(time.time() * 1000), "places": out}
 
 
