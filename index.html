@@ -23,7 +23,7 @@
   a.app img, a.app .ico { width:64px; height:64px; border-radius:16px; flex:none; background:#000; }
   a.app b { display:block; font-size:19px; }
   a.app span { display:block; color:var(--dim); font-size:14px; }
-  a.app .tag { display:inline-block; margin-top:8px; padding:2px 10px; border-radius:999px; border:1px solid var(--stroke); color:var(--txt); font-size:13px; }
+  a.app span.tag { display:inline-block; margin-top:8px; padding:2px 10px; border-radius:999px; border:1px solid var(--stroke); color:var(--txt); font-size:13px; }
   a.app .tag.full { border-color:#1f4a86; color:#8dbbff; }
   a.app .go { margin-left:auto; color:var(--accent); font-size:22px; flex:none; }
   a.app .ico { border:1px solid var(--stroke); display:grid; place-items:center; color:var(--accent); font-weight:700; font-size:22px; }
@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>Hello apps</h1>
-  <p class="lead">Small, free apps with the same black Hello look. Try them in the browser, or download them from their own page.</p>
+  <p class="lead">Small, free apps with the same black Hello look. Use them in the browser, or download them from their own page.</p>
 
   <a class="app" href="Hello-AI-Learning/">
     <div class="ico" aria-hidden="true">AI</div>
@@ -48,22 +48,12 @@
     <div class="go" aria-hidden="true">›</div>
   </a>
 
-  <a class="app" href="Hello-Mini-Games/">
+  <a class="app" href="Hello-Games/">
     <div class="ico" aria-hidden="true">🎲</div>
-    <div><b>Hello Mini Games</b><span>100 short games about being human: awkward silences, lying clocks, shared blankets. For one, two or more players.</span></div>
+    <div><b>Hello Games</b><span>207 short games in one place: about being human, about quantum physics and about artificial intelligence.</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
-  <a class="app" href="Hello-Quantum-Games/">
-    <div class="ico" aria-hidden="true">🐈</div>
-    <div><b>Hello Quantum Games</b><span>53 short games with the rules of quantum physics: sleepy cats, tunnels, linked particles, secret keys.</span></div>
-    <div class="go" aria-hidden="true">›</div>
-  </a>
-  <a class="app" href="Hello-AI-Games/">
-    <div class="ico" aria-hidden="true">🤖</div>
-    <div><b>Hello AI Games</b><span>54 short games about artificial intelligence: beat a small AI, be one yourself, or teach one.</span></div>
-    <div class="go" aria-hidden="true">›</div>
-  </a>
   <a class="app" href="Hello-Quantum/">
     <div class="ico" aria-hidden="true">⚛️</div>
     <div><b>Hello Quantum</b><span>26 famous quantum experiments as moving 3D models. Turn them, zoom in, and change what happens.</span></div>
@@ -71,11 +61,11 @@
   </a>
 
   <h2 id="apps">Apps</h2>
-  <p class="sub">Each page has the downloads for Android, Windows, macOS and Linux, where they exist.</p>
+  <p class="sub">Some run in the browser. The others have screenshots and a download on their page.</p>
 
   <a class="app" href="Hello-IRCTC-railways/">
     <img src="icons/railways.png" alt="">
-    <div><b>Hello IRCTC Railways</b><span>India's railway map: every station and train route on real tracks, with live weather layers. Search a train or station and see where it runs.</span><span class="tag full">Runs in the browser</span></div>
+    <div><b>Hello IRCTC Railways</b><span>India's railway map: every station and train route on real tracks, with live weather layers. Search a train or station and see where it runs.</span><span class="tag full">Runs in the browser</span> <span class="tag">Android</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
@@ -99,43 +89,43 @@
 
   <a class="app" href="Hello-Swiss-Meter/">
     <img src="icons/swissmeter.png" alt="">
-    <div><b>Hello Swiss Meter</b><span>Sound, vibration, compass and speed on one dial. The installed app adds Wi-Fi, Bluetooth and a 3D vehicle view.</span><span class="tag full">Runs in the browser</span></div>
+    <div><b>Hello Swiss Meter</b><span>Sound, vibration, compass and speed on one dial. The app also shows Wi-Fi, Bluetooth and a 3D vehicle.</span><span class="tag">Demo in the browser</span> <span class="tag">Android</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-Debloat/">
     <img src="icons/debloat.png" alt="">
-    <div><b>Hello Debloat</b><span>Remove unwanted apps from an Android phone or TV over a USB cable.</span><span class="tag full">Runs in Chrome or Edge on a computer</span></div>
+    <div><b>Hello Debloat</b><span>See every app on an Android phone or TV, and remove the ones you do not want.</span><span class="tag">Android, Windows, Mac, Linux</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-WiFi/">
     <img src="icons/wifi.png" alt="">
-    <div><b>Hello WiFi</b><span>Make a QR code that lets guests join your Wi-Fi, and test your speed. The installed app adds the hotspot switch and VPN.</span><span class="tag">Smaller version in the browser</span></div>
+    <div><b>Hello WiFi</b><span>Hotspot, Wi-Fi and VPN in one place, with a QR code that lets guests join.</span><span class="tag">Android, Windows, Mac, Linux</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-TV/">
     <img src="icons/tv.png" alt="">
-    <div><b>Hello TV</b><span>A quiet home screen for Android TV: clocks, weather, headlines, exchange rates and a calendar.</span><span class="tag">Smaller version in the browser</span></div>
+    <div><b>Hello TV</b><span>A quiet home screen for Android TV: clocks, weather, headlines, exchange rates and a calendar.</span><span class="tag">Android TV</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-Remote/">
     <img src="icons/remote.png" alt="">
-    <div><b>Hello Remote</b><span>Remote control for TVs, streaming sticks and air conditioners, over Wi-Fi, Bluetooth and infrared.</span><span class="tag">Demo in the browser</span></div>
+    <div><b>Hello Remote</b><span>Remote control for TVs, streaming sticks and air conditioners, over Wi-Fi, Bluetooth and infrared.</span><span class="tag">Android</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-Keyboard/">
     <img src="icons/keyboard.png" alt="">
-    <div><b>Hello Keyboard</b><span>Turns an Android phone into a Bluetooth keyboard and touchpad for your computer or TV.</span><span class="tag">Demo in the browser</span></div>
+    <div><b>Hello Keyboard</b><span>Turns an Android phone into a Bluetooth keyboard and touchpad for your computer or TV.</span><span class="tag">Android</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 
   <a class="app" href="Hello-Message/">
     <img src="icons/message.png" alt="">
-    <div><b>Hello-Message</b><span>Sends encrypted messages between Android phones over Bluetooth, Wi-Fi, ultrasound, light and more.</span><span class="tag">Download only</span></div>
+    <div><b>Hello-Message</b><span>Sends encrypted messages between Android phones over Bluetooth, Wi-Fi, ultrasound, light and more.</span><span class="tag">Android</span></div>
     <div class="go" aria-hidden="true">›</div>
   </a>
 

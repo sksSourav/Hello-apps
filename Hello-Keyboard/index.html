@@ -5,129 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Hello Keyboard</title>
-<meta name="description" content="Try the keys and touchpad of Hello Keyboard on a pretend computer, then download the app.">
+<meta name="description" content="Your Android phone as a Bluetooth keyboard and touchpad. For Android phones.">
 <link rel="icon" href="../icons/keyboard.png">
 <link rel="stylesheet" href="../hello.css">
-<style>
-  .pc { position:relative; aspect-ratio:16/9; border:8px solid #1c1c1c; border-radius:14px; overflow:hidden; background:linear-gradient(160deg, #16324a, #0a0f16 75%); }
-  .note { position:absolute; left:5%; top:8%; width:56%; height:78%; background:#f4f1e6; color:#1b1b1b; border-radius:8px; padding:10px 14px; overflow:hidden; font-size:15px; }
-  .note b { display:block; font-size:13px; color:#5c5746; }
-  #text { white-space:pre-wrap; overflow-wrap:anywhere; } #text i { border-left:2px solid #2563c9; margin:0 -1px; }
-  .icon { position:absolute; right:7%; width:24%; padding:14px 4px; text-align:center; font-size:14px; background:#ffffff1c; border:2px solid transparent; border-radius:10px; }
-  #i0 { top:10%; } #i1 { top:44%; } .icon.on { border-color:#fff; background:#2a5caa; }
-  .osd { position:absolute; left:50%; bottom:5%; transform:translateX(-50%); background:#000c; border-radius:10px; padding:5px 12px; font-size:14px; white-space:nowrap; } .osd:empty { display:none; }
-  #mouse { position:absolute; width:14px; height:21px; left:0; top:0; }
-  .phone { display:flex; flex-direction:column; gap:8px; max-width:480px; width:100%; align-self:center; }
-  .pad { height:170px; background:#000; border:1px solid var(--stroke); border-radius:14px; display:grid; place-items:center; color:var(--dim); font-size:14px; text-align:center; padding:12px; touch-action:none; cursor:crosshair; user-select:none; }
-  .pad.down { border-color:var(--accent); }
-  .krow { display:flex; gap:6px; } .krow button { padding:11px 2px; min-width:0; min-height:46px; font-size:15px; } .krow button[aria-pressed="true"] { background:var(--accent); color:#000; }
-</style>
 </head>
 <body>
 <main>
   <a class="back" href="../">‹ Hello apps</a>
-  <div class="title"><img src="../icons/keyboard.png" alt=""><div><h1>Hello Keyboard</h1><p class="dim">Your Android phone as a Bluetooth keyboard and touchpad.</p></div></div>
-  <p class="demo"><b>This is a demo.</b> It controls the pretend computer below, not a real one. A web page can't act as a Bluetooth keyboard, so the real keyboard needs the Android app.</p>
-  <div class="pc" id="pc" role="img" aria-label="Pretend computer screen">
-    <div class="note"><b>Notes</b><div id="text"></div></div>
-    <div class="icon" id="i0">Music</div><div class="icon" id="i1">Photos</div>
-    <div class="osd" id="osd"></div>
-    <svg id="mouse" viewBox="0 0 12 18" aria-hidden="true"><path d="M1 1v14l3.500-3.300L7 17l2.200-1L6.800 11H11z" fill="#fff" stroke="#000"/></svg>
-  </div>
-  <div class="card phone">
-    <div class="pad" id="pad" aria-label="Touchpad"><span>Slide here to move the pointer, tap to click</span></div>
-    <div class="krow"><button type="button" data-k="esc" style="flex:1.2">Esc</button><button type="button" data-k="f5" style="flex:1">F5</button><button type="button" data-k="home" style="flex:1.2">Home</button><button type="button" data-k="end" style="flex:1.1">End</button><button type="button" data-k="del" aria-label="Delete" style="flex:1.1">Del</button><button type="button" data-k="bksp" aria-label="Backspace" style="flex:1.2">⌫</button></div>
-    <div class="krow"><button type="button" data-k="mute" style="flex:1.2">Mute</button><button type="button" data-k="vol-" aria-label="Volume down" style="flex:1.2">Vol −</button><button type="button" data-k="vol+" aria-label="Volume up" style="flex:1.2">Vol +</button><button type="button" data-k="play" aria-label="Play or pause" style="flex:1.1">▶❚❚</button></div>
-    <input id="type" placeholder="Type here with your keyboard" aria-label="Type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <div class="krow"><button type="button" data-k="tab" style="flex:1.2">Tab</button><button type="button" data-k="shift" aria-label="Shift" style="flex:1">⇧</button><button type="button" data-k="enter" aria-label="Enter" style="flex:1.6">⏎</button><button type="button" data-k="left" aria-label="Left" style="flex:1.2">◀</button><button type="button" data-k="right" aria-label="Right" style="flex:1.2">▶</button></div>
+  <div class="title"><img src="../icons/keyboard.png" alt=""><div><h1>Hello Keyboard</h1><p class="dim">Your Android phone as a Bluetooth keyboard and touchpad. For Android phones.</p></div></div>
+  <div class="shots">
+    <figure><img src="typing.webp" width="640" height="1198" alt="Hello Keyboard with the touchpad and the phone keyboard open"><figcaption>Type with your own phone keyboard</figcaption></figure>
+    <figure><img src="keys.webp" width="640" height="1060" alt="Hello Keyboard with a large touchpad and rows of extra keys"><figcaption>A larger touchpad, with function and media keys</figcaption></figure>
   </div>
   <section class="card">
-    <h2>In the Android app</h2>
+    <h2>What it does</h2>
     <ul>
       <li>Works with any computer, tablet or TV that accepts a Bluetooth keyboard. Nothing to install there.</li>
-      <li>Types with your own phone keyboard, with F1 to F12, Ctrl, Alt, Shift, arrows and media keys.</li>
+      <li>Has F1 to F12, Ctrl, Alt, Shift, arrows and media keys.</li>
       <li>Two fingers scroll. Three fingers switch apps or show the desktop.</li>
       <li>The phone must support the Bluetooth keyboard profile (HID device).</li>
     </ul>
   </section>
   <div id="hello-download"></div>
 </main>
-<script>
-"use strict";
-const $ = (id) => document.getElementById(id);
-let text = "Hello! ", caret = text.length, x = 0.5, y = 0.6, vol = 12, mute = false, playing = false, shift = false, gone;
-const osd = (t) => { $("osd").textContent = t; clearTimeout(gone); gone = setTimeout(() => { $("osd").textContent = ""; }, 1500); };
-
-function draw() {
-  $("text").replaceChildren(text.slice(0, caret), document.createElement("i"), text.slice(caret));
-  $("mouse").style.transform = `translate(${x * $("pc").clientWidth}px, ${y * $("pc").clientHeight}px)`;
-}
-function type(s) {
-  if (text.length + s.length > 300) { osd("The note is full"); return; }
-  text = text.slice(0, caret) + s + text.slice(caret); caret += s.length; draw();
-}
-function rub(back) {
-  if (back ? !caret : caret === text.length) return;
-  const at = back ? caret - 1 : caret;
-  text = text.slice(0, at) + text.slice(at + 1); caret = at; draw();
-}
-function press(k) {
-  const go = (to) => { caret = Math.max(0, Math.min(text.length, to)); draw(); };
-  switch (k) {
-    case "bksp": return rub(true);
-    case "del": return rub(false);
-    case "enter": return type("\n");
-    case "tab": return type("    ");
-    case "left": return go(caret - 1);
-    case "right": return go(caret + 1);
-    case "home": return go(0);
-    case "end": return go(text.length);
-    case "shift": shift = !shift; document.querySelector('[data-k="shift"]').setAttribute("aria-pressed", shift); return;
-    case "mute": mute = !mute; return osd(mute ? "Sound off" : "Sound on");
-    case "vol+": case "vol-": mute = false; vol = Math.max(0, Math.min(40, vol + (k === "vol+" ? 1 : -1))); return osd("Volume " + vol);
-    case "play": playing = !playing; return osd(playing ? "Playing" : "Paused");
-    default: osd(k === "esc" ? "Esc" : k.toUpperCase());
-  }
-}
-document.querySelector(".phone").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) { if (navigator.vibrate) navigator.vibrate(10); press(b.dataset.k); } });
-
-// What is typed goes straight on to the pretend computer, like in the app. The box itself stays empty.
-$("type").addEventListener("beforeinput", (e) => { if (e.inputType === "deleteContentBackward" && !$("type").value) rub(true); });
-$("type").addEventListener("input", (e) => {
-  if (e.isComposing) return;
-  const s = $("type").value; $("type").value = "";
-  if (s) { type(shift ? s.toUpperCase() : s); if (shift) press("shift"); }
-});
-$("type").addEventListener("compositionend", () => { const s = $("type").value; $("type").value = ""; if (s) type(shift ? s.toUpperCase() : s); });
-$("type").addEventListener("keydown", (e) => {
-  const k = { Enter: "enter", ArrowLeft: "left", ArrowRight: "right", Home: "home", End: "end", Delete: "del", Backspace: "bksp" }[e.key];
-  if (k && !e.isComposing) { e.preventDefault(); press(k); }
-});
-
-let last = null, moved = 0;
-const pad = $("pad");
-pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); last = e; moved = 0; pad.classList.add("down"); });
-pad.addEventListener("pointermove", (e) => {
-  if (!last || e.pointerId !== last.pointerId) return;
-  const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
-  last = e; moved += Math.abs(dx) + Math.abs(dy);
-  x = Math.max(0, Math.min(0.97, x + 1.6 * dx / $("pc").clientWidth)); y = Math.max(0, Math.min(0.93, y + 1.6 * dy / $("pc").clientHeight));
-  draw();
-});
-const end = (e) => { if (!last) return; last = null; pad.classList.remove("down"); if (e.type === "pointerup" && moved < 8) click(); };
-pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end);
-function click() {
-  const pc = $("pc").getBoundingClientRect(), px = pc.left + 8 + x * $("pc").clientWidth, py = pc.top + 8 + y * $("pc").clientHeight;
-  let hit = "";
-  for (const id of ["i0", "i1"]) {
-    const r = $(id).getBoundingClientRect(), on = px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
-    $(id).classList.toggle("on", on); if (on) hit = $(id).textContent;
-  }
-  osd(hit ? hit + " opened" : "Click");
-}
-addEventListener("resize", draw);
-draw();
-</script>
 <script src="../hello-download.js" data-app="keyboard" defer></script>
 <script src="../hello-bar.js" defer></script>
 </body>

@@ -12,34 +12,29 @@
   "use strict";
   const me = document.currentScript;
   const HOME = new URL(".", me.src).href;
-  const PLATFORMS = [["android", "Android"], ["ios", "iPhone / iPad"], ["windows", "Windows"], ["mac", "macOS"], ["linux", "Linux"]];
+  const PLATFORMS = [["android", "Android"], ["ios", "iPhone"], ["windows", "Windows"], ["mac", "macOS"], ["linux", "Linux"]];
   const DESKTOP = ["windows", "mac", "linux"];
-  // apk: Android file prefix; desk: [Windows/macOS file prefix, Linux package prefix]; ios: built for iPhone/iPad
+  // on: the systems the app is made for (the others are not shown); apk: Android file prefix;
+  // desk: [Windows/macOS file prefix, Linux package prefix]
   const APPS = {
-    railways: { name: "Hello Railways", apk: "Hello-Railways-", desk: ["HelloRailways-", "hello-railways-"], ios: true, web: true,
-      deskNote: "Opens the map in your browser, served from your own computer." },
-    nsebse: { name: "Hello Nsebse", apk: "Hello-Nsebse-", desk: ["HelloNsebse-", "hello-nsebse-"], ios: true, web: true },
-    remote: { name: "Hello Remote", apk: "Hello-Remote-", desk: ["HelloRemote-", "hello-remote-"], ios: true },
-    swissmeter: { name: "Hello Swiss Meter", apk: "Hello-Swiss-Meter-", desk: ["HelloSwissMeter-", "hello-swissmeter-"], ios: true, web: true },
-    wifi: { name: "Hello WiFi", apk: "Hello-WiFi-", desk: ["HelloWiFi-", "hello-wifi-"],
-      no: { ios: "iPhone does not let apps read Wi-Fi details or switch the hotspot." } },
-    debloat: { name: "Hello Debloat", apk: "Hello-Debloat-", desk: ["HelloDebloat-", "hello-debloat-"],
-      no: { ios: "An iPhone cannot run adb to reach another device." } },
-    keyboard: { name: "Hello Keyboard", apk: "Hello-Keyboard-",
-      no: { ios: "iPhone does not let apps act as a Bluetooth keyboard.", desktop: "It turns a phone into a keyboard, so it needs Android." } },
-    message: { name: "Hello-Message", apk: "Hello-Message-", apkNote: "Its small AI (217 MB) downloads later, on Wi-Fi.",
-      no: { ios: "It is made for Android only.", desktop: "It is made for Android only." } },
-    tv: { name: "Hello TV", apk: "Hello-TV-", apkNote: "For Android TV (install with a USB stick or adb).",
-      no: { ios: "It is for Android TV.", desktop: "It is for Android TV." } },
+    railways: { name: "Hello Railways", on: ["android", "ios"], apk: "Hello-Railways-", web: true },
+    remote: { name: "Hello Remote", on: ["android", "ios"], apk: "Hello-Remote-" },
+    swissmeter: { name: "Hello Swiss Meter", on: ["android", "ios"], apk: "Hello-Swiss-Meter-", iosName: "iPhone / iPad" },
+    wifi: { name: "Hello WiFi", on: ["android", ...DESKTOP], apk: "Hello-WiFi-", desk: ["HelloWiFi-", "hello-wifi-"] },
+    debloat: { name: "Hello Debloat", on: ["android", ...DESKTOP], apk: "Hello-Debloat-", desk: ["HelloDebloat-", "hello-debloat-"] },
+    keyboard: { name: "Hello Keyboard", on: ["android"], apk: "Hello-Keyboard-" },
+    message: { name: "Hello-Message", on: ["android"], apk: "Hello-Message-", apkNote: "Its small AI (217 MB) downloads later, on Wi-Fi." },
+    tv: { name: "Hello TV", on: ["android"], androidName: "Android TV", apk: "Hello-TV-", apkNote: "Install it with a USB stick or adb." },
   };
   const app = APPS[me.dataset.app];
+  const SYSTEMS = PLATFORMS.filter(([p]) => app.on.includes(p)).map(([p, n]) => [p, app[p + "Name"] || n]);
 
   const place = document.getElementById("hello-download");
   const host = place || document.createElement("div");
   const root = host.attachShadow({ mode: "open" });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const body = `<h2 id="h">Download ${esc(app.name)}</h2>
-  <div class="chips" role="group" aria-label="System">${PLATFORMS.map(([p, n]) => `<button type="button" data-p="${p}" aria-pressed="false">${n}</button>`).join("")}</div>
+  <div class="chips" role="group" aria-label="System">${SYSTEMS.map(([p, n]) => `<button type="button" data-p="${p}" aria-pressed="false">${n}</button>`).join("")}</div>
   <div class="files" aria-live="polite"><p class="meta">Loading…</p></div>
   <p class="note"></p>
   <p class="foot">Free. Check a download against its SHA-256 (all in <a href="${HOME}download/files/SHA256SUMS.txt">SHA256SUMS.txt</a>). The apps are not signed by Apple,
@@ -130,7 +125,7 @@ ${place ? `<section aria-labelledby="h">${body}</section>` : `<dialog aria-label
 
   const NOTES = {
     android: "<b>Installing an APK:</b> open the downloaded file and allow your browser or file manager to install apps when Android asks (Settings › Install unknown apps). Updates install over the old version.",
-    ios: "<b>Not available to download yet.</b> This app is built for iPhone and iPad, but Apple only lets people install apps from the App Store or TestFlight, which needs a paid Apple developer account.",
+    ios: "<b>Not available to download yet.</b> The app is built, but Apple only lets people install apps from the App Store or TestFlight, which needs a paid Apple developer account.",
     windows: "<b>Windows 10 / 11:</b> run the .msi. If SmartScreen warns, choose More info › Run anyway. The .zip runs without installing.",
     mac: "<b>macOS 13 or later</b> (Apple silicon and Intel): open the .dmg and drag the app to Applications. The first time, right-click the app and choose Open.",
     linux: "<b>Linux:</b> <code>sudo apt install ./hello-….deb</code> or <code>sudo dnf install ./hello-….rpm</code>, or unpack the .tar.gz and run the program. x64 is most PCs; arm64 is for ARM boards and laptops."
@@ -138,24 +133,22 @@ ${place ? `<section aria-labelledby="h">${body}</section>` : `<dialog aria-label
 
   function render(plat) {
     root.querySelectorAll(".chips button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.p === plat));
-    const name = PLATFORMS.find((p) => p[0] === plat)[1], r = plat === "ios" ? null : filesFor(app, plat);
+    const r = plat === "ios" ? null : filesFor(app, plat);
     let html, note = "";
     if (r) {
-      const extra = plat === "android" ? app.apkNote : app.deskNote;
-      html = `<p class="meta">Version ${esc(r.ver)}${extra ? ". " + esc(extra) : ""}</p>` + r.rows.join("");
+      html = `<p class="meta">Version ${esc(r.ver)}${plat === "android" && app.apkNote ? ". " + esc(app.apkNote) : ""}</p>` + r.rows.join("");
       note = NOTES[plat];
-    } else if (plat === "ios" && app.ios) {
+    } else if (plat === "ios") {
       html = `<p>${NOTES.ios}${app.web ? " Until then, use it in your browser on this page." : ""}</p>`;
     } else {
-      const why = app.no && (app.no[plat] || (DESKTOP.includes(plat) && app.no.desktop));
-      html = `<p>Not available for ${esc(name)}. ${esc(why || "")}</p>`;
+      html = "<p>No file for this system yet.</p>";
     }
     $(".files").innerHTML = html;
     $(".note").innerHTML = note; $(".note").hidden = !note;
   }
 
   let plat = guess();
-  if (!app.desk && !app.ios) plat = "android";   // the other systems have nothing to offer
+  if (!app.on.includes(plat)) plat = app.on[0];
   $(".chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && DATA) render(plat = b.dataset.p); });
   let asked = false;
   function load() {

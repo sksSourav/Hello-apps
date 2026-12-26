@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Hello Swiss Meter (web)</title>
+<title>Hello Swiss Meter demo</title>
+<meta name="description" content="A demo of the Hello Swiss Meter dial with pretend readings. The real app is for Android phones, iPhone and iPad.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -15,70 +16,38 @@
   body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.35 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 12px 28px; display:flex; flex-direction:column; gap:12px; }
   #dash { width: 100%; aspect-ratio: 900 / 920; display:block; }
-  .row { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
   #motion { width: 100%; display:block; }
   .meter { position: relative; }
   .meter .corner { position: absolute; top: 10px; padding: 7px 12px; font-size: 14px; border-radius: 12px; }
   .meter .corner.left { left: 10px; } .meter .corner.right { right: 10px; }
   button { background: var(--btn); color: var(--txt); border: 1px solid var(--stroke); border-radius: 14px; padding: 16px; font: inherit; font-size: 20px; cursor: pointer; }
-  button.rec { color: var(--red); }
   .dim { color: var(--dim); font-size: 15px; margin: 0; }
-  h2 { font-size: 26px; margin: 10px 0 0; }
-  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .sensor { border: 1px solid var(--stroke); background: var(--card); border-radius: 16px; padding: 12px 16px; }
-  .sensor b { display:block; font-size: 17px; } .sensor span { color: var(--dim); font-size: 15px; font-variant-numeric: tabular-nums; }
-  .sensor.missing { border-color: var(--red); background: #1a0a0a; } .sensor.missing b, .sensor.missing span { color: var(--red); }
-  .sensor.blocked { border-color: #6b4a00; } .sensor.blocked span { color: #ffb020; }
-  .sensor.live b::after { content: " ●"; color: #34c759; font-size: 12px; vertical-align: middle; }
-  .sensor button.allow { display:block; margin-top: 8px; padding: 7px 16px; font-size: 15px; border-radius: 12px; color: #fff; background: var(--accent); border-color: var(--accent); }
-  .sensor button.allow[hidden] { display:none; }
+  h1 { font-size:30px; line-height:1.15; margin:0; letter-spacing:-.5px; }
+  .demo { border:1px solid #6b4a00; background:#1d1503; color:#ffd48a; border-radius:14px; padding:12px 14px; margin:0; }
+  .demo b { color:#ffe2ad; }
 </style>
 </head>
 <body>
 <main>
 <a href="../" style="align-self:flex-start;padding:6px 0;color:#9a9a9a;text-decoration:none;font-size:15px">‹ Hello apps</a>
 
-  <div class="meter"><canvas id="motion"></canvas><button id="rec" class="rec corner left">● Record</button><button id="pause" class="corner right">❚❚ Pause</button></div>
-  <p class="dim">Middle: the globe marks where you are. Green ring: GPS direction of travel, while you move. Red ring: compass. Grey ring: frequency graph of each reading (browsers give magnetic, light, sound and vibration). Blue arc: speed (white arrow, 0 to 300 km/h) and acceleration (orange arrow). Lower corners: gimbal and level, following the phone's tilt.</p>
-  <button id="start">▶ Start</button>
-  <p class="dim" id="recInfo">Start asks for every sensor this browser has (or allow them one at a time under "Sensors in this browser"). Everything is analysed in this browser; nothing is sent. Record saves a screen video (the browser asks which screen or tab) and every reading as CSV to your downloads. Pause freezes the screen.</p>
-  <canvas id="dash"></canvas>
-  <h2>Sensors in this browser</h2>
-  <p class="dim" id="sumLine">red = not in this browser</p>
-  <div class="grid" id="grid"></div>
-  <p class="dim">Not in a browser: Wi-Fi networks, Bluetooth signal, mobile cells and satellites. Use the Android or desktop app for them.</p>
+  <h1>Hello Swiss Meter</h1>
+  <p class="demo"><b>This is a demo.</b> Every reading is pretend. The page uses no sensors and asks for no permissions. The real meter is an app for Android phones, iPhone and iPad.</p>
+  <div class="meter"><canvas id="motion" role="img" aria-label="Demo of the Swiss Meter dial"></canvas><button id="pause" class="corner right">❚❚ Pause</button></div>
+  <p class="dim">Middle: the globe marks where you are. Green ring: GPS direction of travel, while you move. Red ring: compass. Grey ring: frequency graph of each reading. Blue arc: speed (white arrow) and acceleration (orange arrow).</p>
+  <canvas id="dash" role="img" aria-label="Demo of the Swiss Meter dashboard"></canvas>
 <div id="hello-download"></div>
 </main>
 <script>
 "use strict";
-// Same analysis as the Android app: mean-removed, Hann-windowed FFT; 120 log bins for sound.
+// A demo: the drawing is the Android app's, the readings are made up in pretend() at the end of this script.
 const $ = id => document.getElementById(id);
-let running = false, audioCtx, analyser, freqBuf, vibRing = [], vibTimes = [], sensors = [], geoWatch, raf;
 let soundSpec = new Float32Array(0), vibSpec = new Float32Array(0), vibHz = NaN;
-const BINS = 120, F0 = 30, F1 = 20000;
-
-function fftAmp(x) {
-  const n = x.length, re = new Float64Array(n), im = new Float64Array(n);
-  let mean = 0; for (const v of x) mean += v; mean /= n;
-  for (let i = 0; i < n; i++) re[i] = (x[i] - mean) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
-  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
-    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
-      for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr; } }
-  }
-  const out = new Float32Array(n / 2 + 1), scale = 2 / (n * 0.5);
-  for (let i = 0; i <= n / 2; i++) out[i] = Math.hypot(re[i], im[i]) * scale;
-  return out;
-}
-
-function note(hz) { const N = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]; const n = Math.round(12 * Math.log2(hz / 440)) + 69; return n < 0 ? "" : ` (${N[n % 12]}${Math.floor(n / 12) - 1})`; }
 
 // ---------- the dashboard, drawn exactly like the Android app's Dash.java (900 x 920 design) ----------
 const C = { BG: "#111A22", GRID: "#26323C", TXT: "#E6EDF3", GREY: "#8C99A6", PINK: "#E8508A", BLUE: "#2F7FE0", AMBER: "#D4900A",
   SALMON: "#F08080", GREEN: "#13A889", TRACK: "#26323C", BASE: "#3A4752" };
-let paused = false, magUT = NaN, lux = NaN, lat = NaN, lon = NaN, soundHz = NaN, magHist = [], status = "Press Start";
+let paused = false, magUT = NaN, lux = NaN, lat = NaN, lon = NaN, soundHz = NaN, magHist = [], status = "Demo, pretend readings";
 const FONT = 'Roboto, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 function txt(g, s, x, y, size, color, bold, align) {
@@ -120,9 +89,10 @@ function drawDash() {
   grid(g, 36, 222, 202, 348); line(g, norm(magHist), 36, 222, 202, 348, C.PINK);
   txt(g, "60 s", 36, 376, 19, C.GREY); txt(g, "now", 202, 376, 19, C.GREY, false, "right"); txt(g, "//", 218, 356, 22, C.GREY, false, "center");
 
-  head(g, "Radio", "n/a", 236, 110);
+  head(g, "Radio", "4 signals", 236, 110);
   grid(g, 236, 222, 664, 348);
-  txt(g, "Browsers can't see radios", 450, 300, 19, C.GREY, false, "center");
+  // pretend signals: two mobile bands and two Wi-Fi bands (MHz, strength)
+  for (const [f, v] of [[800, 0.55], [1800, 0.4], [2437, 0.75], [5500, 0.6]]) { const x = 236 + 428 * Math.log(f / 600) / Math.log(12); rrect(g, x - 9, 348 - v * 126, 18, v * 126, 5, C.BLUE); }
   [[700, "0.7"], [1000, "1"], [2000, "2"], [3000, "3"], [5000, "5 GHz"]].forEach(([f, l], i) =>
     txt(g, l, 236 + 428 * Math.log(f / 600) / Math.log(12), 376, 19, C.GREY, false, i ? "center" : "left"));
   txt(g, "//", 682, 356, 22, C.GREY, false, "center");
@@ -138,207 +108,23 @@ function drawDash() {
   g.fillStyle = C.AMBER; g.beginPath(); g.arc(Math.min((fx(430e12) + fx(750e12)) / 2, 857), 404, 7, 0, 7); g.fill();
   ["1 Hz", "1 kHz", "1 MHz", "1 GHz", "1 THz", "1 PHz"].forEach((l, i) => txt(g, l, fx(10 ** (i * 3)), 436, 19, C.GREY, false, i === 0 ? "left" : i === 5 ? "right" : "center"));
 
-  head(g, "Sound", analyser ? hzText(soundHz).replace("n/a", "quiet") : "n/a", 36, 495);
+  head(g, "Sound", hzText(soundHz), 36, 495);
   g.fillStyle = "#2C3943"; g.fillRect(36, 548, 476, 147);
   grid(g, 36, 548, 512, 695); line(g, soundSpec, 36, 548, 512, 695, C.SALMON);
   [[100, "100 Hz"], [1000, "1 kHz"], [10000, "10 kHz"]].forEach(([f, l]) => txt(g, l, 36 + 476 * Math.log(f / 30) / Math.log(20000 / 30), 720, 19, C.GREY, false, "center"));
 
-  head(g, "Vibration", vibRing.length ? hzText(vibHz).replace("n/a", "still") : "n/a", 548, 495);
+  head(g, "Vibration", hzText(vibHz), 548, 495);
   grid(g, 548, 560, 865, 695); line(g, vibSpec, 548, 560, 865, 695, C.GREEN);
   txt(g, "0", 548, 720, 19, C.GREY); txt(g, "max", 865, 720, 19, C.GREY, false, "right");
 
   g.strokeStyle = C.GRID; g.lineWidth = 1.5; g.beginPath(); g.moveTo(36, 748); g.lineTo(865, 748); g.stroke();
-  const conn = navigator.connection, mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
-  const tiles = [["CPU", cores ? `${cores} cores` : "n/a", "load not in browsers"], ["GPU", "n/a", "not in browsers"],
-    ["RAM", mem ? `${mem} GB` : "n/a", mem ? "about" : "not in browsers"],
-    ["Network", conn && conn.downlink ? `${conn.downlink} Mb/s` : "n/a", conn && conn.effectiveType ? conn.effectiveType : "not in browsers"],
-    ["Temperature", "n/a", "not in browsers"]];
+  const tiles = [["CPU", "23 %", "pretend"], ["GPU", "11 %", "pretend"], ["RAM", "58 %", "pretend"], ["Network", "4.2 Mb/s", "pretend"], ["Temperature", "31 °C", "pretend"]];
   const tile = (865 - 36) / 5;
   tiles.forEach(([l, v, sub], i) => { const x = 36 + i * tile;
     txt(g, l, x, 782, 20, C.GREY); txt(g, v, x, 814, i === 3 || i === 0 ? 23 : 27, C.TXT, true); txt(g, sub, x, 838, 15, C.GREY);
     g.strokeStyle = C.BASE; g.beginPath(); g.moveTo(x, 900); g.lineTo(x + tile - 18, 900); g.stroke(); });
 }
 
-async function startSound() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    audioCtx = new AudioContext();
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 8192; analyser.smoothingTimeConstant = 0;
-    audioCtx.createMediaStreamSource(stream).connect(analyser);
-    freqBuf = new Float32Array(analyser.frequencyBinCount);
-  } catch (e) { setSensor("Microphone", isDenied(e) ? false : null); }
-}
-
-function readSound() {
-  if (!analyser) return;
-  analyser.getFloatFrequencyData(freqBuf);           // dBFS per bin
-  const binHz = audioCtx.sampleRate / analyser.fftSize, s = new Float32Array(BINS);
-  let peak = -1, pdb = -200;
-  for (let i = Math.floor(50 / binHz); i < freqBuf.length && i * binHz <= 20000; i++) if (freqBuf[i] > pdb) { pdb = freqBuf[i]; peak = i; }
-  for (let b = 0; b < BINS; b++) {
-    const lo = F0 * Math.pow(F1 / F0, b / BINS), hi = F0 * Math.pow(F1 / F0, (b + 1) / BINS);
-    const i0 = Math.floor(lo / binHz), i1 = Math.max(i0, Math.ceil(hi / binHz));
-    let m = -200; for (let i = i0; i <= i1 && i < freqBuf.length; i++) m = Math.max(m, freqBuf[i]);
-    const v = Math.max(0, Math.min(1, (m + 110) / 90));
-    s[b] = soundSpec.length === BINS ? soundSpec[b] * 0.4 + v * 0.6 : v;
-  }
-  soundSpec = s;
-  soundHz = peak > 0 && pdb > -85 ? peak * binHz : NaN;
-}
-
-function onMotion(e) {
-  const a = e.accelerationIncludingGravity;
-  if (!a || a.x == null) return;
-  vibRing.push(Math.hypot(a.x, a.y, a.z)); vibTimes.push(performance.now());
-  // white arrow on the speedometer: gravity-free acceleration, smoothed over about a quarter second
-  const la = e.acceleration, m = la && la.x != null ? Math.hypot(la.x, la.y, la.z) : Math.abs(Math.hypot(a.x, a.y, a.z) - 9.81);
-  linAccT = isNaN(linAccT) ? m : linAccT + (m - linAccT) * 0.08;
-  if (vibRing.length > 256) { vibRing.shift(); vibTimes.shift(); }
-}
-
-function readVib() {
-  const n = vibRing.length >= 256 ? 256 : vibRing.length >= 128 ? 128 : 0;
-  if (!n) return;
-  const x = vibRing.slice(-n), dt = (vibTimes[vibTimes.length - 1] - vibTimes[vibTimes.length - n]) / 1000;
-  if (dt <= 0) return;
-  const fs = (n - 1) / dt, a = fftAmp(x);
-  let max = 1e-6, pk = 1; for (let i = 1; i < a.length; i++) if (a[i] > max) { max = a[i]; pk = i; }
-  const s = new Float32Array(a.length - 1); for (let i = 1; i < a.length; i++) s[i - 1] = Math.min(1, a[i] / Math.max(max, 0.05));
-  vibSpec = s; vibHz = max > 0.02 ? pk * fs / n : NaN;
-
-}
-
-async function startMotion() {
-  try {
-    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-      if (await DeviceMotionEvent.requestPermission() !== "granted") throw "denied";   // iPhone / iPad ask first
-    }
-    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      try { await DeviceOrientationEvent.requestPermission(); } catch {}
-    }
-    addEventListener("ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation", onOrient);
-    if (typeof DeviceMotionEvent === "undefined") throw 0;
-    addEventListener("devicemotion", onMotion);
-    setTimeout(() => {
-      if (!vibRing.length) { setSensor("Accelerometer", null); setSensor("Gyroscope", null); }   // a desktop: the event exists but never fires
-      if (!orientSeen) setSensor("Compass / tilt", null);
-    }, 2500);
-  } catch (e) { const v = isDenied(e) ? false : null; setSensor("Accelerometer", v); setSensor("Gyroscope", v); setSensor("Compass / tilt", v); }
-}
-
-function startGenericSensor(name, label, read) {
-  const Ctor = window[name];
-  if (!Ctor) { setSensor(label, null); return; }
-  try {
-    const s = new Ctor({ frequency: 10 });
-    s.addEventListener("reading", () => read(s));
-    s.addEventListener("error", e => setSensor(label, isDenied(e.error) ? false : null));
-    s.start(); sensors.push(s);
-  } catch (e) { setSensor(label, isDenied(e) ? false : null); }
-}
-
-function startLocation() {
-  if (!navigator.geolocation) { setSensor("Location", null); return; }
-  geoWatch = navigator.geolocation.watchPosition(p => {
-    lat = p.coords.latitude; lon = p.coords.longitude; acc = p.coords.accuracy;
-    speedT = p.coords.speed; courseT = p.coords.heading != null && p.coords.speed > 0.6 ? p.coords.heading : NaN; kickMotion();
-    setSensor("Location", `${lat.toFixed(5)}, ${lon.toFixed(5)} · ±${Math.round(p.coords.accuracy)} m`);
-  }, e => setSensor("Location", isDenied(e) ? false : null), { enableHighAccuracy: true });
-}
-
-// "Sensors in this browser": every sensor the browser offers, whether it may already be used, and an Allow
-// button that asks for just that one. Like the Android app's "All sensors": red = not in this browser.
-const hasMotion = () => typeof DeviceMotionEvent !== "undefined", hasOrient = () => typeof DeviceOrientationEvent !== "undefined";
-const SENSORS = [
-  { n: "Microphone", perm: "microphone", has: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), start: startSound },
-  { n: "Accelerometer", perm: "accelerometer", has: hasMotion, start: startMotion },
-  { n: "Gyroscope", perm: "gyroscope", has: hasMotion, start: startMotion },
-  { n: "Compass / tilt", perm: "magnetometer", has: hasOrient, start: startMotion },
-  { n: "Magnetometer", perm: "magnetometer", has: () => "Magnetometer" in window, start: startMag },
-  { n: "Light", perm: "ambient-light-sensor", has: () => "AmbientLightSensor" in window, start: startLight },
-  { n: "Location", perm: "geolocation", has: () => "geolocation" in navigator, start: startLocation },
-  { n: "Battery", has: () => !!navigator.getBattery, start: startBattery },
-];
-// value per sensor: a reading (string), null = not in this browser, false = blocked by the person, undefined = not started
-const sensorText = {}, permState = {}, started = new Set(), tiles = {};
-function setSensor(name, value) { sensorText[name] = value; drawGrid(); }
-function blocked(name) { setSensor(name, false); }
-const isDenied = e => e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.code === 1 || e === "denied");
-
-async function startOne(s) {
-  if (started.has(s.start)) return;
-  started.add(s.start);
-  if (!running) beginRunning();
-  await s.start();
-}
-async function startAll() { for (const s of SENSORS) if (s.has()) await startOne(s); }
-
-function startMag() {
-  startGenericSensor("Magnetometer", "Magnetometer", m => { magUT = Math.hypot(m.x, m.y, m.z); setSensorQuiet("Magnetometer", `${m.x.toFixed(2)} ${m.y.toFixed(2)} ${m.z.toFixed(2)} µT`); });
-}
-function startLight() { startGenericSensor("AmbientLightSensor", "Light", m => { lux = m.illuminance; setSensorQuiet("Light", `${lux.toFixed(1)} lux`); }); }
-async function startBattery() {
-  try {
-    const b = await navigator.getBattery(), show = () => setSensor("Battery", `${Math.round(b.level * 100)} %${b.charging ? " · charging" : ""}`);
-    b.addEventListener("levelchange", show); b.addEventListener("chargingchange", show); show();
-  } catch { setSensor("Battery", null); }
-}
-
-async function readPermissions() {
-  if (!navigator.permissions) return;
-  for (const s of SENSORS) {
-    if (!s.perm || permState[s.n]) continue;
-    try {
-      const st = await navigator.permissions.query({ name: s.perm });
-      permState[s.n] = st.state;
-      st.addEventListener("change", () => { permState[s.n] = st.state; drawGrid(); });
-    } catch { /* this browser can't say: it asks when the sensor starts */ }
-  }
-  drawGrid();
-}
-
-function drawGrid() {
-  const gEl = $("grid");
-  let present = 0, avail = 0;
-  for (const s of SENSORS) {
-    let t = tiles[s.n];
-    if (!t) {
-      t = tiles[s.n] = { d: document.createElement("div"), b: document.createElement("b"), sp: document.createElement("span"), btn: document.createElement("button") };
-      t.b.textContent = s.n; t.btn.className = "allow";
-      t.btn.addEventListener("click", () => startOne(s));
-      t.d.append(t.b, t.sp, t.btn); gEl.append(t.d);
-    }
-    const v = s.has() ? sensorText[s.n] : null, ps = permState[s.n];
-    if (v !== null) avail++;
-    if (v) present++;
-    let text, cls = "sensor", btn = "";
-    if (v === null) { text = "Not in this browser"; cls += " missing"; }
-    else if (v === false || (ps === "denied" && v === undefined)) { text = "Blocked: allow it in the browser's site settings, then reload"; cls += " blocked"; }
-    else if (v) { text = v; cls += " live"; }
-    else if (started.has(s.start)) text = "waiting…";
-    else { text = ps === "granted" ? "Allowed" : ps === "prompt" ? "Will ask first" : "Available"; btn = ps === "granted" || !s.perm ? "Turn on" : "Allow"; }
-    t.d.className = cls; t.sp.textContent = text; t.btn.textContent = btn; t.btn.hidden = !btn;
-  }
-  $("sumLine").textContent = `${avail} of ${SENSORS.length} in this browser${present ? ` · ${present} reading` : ""} · red = not in this browser`;
-}
-
-function loop() {
-  if (!paused) {
-    readSound(); readVib();
-    if (vibRing.length) {
-      const a = vibRing[vibRing.length - 1];
-      setSensorQuiet("Accelerometer", `${a.toFixed(2)} m/s²`);
-    }
-    if (analyser) setSensorQuiet("Microphone", isNaN(soundHz) ? "quiet" : hzText(soundHz) + note(soundHz));
-    drawDash();
-  }
-  raf = setTimeout(loop, 125);
-}
-let lastGrid = 0;
-function setSensorQuiet(n, v) { sensorText[n] = v; if (performance.now() - lastGrid > 500) { lastGrid = performance.now(); drawGrid(); } }
-setInterval(() => { if (running && !paused) { magHist.push(magUT); if (magHist.length > 60) magHist.shift(); } }, 1000);
-addEventListener("devicemotion", e => { const r = e.rotationRate; if (r && r.alpha != null) setSensorQuiet("Gyroscope", `${(r.alpha / 57.3).toFixed(2)} ${(r.beta / 57.3).toFixed(2)} ${(r.gamma / 57.3).toFixed(2)} rad/s`); });
 addEventListener("resize", () => { drawDash(); kickMotion(); });
 // ---------- Swiss Meter dial, gimbal, level (same drawing as MotionView.java on Android) ----------
 // Red ring: compass heading (deviceorientationabsolute, or webkitCompassHeading on iPhone). Green ring: GPS course
@@ -360,15 +146,7 @@ const M = { MAG: "#ff5a52", GPS: "#34c759", YAW: "#3d8bff", PITCH: "#34c759", RO
 // the Swiss Meter dial, in px before scaling: globe, GPS ring, magnetometer ring, frequency ring (base, graph height),
 // speedometer, and the dial's extent
 const DG = { GR: 46, R1: 90, R2: 134, RF: 156, RF_H: 22, R3: 192, UP: 246, DOWN: 206, HALF_W: 234, MAX_KMH: 300, MAX_ACC: 10 };
-let orientSeen = false, headingT = NaN, pitchT = NaN, rollT = NaN, courseT = NaN, speedT = NaN, linAccT = NaN, hd = NaN, gc = NaN, sp = NaN, ac = NaN, pt = 0, rl = 0, motionRaf = 0;
-function onOrient(e) {
-  let h = e.webkitCompassHeading != null ? e.webkitCompassHeading : (e.absolute || e.type === "deviceorientationabsolute") && e.alpha != null ? (360 - e.alpha) % 360 : NaN;
-  if (!isNaN(h)) headingT = h;
-  if (e.beta != null) { pitchT = -e.beta; rollT = e.gamma; }
-  if (e.beta != null || !isNaN(h)) { orientSeen = true;
-    setSensorQuiet("Compass / tilt", `${isNaN(headingT) ? "no heading" : Math.round(headingT) % 360 + "° " + dir8(headingT)} · tilt ${Math.round(e.beta || 0)}° ${Math.round(e.gamma || 0)}°`); }
-  kickMotion();
-}
+let headingT = NaN, pitchT = NaN, rollT = NaN, courseT = NaN, speedT = NaN, linAccT = NaN, hd = NaN, gc = NaN, sp = NaN, ac = NaN, pt = 0, rl = 0, motionRaf = 0;
 function easeA(s, t, k) { if (isNaN(t)) return NaN; if (isNaN(s)) return t; const d = ((t - s + 540) % 360) - 180; return (s + d * k + 360) % 360; }
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], dir8 = a => DIRS[Math.round((((a % 360) + 360) % 360) / 45) % 8];
 function kickMotion() { if (!motionRaf) motionRaf = requestAnimationFrame(drawMotion); }
@@ -463,8 +241,7 @@ function drawMotion() {
     if (has) { const q = ortho(lat, lon); if (q[2]) { const ph = (t % 1.6) / 1.6;
       g.strokeStyle = M.MAG + Math.round(255 * (1 - ph)).toString(16).padStart(2, "0"); g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], 4 + 10 * ph, 0, 7); g.stroke();
       L(q[0] - 6, q[1], q[0] + 6, q[1], M.MAG, 2.2); L(q[0], q[1] - 6, q[0], q[1] + 6, M.MAG, 2.2); } }
-    arcT(has ? `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}  ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}` : "waiting for GPS", gr + 5, 9, has ? "#ededed" : "#9a9a9a", 270, false);
-    if (has && typeof acc === "number" && !isNaN(acc)) arcT(`± ${Math.round(acc)} m`, gr - 5, 9, "#ededed", 90, true, true); }
+    arcT(has ? `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}  ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}` : "waiting for GPS", gr + 5, 9, has ? "#ededed" : "#9a9a9a", 270, false); }
   // compass rings: each turns with its heading (idle = dim, not turning); E S W sit on the line, north is an arrow in
   // the ring's colour with the ring's mark inside it: "GPS" on the green ring, a U magnet on the red one
   const ringC = (R, h, col, magnet) => { const idle = isNaN(h); g.save(); g.rotate(idle ? 0 : -h * rad0);
@@ -486,7 +263,7 @@ function drawMotion() {
   L(0, -(DG.R1 + 9), 0, -(DG.R2 - 14), "#ffffff88", 1.5); tri(-(DG.R2 - 9), -(DG.R2 - 17), 5, "#ededed");
   // readings, fixed and upright along the bottom: green (GPS) just outside the green ring, red (magnetometer) below it
   arcT(isNaN(gc) ? "– –°" : deg(gc), DG.R1 + 20, 11, isNaN(gc) ? "#9a9a9a" : M.GPS, 90, true, true);
-  arcT(isNaN(hd) ? (running ? "no compass" : "Press Start") : deg(hd), DG.R1 + 35, 11, isNaN(hd) ? "#9a9a9a" : M.MAG, 90, true, true);
+  arcT(isNaN(hd) ? "no compass" : deg(hd), DG.R1 + 35, 11, isNaN(hd) ? "#9a9a9a" : M.MAG, 90, true, true);
   { const n = new Date(), p2 = v => String(v).padStart(2, "0");   // clock, top centre of the box (local time)
     T(`${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`, 0, -(DG.UP - 15), 15, "#ededed", true); }
   T(!isNaN(sp) ? `${sp.toFixed(0)} km/h` : "– km/h", 0, DG.DOWN - 6, 14, !isNaN(sp) ? "#ededed" : "#9a9a9a", true);   // speed in numbers, under the dial
@@ -548,56 +325,30 @@ function drawMotion() {
   if (moving) kickMotion(); else setTimeout(kickMotion, 33); // the globe keeps turning
 }
 
-// ---------- record: screen video (getDisplayMedia) + every reading as CSV, twice a second ----------
-let rec = null, acc = NaN;
-function csvRow() { const f = v => v == null || Number.isNaN(v) ? "" : (+v).toFixed(2);
-  return [new Date().toISOString(), f((performance.now() - rec.t0) / 1000), f(magUT), f(lux), f(soundHz), f(vibHz), lat == null || Number.isNaN(lat) ? "" : lat.toFixed(6), lon == null || Number.isNaN(lon) ? "" : lon.toFixed(6), f(acc),
-    f(headingT), f(pitchT), f(rollT), f(courseT), f(speedT)].join(","); }
-function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-async function startRec() {
-  const name = "HelloSwissMeter-" + new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
-  rec = { name, rows: ["time,elapsed_s,magnetic_uT,light_lux,sound_peak_Hz,vibration_peak_Hz,latitude,longitude,location_accuracy_m,heading_deg,pitch_deg,roll_deg,gps_course_deg,gps_speed_mps"], t0: performance.now(), chunks: [] };
-  try {
-    const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
-    const mime = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
-    rec.mr = new MediaRecorder(st, mime ? { mimeType: mime } : {}); rec.stream = st;
-    rec.mr.ondataavailable = e => { if (e.data.size) rec.chunks.push(e.data); };
-    st.getVideoTracks()[0].addEventListener("ended", () => { if (rec) stopRec(); });
-    rec.mr.start(1000);
-  } catch { /* no screen capture: record the readings only */ }
-  rec.timer = setInterval(() => { if (!paused) rec.rows.push(csvRow()); }, 500);
-  $("rec").textContent = "■ Stop"; $("recInfo").textContent = rec.mr ? "Recording the screen and every reading…" : "Recording every reading (no screen video)…";
-  if (!running) $("start").click();
+// ---------- the pretend readings: a short drive near Bern, always the same ----------
+let t = 0;
+const wave = (every, shift = 0) => Math.sin(2 * Math.PI * t / every + shift);
+const hump = (x, at, wide) => Math.exp(-(((x - at) / wide) ** 2));
+function pretend() {
+  t += 0.125;
+  const kmh = 45 + 35 * wave(40);
+  speedT = kmh / 3.6; linAccT = 1.6 + 1.4 * wave(20, 1); courseT = (200 + 60 * wave(90)) % 360; headingT = courseT + 6 * wave(7);
+  pitchT = 6 * wave(9); rollT = 9 * wave(13, 2); lat = 46.948 + 0.004 * wave(90); lon = 7.4474 + 0.006 * wave(90, 1.57);
+  magUT = 47 + 5 * wave(11); lux = 900 + 500 * wave(17);
+  soundHz = 440 + 180 * wave(15); vibHz = 12 + 4 * wave(8);
+  const peak = Math.log(soundHz / 30) / Math.log(20000 / 30) * 120;
+  soundSpec = Float32Array.from({ length: 120 }, (_, i) => 0.3 * (1 - i / 140) + 0.05 * wave(1.7, i * 1.3) + 0.5 * hump(i, peak, 4) + 0.2 * hump(i, peak + 12.8, 3));
+  vibSpec = Float32Array.from({ length: 64 }, (_, i) => 0.08 + 0.03 * wave(1.3, i * 2.1) + 0.8 * hump(i, vibHz, 2.5) + 0.25 * hump(i, 2 * vibHz, 3));
 }
-function stopRec() {
-  const r = rec; rec = null; clearInterval(r.timer);
-  save(new Blob([r.rows.join("\n") + "\n"], { type: "text/csv" }), r.name + ".csv");
-  if (r.mr) { r.mr.onstop = () => { const type = r.mr.mimeType || "video/webm"; save(new Blob(r.chunks, { type }), r.name + (type.includes("mp4") ? ".mp4" : ".webm")); r.stream.getTracks().forEach(t => t.stop()); }; r.mr.stop(); }
-  $("rec").textContent = "● Record"; $("recInfo").textContent = `Saved ${r.mr ? "the screen video and " : ""}${r.rows.length - 1} readings (${r.name}) to your downloads.`;
-}
-$("rec").addEventListener("click", () => rec ? stopRec() : startRec());
-
+setInterval(() => { if (!paused && !document.hidden) { pretend(); drawDash(); kickMotion(); } }, 125);
+setInterval(() => { if (!paused && !document.hidden) { magHist.push(magUT); if (magHist.length > 60) magHist.shift(); } }, 1000);
 $("pause").addEventListener("click", () => {
   paused = !paused;
   $("pause").textContent = paused ? "▶ Resume" : "❚❚ Pause";
-  status = paused ? "Paused" : running ? "Listening" : "Press Start";
+  status = paused ? "Demo, paused" : "Demo, pretend readings";
   drawDash();
 });
-
-$("start").addEventListener("click", async () => {
-  if (running) {
-    running = false; clearTimeout(raf); removeEventListener("devicemotion", onMotion);
-    sensors.forEach(s => s.stop()); sensors = []; if (geoWatch != null) navigator.geolocation.clearWatch(geoWatch);
-    if (audioCtx) audioCtx.close(); audioCtx = analyser = undefined;
-    removeEventListener("deviceorientationabsolute", onOrient); removeEventListener("deviceorientation", onOrient);
-    started.clear(); for (const k in sensorText) if (sensorText[k]) delete sensorText[k];
-    $("start").textContent = "▶ Start"; status = "Stopped"; drawDash(); drawGrid(); return;
-  }
-  await startAll();
-});
-function beginRunning() { running = true; $("start").textContent = "■ Stop"; status = "Listening"; loop(); }
-drawGrid();
-readPermissions();
+for (let i = 0; i < 480; i++) { pretend(); if (i % 8 === 7) magHist.push(magUT); }   // a full minute of history from the start
 drawDash();
 drawMotion();
 </script>

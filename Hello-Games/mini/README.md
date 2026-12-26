@@ -1,10 +1,10 @@
-# Hello Mini Games
+# Mini games
 
 100 short browser games about being human: awkward silences, lying clocks, shared blankets, false memories. Most take a
 minute or two. Plain HTML and JavaScript, no build step, no account, no tracking. Best scores stay in the browser. Whisper
 ladder can listen to how loud you are, only if you allow it, and nothing is recorded or sent.
 
-Open `index.html` through any web server, for example `python3 -m http.server` in this folder.
+Part of [Hello Games](../README.md).
 
 ## How sure is "new"?
 
@@ -167,7 +167,5 @@ fewest footprints in the snow, not scratching an itch, and ice cream in the shad
 
 ## Code
 
-- `catalog.js`: names, texts and relatives of all games
-- `kit.js`: the page itself, buttons, drawing board, sound and scores. Its first lines explain how a game is written
-- `games/`: the games, one file for each group
-- `tests/run.js`: a robot plays every game in Chromium, once well and once carelessly. Run `npm i playwright && node tests/run.js`, or add names to test only those
+- `../catalog.js`: names, texts and relatives of these games
+- the other files: the games, one file for each kind
