@@ -4,8 +4,8 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf _site && mkdir _site
-cp -R index.html hello.css hello-bar.js hello-online.js hello-download.js icons download Hello-* _site/
-# The Hello-Message Android app downloads its AI model from here, so ai/ stays although Messages is off on the site.
+cp -R index.html hello.css hello-bar.js hello-online.js hello-download.js hello-net.js icons download Hello-* _site/
+# The Hello-Message Android app downloads its AI model from here, and so does the web chat (hello-net.js).
 mkdir _site/ai && cp ai/*.wasm ai/worker.js ai/*.slm ai/README.md _site/ai/
 touch _site/.nojekyll
 python3 scripts/nsebse.py _site/Hello-Nsebse/data.json || echo "::warning::Hello Nsebse data not refreshed"
