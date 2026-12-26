@@ -1,11 +1,12 @@
 name: Refresh Hello Space data
 
-# Copies the sources that browsers can't read into relay.json on the hello-space-data branch. That branch holds one
+# Copies the sources that browsers can't read into relay.json (Hello Space) and railways-*.json (Hello Railways: backup
+# weather and station forecasts) on the hello-space-data branch. That branch holds one
 # commit that is replaced each time, so the repository doesn't grow and the site isn't published again.
 on:
   push:
     branches: [main]
-    paths: [scripts/hello_space.py, .github/workflows/hello-space-data.yml]
+    paths: [scripts/hello_space.py, scripts/railway_weather.py, scripts/railway_places.json, .github/workflows/hello-space-data.yml]
   workflow_dispatch:
   schedule:
     - cron: "23 */2 * * *"
@@ -20,18 +21,20 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - run: |
-          git fetch --depth 1 origin hello-space-data && git show FETCH_HEAD:relay.json > /tmp/old.json || true
+          mkdir /tmp/old /tmp/data
+          git fetch --depth 1 origin hello-space-data && git archive FETCH_HEAD | tar -x -C /tmp/old || true
           pip install --quiet numpy==2.5.3 eccodes==2.51.0 eccodeslib==2.50.2.38 || echo "::warning::no GRIB reader, the wind and wave maps keep their old values"
-          mkdir /tmp/data && python3 scripts/hello_space.py /tmp/data/relay.json /tmp/old.json
+          python3 scripts/hello_space.py /tmp/data/relay.json /tmp/old/relay.json || cp /tmp/old/relay.json /tmp/data/
+          timeout 900 python3 scripts/railway_weather.py /tmp/data /tmp/old || { echo "::warning::railway weather stopped early"; for f in /tmp/old/railways-*.json; do [ -e "$f" ] && cp -n "$f" /tmp/data/ || true; done; }
           git switch --orphan hello-space-data
-          cp /tmp/data/relay.json .
-          git add relay.json
+          cp /tmp/data/*.json .
+          git add *.json
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Hello Space data"
           git push --force origin hello-space-data
