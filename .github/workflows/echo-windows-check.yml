@@ -1,0 +1,30 @@
+name: Echo Test on Windows (one-time check)
+on: { push: { branches: [claude/echo-windows-check] } }
+permissions: { contents: read }
+jobs:
+  run:
+    strategy: { fail-fast: false, matrix: { include: [{ os: windows-latest, cpu: x64 }, { os: windows-11-arm, cpu: arm64 }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          .\echo.test.exe "-test.v" "-test.run" "Probe|Trace|Server|MacPort"; "tests exit $LASTEXITCODE"
+          $p = Start-Process msiexec -ArgumentList '/i', "download\files\HelloEchoTest-1.6.0-windows-${{ matrix.cpu }}.msi", '/qn' -Wait -PassThru; "msi exit $($p.ExitCode)"
+          $exe = Get-ChildItem 'C:\Program Files\Hello Apps' -Recurse -Filter *.exe; $exe.FullName
+          Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Filter 'Hello*' | % Name
+          $a = Start-Process $exe.FullName -PassThru; Start-Sleep 30; $a.Refresh()
+          "alive $(-not $a.HasExited), window '$($a.MainWindowTitle)'"
+          "web view processes: $((Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count)"
+          Get-NetTCPConnection -LocalPort 47817 -State Listen | % LocalAddress
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); public struct R { public int L, T, Rt, B; } }'
+          function Shot($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\$n.png") }
+          Shot 1
+          $r = New-Object M+R; [void][M]::GetWindowRect($a.MainWindowHandle, [ref]$r); "window $($r.L),$($r.T) to $($r.Rt),$($r.B)"
+          [Windows.Forms.Cursor]::Position = New-Object Drawing.Point ($r.L + 950), ($r.T + 670); [M]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [M]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+          Start-Sleep 25; [M]::mouse_event(0x800,0,0,[uint32]4294966216,[UIntPtr]::Zero); Start-Sleep 2; Shot 2
+          [void]$a.CloseMainWindow(); Start-Sleep 5; $a.Refresh(); "closed $($a.HasExited)"
+          foreach ($n in 1, 2) { $i = [Drawing.Image]::FromFile("$pwd\$n.png"); $s = New-Object Drawing.Bitmap $i, 1000, ([int](1000 * $i.Height / $i.Width)); $s.Save("$pwd\$n.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+            $t = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\$n.jpg")); for ($k = 0; $k -lt $t.Length; $k += 4000) { "PIC$n " + $t.Substring($k, [Math]::Min(4000, $t.Length - $k)) } }
