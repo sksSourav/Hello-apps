@@ -5,9 +5,9 @@
  * Tabs cannot connect to each other directly without exposing IP addresses, so they all dial out to the
  * public Nostr boards below, which pass "ephemeral" events along and are not expected to store them.
  *
- * Someone who is here alone can chat with a small AI that runs in their own browser (see ai/README.md). Its messages
- * travel like all others, and it stays silent while anyone else is here. The chat doesn't label them one by one: the
- * line under the text box says that some messages may come from an AI, and the AI says so when asked.
+ * A small AI that runs in the visitor's own browser (see ai/README.md) answers every message that a person writes, with
+ * the conversation so far in mind. Its messages travel like all others. The chat doesn't label them one by one: the line
+ * under the text box says that some messages may come from an AI, and the AI says so when asked.
  *
  * With a key set, messages are encrypted before they leave the tab, in the format of the Hello-Message app. The key
  * comes from a QR code or a shared code and is kept for this tab only, so that it survives going to another page.
@@ -125,12 +125,12 @@
   const isAi = (m) => isEnc(m) ? !!(unpack(m.x.slice(0, 4))[0] & 8) : m.s.startsWith("ai");
 
   const lock = (() => {
-    let key = null, raw = null;
+    let key = null, raw = null, era = 0;
     const ABC = "ABCDEFGHJKMNPQRSTVWXYZ0123456789";
     const tidy = (code) => code.toUpperCase().replace(/[\s-]/g, "");
     async function set(bytes) {
       const k = bytes && await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
-      key = k; raw = bytes;
+      key = k; raw = bytes; era++;
       try { if (raw) sessionStorage.setItem("hello-net-key", lock.card()); else sessionStorage.removeItem("hello-net-key"); } catch {}
       await relock();
     }
@@ -141,6 +141,8 @@
     }
     const lock = {
       on: () => !!key,
+      /** Another number after every change of the key. */
+      era: () => era,
       card: () => CARD + pack(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, ""),
       fresh: () => set(crypto.getRandomValues(new Uint8Array(32))),
       off: () => set(null),
@@ -191,9 +193,8 @@
 
   // Who else is here: the keys of other tabs, and when each was last heard.
   const others = new Map();
-  const alone = () => !others.size;
   function heard(key) { const isNew = !others.has(key); if (others.size < 1000 || !isNew) others.set(key, now()); if (isNew) people(); return isNew; }
-  function people() { ui.people(others.size + 1); ai.people(); }
+  function people() { ui.people(others.size + 1); }
 
   function spend() {
     budget = Math.min(600, budget + (now() - budgetAt) / 200); budgetAt = now();
@@ -445,7 +446,7 @@
     const t = now(), enc = lock.on(), text = x;
     if (enc) x = await lock.seal(x, t, byAi);
     const s = (enc ? "enc:" : byAi ? "ai" : "") + hex(crypto.getRandomValues(new Uint8Array(enc ? 15 : 6)));
-    const m = { id: await msgId(t, s, x), t, x, s, text, mine: true, on: new Set(), need: new Set(), told: {} };
+    const m = { id: await msgId(t, s, x), t, x, s, text, mine: true, byAi: !!byAi, on: new Set(), need: new Set(), told: {} };
     hold(m);
     ui.sending();
     if (node) node.send(m).catch(crashed);
@@ -459,36 +460,77 @@
     if (now() - lastSent < 700) return "One moment, then send again.";
     lastSent = now();
     await send(text, false);
-    ai.hear(text);
+    ai.think();
     return "";
   }
 
-  // ---------- the AI chat partner, only while nobody else is here ----------
+  // ---------- the AI chat partner ----------
+  // Every message of a person gets one answer, not one from every tab: the tab that a message was typed in answers it.
+  // If that one stays silent, because its AI is off or still downloading, another tab does after a while; the random wait
+  // lets one do the job for all. AI messages are never answered, or two of them would talk forever.
   const ai = (() => {
     const SIZE = "217 MB";
     let worker = null, state = "off", asked = 0, part = 0, failures = 0;   // off, loading, ready, failed
-    let waiting = "", count = 0;                             // waiting: typed while the model was still loading
+    let count = 0, target = null, era = 0;                   // the message it is answering, and the key at that time
+    const TOO_LATE = 10 * 60e3, PATIENCE = 30e3, SPREAD = 20e3, MEMORY = 40000;   // MEMORY: characters, more than the model can hold
     let wanted = true;
     try { wanted = sessionStorage.getItem("hello-net-ai") !== "off"; } catch {}
     const show = () => ui.ai(state, part, asked > 0);
     const remember = (on) => { wanted = on; try { sessionStorage.setItem("hello-net-ai", on ? "on" : "off"); } catch {} };
     function tell(d) {
       if (d.part !== undefined) part = d.part;
-      if (d.ready) { state = "ready"; failures = 0; if (waiting && alone()) ask(waiting); }
+      if (d.ready) { state = "ready"; failures = 0; }
       if (d.error) {
         console.warn("[Hello Net] AI:", d.error);
-        worker.terminate(); worker = null; state = "failed"; asked = 0;
+        worker.terminate(); worker = null; state = "failed"; asked = 0; target = null;
         if (failures++ < 4) setTimeout(() => { if (wanted && state === "failed") start(); }, 15e3 * failures);   // goes on where it stopped
       }
-      if (d.n && d.n === asked) { asked = 0; const x = clean(d.reply || ""); if (x && x.length <= MAX_CHARS && alone() && on) send(x, true); }
+      if (d.n && d.n === asked) {
+        const m = target, x = clean(d.reply || "");
+        const still = era === lock.era() && on && held.has(m.id) && open().includes(m);
+        asked = 0; target = null;
+        if (still) { m.answered = true; if (x && x.length <= MAX_CHARS) send(x, true); }
+      }
+      show(); think();
+    }
+    const inOrder = () => [...held.values()].filter((m) => m.text !== null).sort((a, b) => a.t - b.t);
+    /** What people wrote and no AI has answered, oldest first. */
+    function open() {
+      const mine = [], theirs = [];
+      for (const m of inOrder()) {
+        if (m.mine) { if (!m.byAi) mine.push(m); }
+        else if (isAi(m)) theirs.pop();                      // it doesn't say what it answers: most likely the last one
+        else theirs.push(m);
+      }
+      return [...mine, ...theirs].filter((m) => !m.answered && now() - m.t < TOO_LATE && isEnc(m) === lock.on()).sort((a, b) => a.t - b.t);
+    }
+    /** The conversation that leads up to m, as the worker wants it. Without a key, nothing that was written under one. */
+    function talk(m, later) {
+      const before = inOrder().filter((o) => o !== m && !later.includes(o) && (lock.on() || !isEnc(o)));
+      let all = "\x01" + m.text;
+      for (const o of before.reverse()) {
+        const line = (isAi(o) ? "\x02" : "\x01") + o.text;
+        if (all.length + line.length > MEMORY) break;
+        all = line + all;
+      }
+      return all;
+    }
+    /** Answers the next message, if there is one. */
+    function think() {
+      if (state !== "ready" || asked || !on) return;
+      const list = open();
+      const m = list.find((m) => m.mine || now() - m.at > (m.wait = m.wait || PATIENCE + rnd(0, SPREAD)));
+      if (!m) return;
+      target = m; era = lock.era(); asked = ++count;
+      worker.postMessage({ talk: talk(m, list), n: asked });
       show();
     }
-    function ask(text) { waiting = ""; asked = ++count; worker.postMessage({ say: text, n: asked }); show(); }
+    setInterval(think, 2000);
     function start() {
       if (worker) return;
       state = "loading"; part = 0;
       try {
-        worker = new Worker(HOME + "ai/worker.js");
+        worker = new Worker(HOME + "ai/worker.js?2");
         worker.onmessage = (e) => tell(e.data);
         worker.onerror = (e) => { e.preventDefault(); if (worker) tell({ error: e.message || "worker" }); };
         worker.postMessage({ load: true });
@@ -509,15 +551,14 @@
         if (looked || !wanted || worker) return;
         looked = true;
         if (navigator.deviceMemory && navigator.deviceMemory < 2) return;      // it needs 300 MB of memory
-        if (!costly() || await here()) start(); else ui.say(`Tap the bot icon for a small AI to chat with when nobody is here. It downloads once, ${SIZE}.`);
+        if (!costly() || await here()) start(); else ui.say(`Tap the bot icon for a small AI that answers here. It downloads once, ${SIZE}.`);
       },
       tap() {
-        if (worker) { remember(false); worker.terminate(); worker = null; state = "off"; asked = 0; waiting = ""; show(); return "AI off."; }
+        if (worker) { remember(false); worker.terminate(); worker = null; state = "off"; asked = 0; target = null; show(); return "AI off."; }
         remember(true); failures = 0; start();
-        return `AI on. It runs in this browser and answers only while nobody else is here. It downloads once, ${SIZE}.`;
+        return `AI on. It runs in this browser and answers every message, with the ones before it in mind. It downloads once, ${SIZE}.`;
       },
-      hear(text) { if (!worker || !alone()) return; if (state === "ready") ask(text); else waiting = text; },
-      people() { if (!alone()) { waiting = ""; if (asked) { asked = 0; worker.postMessage({ stop: true }); } } show(); },
+      think,
     };
   })();
 
@@ -649,7 +690,7 @@
   <section class="panel" role="dialog" aria-label="Messages" hidden>
     <header><div><b>Messages</b><span class="st" role="status">Connecting…</span></div><button class="x" type="button" aria-label="Close messages">×</button></header>
     <div class="icons" role="toolbar" aria-label="Ways to send"></div>
-    <div class="empty">No messages yet. Anything sent now reaches everyone who has this page open. While nobody else is here, a small AI in your browser can answer.</div>
+    <div class="empty">No messages yet. Anything sent now reaches everyone who has this page open. A small AI in your browser can answer.</div>
     <ol class="list" role="log" aria-label="Messages by time" tabindex="0" hidden></ol>
     <div class="keys" hidden></div>
     <form><textarea rows="1" placeholder="Type a message" aria-label="Type a message" autocomplete="off" enterkeyhint="send"></textarea><button class="send">Send</button></form>
