@@ -24,6 +24,7 @@
     debloat: { name: "Hello Debloat", on: ["android", ...DESKTOP], apk: "Hello-Debloat-", desk: ["HelloDebloat-", "hello-debloat-"] },
     keyboard: { name: "Hello Keyboard", on: ["android"], apk: "Hello-Keyboard-" },
     message: { name: "Hello-Message", on: ["android", "ios", ...DESKTOP], apk: "Hello-Message-", iosName: "iPhone / iPad", web: true, desk: ["HelloMessage-", "hello-message-"], apkNote: "Its small AI (217 MB) downloads later, on Wi-Fi." },
+    echo: { name: "Hello Echo Test", on: ["android", "ios", ...DESKTOP], apk: "Hello-Echo-Test-", desk: ["HelloEchoTest-", "hello-echo-"], iosName: "iPhone / iPad", web: true },
     tv: { name: "Hello TV", on: ["android"], androidName: "Android TV", apk: "Hello-TV-", apkNote: "Install it with a USB stick or adb." },
   };
   const app = APPS[me.dataset.app];
