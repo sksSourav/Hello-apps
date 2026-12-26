@@ -5,208 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Hello TV</title>
-<meta name="description" content="Clocks, weather, headlines, exchange rates and a calendar on one quiet black page.">
+<meta name="description" content="A quiet home screen for Android TV.">
 <link rel="icon" href="../icons/tv.png">
 <link rel="stylesheet" href="../hello.css">
-<style>
-  #screen { background:#000; display:flex; flex-direction:column; gap:14px; }
-  #screen:fullscreen { padding:3vmin; justify-content:center; overflow:auto; }
-  .places { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
-  .place { text-align:center; background:linear-gradient(#17171b, #0b0b0d); border-radius:26px; padding:16px 10px; }
-  .place span { display:block; color:var(--dim); font-size:14px; letter-spacing:.08em; text-transform:uppercase; }
-  .place b { display:block; font-weight:300; font-size:clamp(38px, 5vw, 64px); line-height:1.15; font-variant-numeric:tabular-nums; }
-  .place small { display:block; font-size:15px; color:var(--dim); }
-  .place em { display:block; font-style:normal; font-size:18px; margin-top:6px; }
-  .bar { display:flex; align-items:center; gap:14px; min-height:66px; padding:12px 18px; }
-  .bar p { flex:1; font-size:18px; } .bar a { color:inherit; text-decoration:none; } .bar a:hover { text-decoration:underline; }
-  .lbl { color:var(--dim); font-size:14px; }
-  #rates { display:flex; flex-wrap:wrap; gap:4px 28px; font-variant-numeric:tabular-nums; }
-  .up { color:#4cc38a; } .down { color:var(--red); }
-  .cal { display:flex; align-items:center; gap:10px; }
-  .cal > button { font-size:22px; padding:8px 14px; }
-  #months { flex:1; display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
-  .month { border:1px solid #4a4a4a; border-radius:26px; padding:14px; }
-  .month.now { border:2px solid #fff; }
-  .month h3 { margin:0 0 8px; text-align:center; font-size:18px; font-weight:600; }
-  .days { display:grid; grid-template-columns:repeat(7, 1fr); text-align:center; font-size:15px; }
-  .days span { height:34px; display:grid; place-items:center; } .days .h { font-size:13px; } .days .we { color:var(--red); }
-  .days .today { width:32px; height:32px; margin:auto; border:2px solid #fff; border-radius:50%; }
-  dialog { width:min(420px, calc(100vw - 32px)); background:#000; color:var(--txt); border:1px solid var(--stroke); border-radius:18px; padding:20px; }
-  dialog::backdrop { background:#000b; }
-  #find { display:flex; gap:8px; }
-  #found { display:flex; flex-direction:column; gap:8px; margin:12px 0; } #found button { text-align:left; }
-  @media (max-width:820px) { .places { grid-template-columns:1fr 1fr; } #months { grid-template-columns:1fr; } .month:not(.mid) { display:none; } }
-</style>
 </head>
 <body>
-<main class="wide">
+<main>
   <a class="back" href="../">‹ Hello apps</a>
-  <div class="title"><img src="../icons/tv.png" alt=""><div><h1>Hello TV</h1><p class="dim">A quiet home screen for any big screen.</p></div></div>
-  <section id="screen" aria-label="Hello TV screen">
-    <div class="places" id="places"></div>
-    <div class="bar card"><span class="lbl">News</span><p id="news">Loading the headlines…</p><button type="button" id="next" aria-label="Next headline">›</button></div>
-    <div class="bar card"><span class="lbl">Rates</span><p id="rates">Loading the rates…</p></div>
-    <div class="cal">
-      <button type="button" id="prev" aria-label="Previous month">‹</button>
-      <div id="months"></div>
-      <button type="button" id="after" aria-label="Next month">›</button>
-    </div>
+  <div class="title"><img src="../icons/tv.png" alt=""><div><h1>Hello TV</h1><p class="dim">A quiet home screen for Android TV.</p></div></div>
+  <div class="shots wide">
+    <figure><img src="home.webp" width="1440" height="810" alt="Hello TV home screen with clocks, weather, news, markets, departures, apps and a calendar"><figcaption>The home screen, with sample news, weather, prices and travel times</figcaption></figure>
+    <figure><img src="settings.webp" width="1440" height="810" alt="Hello TV settings"><figcaption>Settings</figcaption></figure>
+  </div>
+  <section class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Two clocks, weather for four places, headlines, exchange rates and shares.</li>
+      <li>The next departures of two trips by bus or train.</li>
+      <li>Up to six pinned apps and a calendar of three months.</li>
+      <li>A VPN button for WireGuard, and small VPN, time and mute boxes over other apps.</li>
+      <li>Works with Hello Remote.</li>
+    </ul>
   </section>
-  <div class="tools"><button type="button" id="full">Full screen</button></div>
-  <p class="dim">Tap a place to choose another. Your places are kept in this browser. Only in the installed app: your TV apps, travel times, VPN and the icons over other apps.</p>
-  <p class="dim">Weather and places: <a href="https://open-meteo.com/">Open-Meteo</a>. Headlines: <a href="https://en.wikipedia.org/wiki/Portal:Current_events">Wikipedia</a>, CC BY-SA 4.0. Rates: European Central Bank through <a href="https://frankfurter.dev/">Frankfurter</a>, once per working day.</p>
-  <dialog id="pick" aria-labelledby="ph">
-    <h2 id="ph">Choose a place</h2>
-    <form id="find"><input id="q" type="search" placeholder="City" aria-label="City" autocomplete="off"><button class="main">Search</button></form>
-    <div id="found" role="status"></div>
-    <button type="button" id="close">Close</button>
-  </dialog>
   <div id="hello-download"></div>
 </main>
-<script>
-"use strict";
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const json = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
-
-// ---------- places: clock and weather ----------
-let places = [
-  { name: "Amsterdam", lat: 52.374, lon: 4.8897, tz: "Europe/Amsterdam" },
-  { name: "New Delhi", lat: 28.6358, lon: 77.2245, tz: "Asia/Kolkata" },
-  { name: "London", lat: 51.5085, lon: -0.1257, tz: "Europe/London" },
-  { name: "New York", lat: 40.7143, lon: -74.006, tz: "America/New_York" },
-];
-try {
-  const kept = JSON.parse(localStorage.getItem("hellotv.places"));
-  if (Array.isArray(kept) && kept.length === 4 && kept.every((p) => p && p.name && isFinite(p.lat) && isFinite(p.lon) && Intl.DateTimeFormat("en", { timeZone: p.tz }))) places = kept;
-} catch {}
-const SKY = [[0, "Clear"], [2, "Partly cloudy"], [3, "Cloudy"], [48, "Fog"], [57, "Drizzle"], [67, "Rain"], [77, "Snow"], [82, "Showers"], [86, "Snow showers"], [99, "Thunderstorm"]];
-const sky = (c) => (SKY.find(([to]) => c <= to) || [0, ""])[1];
-
-function boxes() {
-  $("places").replaceChildren(...places.map((p, i) => {
-    const b = el("button", "place"); b.type = "button";
-    b.append(el("span", "", p.name), el("b"), el("small"), el("em", "", p.now || "…"));
-    b.onclick = () => choose(i);
-    return b;
-  }));
-  tick();
-}
-function tick() {
-  const now = new Date();
-  [...$("places").children].forEach((b, i) => {
-    const timeZone = places[i].tz;
-    b.children[1].textContent = now.toLocaleTimeString("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" });
-    b.children[2].textContent = now.toLocaleDateString("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short" });
-  });
-  if (now.toDateString() !== drawn) { shift = 0; months(); }
-}
-async function weather() {
-  const mine = places;
-  try {
-    const list = await json(`https://api.open-meteo.com/v1/forecast?latitude=${mine.map((p) => p.lat)}&longitude=${mine.map((p) => p.lon)}&current=temperature_2m,weather_code&timezone=auto`);
-    list.forEach((w, i) => { mine[i].now = `${Math.round(w.current.temperature_2m)} °C ${sky(w.current.weather_code)}`; });
-  } catch { mine.forEach((p) => { p.now = p.now || "No weather now"; }); }
-  if (mine === places) boxes();
-}
-let slot = 0;
-function choose(i) {
-  slot = i; $("found").replaceChildren(); $("q").value = "";
-  $("pick").showModal(); $("q").focus();
-}
-$("find").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const q = $("q").value.trim();
-  if (!q) return;
-  $("found").textContent = "Searching…";
-  try {
-    const { results = [] } = await json(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=${encodeURIComponent(q)}`);
-    if (!results.length) { $("found").textContent = "No place found with that name."; return; }
-    $("found").replaceChildren(...results.map((r) => {
-      const b = el("button", "", [r.name, r.admin1, r.country].filter(Boolean).join(", ")); b.type = "button";
-      b.onclick = () => {
-        places = places.map((p, i) => i === slot ? { name: r.name, lat: r.latitude, lon: r.longitude, tz: r.timezone } : p);
-        try { localStorage.setItem("hellotv.places", JSON.stringify(places.map(({ name, lat, lon, tz }) => ({ name, lat, lon, tz })))); } catch {}
-        $("pick").close(); boxes(); weather();
-      };
-      return b;
-    }));
-  } catch { $("found").textContent = "The place search can't be reached right now."; }
-});
-$("close").onclick = () => $("pick").close();
-
-// ---------- headlines: "In the news" on Wikipedia ----------
-let news = [], at = 0, turn;
-async function headlines() {
-  try {
-    const d = await json("https://en.wikipedia.org/w/api.php?action=parse&page=Template:In_the_news&prop=text&format=json&formatversion=2&origin=*");
-    const page = new DOMParser().parseFromString(d.parse.text, "text/html");
-    page.querySelectorAll("style, script, sup").forEach((x) => x.remove());
-    const list = page.querySelector("ul");
-    news = [...(list ? list.children : [])].map((li) => {
-      const a = li.querySelector("b a") || li.querySelector("a"), href = a ? a.getAttribute("href") : "";
-      return { text: li.textContent.replace(/\s*\((?:[^()]*\s)?pictured\)/g, "").replace(/\s+/g, " ").trim(), href: href.startsWith("/wiki/") ? "https://en.wikipedia.org" + href : "" };
-    }).filter((n) => n.text);
-  } catch {}
-  at = 0; headline();
-}
-function headline() {
-  clearTimeout(turn);
-  $("next").hidden = news.length < 2;
-  if (!news.length) { $("news").textContent = "No headlines right now."; return; }
-  const n = news[at++ % news.length];
-  if (n.href) { const a = el("a", "", n.text); a.href = n.href; a.target = "_blank"; a.rel = "noopener"; $("news").replaceChildren(a); } else $("news").textContent = n.text;
-  turn = setTimeout(headline, 12000);
-}
-$("next").onclick = headline;
-
-// ---------- exchange rates ----------
-const PAIRS = [["EUR", "INR"], ["USD", "INR"], ["EUR", "USD"], ["GBP", "EUR"]];
-async function rates() {
-  try {
-    const from = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10);
-    const d = await json(`https://api.frankfurter.dev/v1/${from}..?base=EUR&symbols=INR,USD,GBP`);
-    const [last, before] = Object.keys(d.rates).sort().reverse().map((k) => ({ EUR: 1, ...d.rates[k] }));
-    $("rates").replaceChildren(...PAIRS.map(([a, b]) => {
-      const now = last[b] / last[a], old = before ? before[b] / before[a] : now, pct = (now / old - 1) * 100;
-      const s = el("span", "", `${a} = ${b} ${now.toFixed(now < 10 ? 4 : 2)} `);
-      if (before) s.append(Math.abs(pct) < 0.005 ? "0.00%" : el("span", pct < 0 ? "down" : "up", `${pct < 0 ? "▼ −" : "▲ +"}${Math.abs(pct).toFixed(2)}%`));
-      return s;
-    }));
-  } catch { $("rates").textContent = "No rates right now."; }
-}
-
-// ---------- calendar ----------
-let shift = 0, drawn = "";
-function months() {
-  const now = new Date();
-  drawn = now.toDateString();
-  $("months").replaceChildren(...[-1, 0, 1].map((d) => {
-    const first = new Date(now.getFullYear(), now.getMonth() + shift + d, 1), y = first.getFullYear(), m = first.getMonth();
-    const box = el("div", "month" + (d ? "" : " mid") + (shift + d ? "" : " now")), days = el("div", "days");
-    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((n, i) => days.append(el("span", "h" + (i % 6 ? "" : " we"), n)));
-    for (let i = 0; i < first.getDay(); i++) days.append(el("span"));
-    for (let i = 1, n = new Date(y, m + 1, 0).getDate(); i <= n; i++) {
-      const s = el("span", (first.getDay() + i - 1) % 7 % 6 ? "" : "we", i);
-      if (new Date(y, m, i).toDateString() === drawn) { s.classList.add("today"); s.setAttribute("aria-current", "date"); }
-      days.append(s);
-    }
-    box.append(el("h3", "", first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })), days);
-    return box;
-  }));
-}
-$("prev").onclick = () => { shift--; months(); };
-$("after").onclick = () => { shift++; months(); };
-
-if (!document.fullscreenEnabled) $("full").hidden = true;
-$("full").onclick = () => $("screen").requestFullscreen();
-
-boxes(); months(); weather(); headlines(); rates();
-setInterval(tick, 1000);
-setInterval(weather, 15 * 60e3);
-setInterval(headlines, 60 * 60e3);
-setInterval(rates, 3 * 3600e3);
-</script>
 <script src="../hello-download.js" data-app="tv" defer></script>
 <script src="../hello-bar.js" defer></script>
 </body>

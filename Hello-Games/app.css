@@ -34,3 +34,16 @@ canvas.play { display:block; width:100%; max-height:62vh; aspect-ratio:6/7; marg
 .points { font-size:60px; font-weight:800; line-height:1.1; margin:6px 0; } .points small { font-size:22px; color:var(--dim); font-weight:400; }
 .about { margin-top:30px; border-top:1px solid var(--stroke); padding-top:2px; }
 .opts button:nth-child(37) { grid-column:1 / -1; } /* the last button under a 6 by 6 room */
+/* boards made of buttons, for the quantum and AI games */
+.cells { gap:5px; max-width:440px; margin:0 auto; }
+.cells button { padding:0; min-height:44px; min-width:0; aspect-ratio:1; font-size:20px; font-weight:700; border-radius:9px; overflow:hidden; }
+.cells button:disabled { opacity:1; }
+.cells button.on { background:#0d2140; border-color:var(--accent); } .cells button.good { background:#0d2a1c; border-color:var(--good); color:var(--good); } .cells button.bad { background:#331014; border-color:var(--bad); color:var(--bad); }
+.cells button.off { background:#000; border-color:#1a1a1a; color:#555; } .cells button.small { font-size:13px; line-height:1.15; white-space:pre-line; } .cells button.gone { visibility:hidden; }
+.cells button.me { background:#123a7a; border-color:var(--accent); } .cells button.you { background:#5a2a12; border-color:var(--warn); }
+.row { display:flex; justify-content:space-around; gap:10px; width:100%; } .row > * { flex:1; min-width:0; } .row svg { width:100%; max-width:150px; max-height:170px; }
+.show.wide svg { width:100%; height:auto; display:block; } .show.wide { padding:8px; }
+.cells button:nth-child(37) { grid-column:auto; }
+.cells button { min-height:0; } .cells[style*="--n:8"] button { aspect-ratio:.72; } .cells[style*="--n:8"] { gap:4px; }
+.groups a { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 16px; border:1px solid var(--stroke); border-radius:999px; background:#1c1c1c; color:var(--txt); text-decoration:none; }
+.groups a:hover { border-color:var(--accent); } .groups a[aria-current] { border-color:var(--accent); background:#0d2140; } .groups small { color:var(--dim); }

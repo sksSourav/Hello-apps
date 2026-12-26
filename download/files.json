@@ -14,10 +14,6 @@
    "sha256": "22852acbf844f46c983bcbc53ffc7d61aa7c4dfadfe9b16fa4acc9d0569bae85",
    "here": true
   },
-  "Hello-Nsebse-1.7.apk": {
-   "size": 95564,
-   "sha256": "84979d7bcf8aeaacf94bb282e19f9ca2f10d8ca691658c662644cb86609b6faf"
-  },
   "Hello-Railways-1.21.apk": {
    "size": 4084242,
    "sha256": "4ce4b53795fad9d1733ef12cde5055f4e0f803a5c5d773f9a14e3dcdc0fdcd44"
@@ -68,118 +64,6 @@
    "size": 12158641,
    "sha256": "9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d"
   },
-  "HelloNsebse-1.0.0-linux-arm64.tar.gz": {
-   "size": 11870428,
-   "sha256": "796d978520f28f7189a947025d4169f0dd98be814025febd754c1df307f0facc"
-  },
-  "HelloNsebse-1.0.0-linux-x64.tar.gz": {
-   "size": 12940927,
-   "sha256": "f6267eadf2690111707e32378e3691371baa5a0cda865b812bf254d384652b44"
-  },
-  "HelloNsebse-1.0.0-macos-universal.dmg": {
-   "size": 25087509,
-   "sha256": "b901ff2a5a380f9c42c55cef31eb792075f5057ec3953b5a3536936bdef7f1b8"
-  },
-  "HelloNsebse-1.0.0-windows-arm64.msi": {
-   "size": 11655168,
-   "sha256": "70481a937e66ba4dc5f5975ab54dde60b193854e1821a53504533f1ca19e9998"
-  },
-  "HelloNsebse-1.0.0-windows-arm64.zip": {
-   "size": 11205900,
-   "sha256": "9ce25f9d3005e51c54bfef125662db2725f5560a87fb9f2d551a311d2033e60f"
-  },
-  "HelloNsebse-1.0.0-windows-x64.msi": {
-   "size": 12554752,
-   "sha256": "424a74a9d243f70440d021ce28f09a47b082e7dee545153fc29c8e672f08a29e"
-  },
-  "HelloNsebse-1.0.0-windows-x64.zip": {
-   "size": 12073129,
-   "sha256": "5086b8214db463ece92a9fd2a38390173493e75e53f7530aab4312537164cc60"
-  },
-  "HelloRailways-1.0.0-linux-arm64.tar.gz": {
-   "size": 13481497,
-   "sha256": "b1a377f793ea76661038e8b5c234f94f45ed6d964e57eae6d4e99f81ae8cd656"
-  },
-  "HelloRailways-1.0.0-linux-x64.tar.gz": {
-   "size": 14572494,
-   "sha256": "9d5151fa0eee8fc0e5950bfd2dad402c650c9417564b462fa9e0ca567a5997f7"
-  },
-  "HelloRailways-1.0.0-macos-universal.dmg": {
-   "size": 29916519,
-   "sha256": "6ae1f22bcbda6d56a2fd1e4d1aab8eddf704e85fc8b36cdd3eeef8608dc053b7"
-  },
-  "HelloRailways-1.0.0-windows-arm64.msi": {
-   "size": 13409280,
-   "sha256": "880872ad850b9e8e79416514b76b5951d6987dd137d1f99183e3d9b25ac5cc02"
-  },
-  "HelloRailways-1.0.0-windows-arm64.zip": {
-   "size": 12811476,
-   "sha256": "ac3f87352fbdca50425eeb47fd31f486239f4b00e68e7cbe1b67a5b6d13a7e9d"
-  },
-  "HelloRailways-1.0.0-windows-x64.msi": {
-   "size": 14324736,
-   "sha256": "3e9cdf8ccae44db0eb7b65a2ec14a9baab483eab97bfca00d6623ebd254047cf"
-  },
-  "HelloRailways-1.0.0-windows-x64.zip": {
-   "size": 13711024,
-   "sha256": "8f4e56fbd9eb74c34029476fea86de7505518dd646f660e3bda64b0a9842ffb4"
-  },
-  "HelloRemote-2.1.0-linux-arm64.tar.gz": {
-   "size": 12010113,
-   "sha256": "f5580414ef6db8f872a5109a0fee8e5dc5116e07fe9b3f8ff3c6d40ad04a030e"
-  },
-  "HelloRemote-2.1.0-linux-x64.tar.gz": {
-   "size": 13098767,
-   "sha256": "4f2be40fd430b79f3e2b94e9fc67db605591a807087d9d9a478773d8041cd0a1"
-  },
-  "HelloRemote-2.1.0-macos-universal.dmg": {
-   "size": 26222305,
-   "sha256": "862dc1a99fa8a9300eb22ea79e224edecc7131f5d771a981e10482eafc0da546"
-  },
-  "HelloRemote-2.1.0-windows-arm64.msi": {
-   "size": 11803648,
-   "sha256": "07e4b6f87fadb5157805cc60b09b2f1c83e7db2dd2d932c8ae40c65a2de9f7f0"
-  },
-  "HelloRemote-2.1.0-windows-arm64.zip": {
-   "size": 11346866,
-   "sha256": "953713f8c304ee8f02b653fdd65891105154d4a9c2467dc16e8af8cb05a2622f"
-  },
-  "HelloRemote-2.1.0-windows-x64.msi": {
-   "size": 12713984,
-   "sha256": "f96f72fe9ece0708c215df31f4222e282572dea998c61dbfb61260430cb561c4"
-  },
-  "HelloRemote-2.1.0-windows-x64.zip": {
-   "size": 12230332,
-   "sha256": "70ba4bf65661bb37590d9442e98036ff4b7392c1b38ce84e33e504739d8c09a4"
-  },
-  "HelloSwissMeter-2.2.0-linux-arm64.tar.gz": {
-   "size": 12540894,
-   "sha256": "f48c10464de7e1489b3c7df5c6f2bcc14a600ac97543fabe873de30cb297fd57"
-  },
-  "HelloSwissMeter-2.2.0-linux-x64.tar.gz": {
-   "size": 13538160,
-   "sha256": "ccfbdb9180903393a0e649255bb10fd4cabddbb9af69d50caf63d00da81527d6"
-  },
-  "HelloSwissMeter-2.2.0-macos-universal.dmg": {
-   "size": 26636815,
-   "sha256": "e5156a81aea8815892b3be140cfdbc1b435348e27c105a49d8a7f17e7033c9d7"
-  },
-  "HelloSwissMeter-2.2.0-windows-arm64.msi": {
-   "size": 11906048,
-   "sha256": "5d1a0be6da45670c772664e1f4812def77f0a0d8cd6b8603dc06c46b9975ac15"
-  },
-  "HelloSwissMeter-2.2.0-windows-arm64.zip": {
-   "size": 11427397,
-   "sha256": "7268233ca65fce67eed4f43283a41fd121c0a826a7e3f547a1006b5dac92d6df"
-  },
-  "HelloSwissMeter-2.2.0-windows-x64.msi": {
-   "size": 12820992,
-   "sha256": "65d47902eac56d570153d971c676f5a470f91f39f29515835c357e051d26031b"
-  },
-  "HelloSwissMeter-2.2.0-windows-x64.zip": {
-   "size": 12321073,
-   "sha256": "4e945529703e1ca6a399ac4be45ec80284ab7f8efb0e6711cf93c6ed1dcef7c7"
-  },
   "HelloWiFi-2.1.0-linux-arm64.tar.gz": {
    "size": 11958935,
    "sha256": "ba6f66b6b21b344f6057f563fe220f1de8a32aea6fa534ee5ce95a74800525f4"
@@ -223,70 +107,6 @@
   "hello-debloat-2.1.0-linux-x64.rpm": {
    "size": 13500439,
    "sha256": "8d92680df65fedaf3abe4cd85d79a3b099155df89e9c8c83b232d5be8343c93b"
-  },
-  "hello-nsebse-1.0.0-linux-arm64.deb": {
-   "size": 12053630,
-   "sha256": "32f30c0126c322dcb08877198dcf28ba75dd858656d8f56cf7c36bf190ac6284"
-  },
-  "hello-nsebse-1.0.0-linux-arm64.rpm": {
-   "size": 12387205,
-   "sha256": "6c752917c49b4d11246dd423339ad45b19f617a228fb0b55dbe77d9bc91e6c02"
-  },
-  "hello-nsebse-1.0.0-linux-x64.deb": {
-   "size": 13101836,
-   "sha256": "9c7f1b07429c0af05a79faf4534006121092834f44b6efcbbf43690109da46dd"
-  },
-  "hello-nsebse-1.0.0-linux-x64.rpm": {
-   "size": 13408535,
-   "sha256": "373a507e7f85057273eaa5bc8d74c800dbdbc6189cc3978a4193ac9eeeff7490"
-  },
-  "hello-railways-1.0.0-linux-arm64.deb": {
-   "size": 13633670,
-   "sha256": "400f043fbc5130e8acd80b5dc2406eca261f2befd95628037cbbbdb8047155ec"
-  },
-  "hello-railways-1.0.0-linux-arm64.rpm": {
-   "size": 14012178,
-   "sha256": "c831decd18e7135ffbd77128825feba8b5388cc6c2b93575943e150956693c92"
-  },
-  "hello-railways-1.0.0-linux-x64.deb": {
-   "size": 14706668,
-   "sha256": "5ea4957e0e9fc99afa2d5e676ffc6b0588273398470ec6a2a0f50ce2b6c1e2a8"
-  },
-  "hello-railways-1.0.0-linux-x64.rpm": {
-   "size": 15113131,
-   "sha256": "f99707ff442b30a95fc26e06ad9661f96e117eadfe0cd0c546fa6dc0ba77ddf8"
-  },
-  "hello-remote-2.1.0-linux-arm64.deb": {
-   "size": 12196496,
-   "sha256": "50c4cc38050de373737d6cdd5d464f21b12a886c15c74cd0b1528c223bef82ac"
-  },
-  "hello-remote-2.1.0-linux-arm64.rpm": {
-   "size": 12497705,
-   "sha256": "dd1e891b4f2c2928fd7188ba91f1b2a60c8ce8fd46e749d2ceb8a52411314163"
-  },
-  "hello-remote-2.1.0-linux-x64.deb": {
-   "size": 13260546,
-   "sha256": "e2a07cd04551251a31482a442fc52abb3b9166ecf0e10e1a7a930acab7a1b245"
-  },
-  "hello-remote-2.1.0-linux-x64.rpm": {
-   "size": 13581874,
-   "sha256": "daa2da3440bb60146f81acc57938a9efc3a8dd31efc39cd14b5018403a2fdaae"
-  },
-  "hello-swissmeter-2.2.0-linux-arm64.deb": {
-   "size": 12738384,
-   "sha256": "4aa5c626c2fbad15ea0c2b5860e8e69ae476b4b5dc3ca3d2899a77c74cad6ea5"
-  },
-  "hello-swissmeter-2.2.0-linux-arm64.rpm": {
-   "size": 13041056,
-   "sha256": "9c8ab43f685a5d8c8b97fd86f66732cc7b9dd1b801a3000b94107618465f0739"
-  },
-  "hello-swissmeter-2.2.0-linux-x64.deb": {
-   "size": 13705552,
-   "sha256": "9d598b68416f417cecd558b4219749a6c0c0f103d2f9e46a09f2fcb0e025d5be"
-  },
-  "hello-swissmeter-2.2.0-linux-x64.rpm": {
-   "size": 14043947,
-   "sha256": "a63d4cb22e4d4bcdbab03e1abbba3812112252034878822ee14d25395691c88d"
   },
   "hello-wifi-2.1.0-linux-arm64.deb": {
    "size": 12137948,

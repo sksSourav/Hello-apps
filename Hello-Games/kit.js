@@ -1,5 +1,5 @@
 'use strict';
-/* Shared parts of the mini games. Each game is G(slug, async u => { ...; u.done(points, text); }), with points from 0 to 100.
+/* Shared parts of all Hello Games. Each game is G(slug, async u => { ...; u.done(points, text); }), with points from 0 to 100.
    u.key always holds the right move while there is one, so that tests/run.js can play the game well. */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sum = a => a.reduce((x, y) => x + y, 0), avg = a => a.length ? sum(a) / a.length : 0;
 const R = n => Math.floor(Math.random() * n), rr = (a, b) => a + Math.random() * (b - a), pick = a => a[R(a.length)];
@@ -73,19 +73,43 @@ class Game {
 }
 
 /* ---------- pages ---------- */
-const start = (meta, root) => { live?.quit(); audio(); const u = live = new Game(meta, root); root.onclick = e => { if (e.target.closest('[data-go]')) start(meta, root); if (e.target.closest('[data-next]')) location.hash = '#/' + pick(CATALOG.filter(x => x.slug !== meta.slug && x.players === meta.players)).slug; }; GAMES[meta.slug](u).catch(e => { console.error(e); if (u.on) u.say('This game stopped working. Reload the page to try again.'); }); };
+const start = (meta, root) => { live?.quit(); audio(); const u = live = new Game(meta, root); root.onclick = e => { if (e.target.closest('[data-go]')) start(meta, root); if (e.target.closest('[data-next]')) location.hash = '#/' + pick(CATALOG.filter(x => x.slug !== meta.slug && x.group === meta.group && x.players === meta.players)).slug; }; GAMES[meta.slug](u).catch(e => { console.error(e); if (u.on) u.say('This game stopped working. Reload the page to try again.'); }); };
+/* ---------- the groups, and games that bring their own texts ---------- */
+/* Mini games have their texts in catalog.js. The files in quantum/ and ai/ call kind() and N() instead. index.html sets GROUP before each folder. */
+const GROUPS = {
+  mini: { name: 'Mini games', about: 'Why it is different', lead: 'Short games about being human: lying clocks, awkward silences, polite faces and shared blankets. Most take a minute or two.', foot: '' },
+  quantum: { name: 'Quantum games', about: 'The real physics', lead: 'Games that follow the rules of quantum physics: qubits, tunnelling, sleepy cats, linked particles and secret keys. You need no maths.', foot: 'The chances in the quantum games come from the real formulas. Sizes and speeds are changed so that you can play. The texts were written with an AI and have not been checked by a physicist.' },
+  ai: { name: 'AI games', about: 'How AI does it', lead: 'Beat a small AI, be the AI yourself, or teach one and see what goes wrong. All of it runs on your own device.', foot: 'The opponents in the AI games are small classic AI programs, not a chatbot. The examples about chatbots are strongly simplified.' }
+};
+for (const m of CATALOG) m.group = 'mini';
+let GROUP = 'mini', KIND = '';
+const kind = name => { KIND = name; };
+/* one game: its address, name, one line for the list, the rules, the idea behind it, and the game itself */
+const N = (slug, name, line, how, idea, run) => { if (GAMES[slug]) throw Error('two games are called ' + slug); CATALOG.push({ slug, name, line, how, idea, cat: KIND, group: GROUP, players: 1 }); G(slug, run); };
+
+/* a board of buttons. cells: text, or { t, html, cls, label }. more: buttons under the board, numbered from 1000 */
+const cellsHTML = (cells, n, ok, more = []) => `<div class="opts cells" style="--n:${n}">${cells.map((c, i) => { const o = typeof c === 'object' && c ? c : { t: c }; return `<button type="button" data-i="${i}" class="${o.cls || ''}" ${ok(i) ? '' : 'disabled'} aria-label="${esc(`Row ${(i / n | 0) + 1}, column ${i % n + 1}: ${o.label ?? (o.t || 'empty')}`)}">${o.html ?? esc(o.t ?? '')}</button>`; }).join('')}</div>${more.length ? `<div class="opts" style="--n:${more.length};margin-top:8px">${more.map((m, i) => `<button type="button" data-i="${1000 + i}">${esc(m)}</button>`).join('')}</div>` : ''}`;
+Game.prototype.grid = function (q, cells, n, right, ok = () => true, more = []) { if (q != null) this.say(q); this.key = right; return this.p(end => { this.ctl.innerHTML = cellsHTML(cells, n, ok, more); this.ctl.onclick = e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; this.key = null; this.ctl.onclick = null; end(+b.dataset.i); }; }); };
+Game.prototype.view = function (cells, n) { this.key = null; this.ctl.innerHTML = cellsHTML(cells, n, () => false); };
+const disc = c => ({ html: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="${c}"/></svg>` });
+
+/* ---------- the pages: the list, and one page for each game ---------- */
+let from = '';   // the group that was open last, for the way back
 function open(slug) {
-  const m = CATALOG.find(x => x.slug === slug); if (!m) { location.hash = ''; return; } document.title = m.name + ' · Hello Mini Games'; app.className = 'one';
-  const best = store.get('best:' + slug, null);
-  app.innerHTML = `<a class="back" href="#">‹ All games</a><h1>${esc(m.name)}</h1><div id="root"><p>${esc(m.how)}</p>${m.players > 1 ? '<p class="note">For two or more people on one phone or tablet. With a keyboard: keys A and L.</p>' : ''}${best == null ? '' : `<p class="note">Your best is ${best} of 100.</p>`}<p><button type="button" class="main" data-go style="width:100%">Start</button></p></div><section class="about"><h3>Why it is different</h3><p>${esc(m.twist)}</p><p class="note">${esc(m.near ? 'Closest relatives: ' + m.near + '.' : 'We know no close relative.')} ${m.searched ? 'We searched the web for it on 24 December 2026.' : 'This one was not searched for on the web.'}</p></section>`;
+  const m = CATALOG.find(x => x.slug === slug); if (!m) { location.hash = ''; return; } document.title = m.name + ' · Hello Games'; app.className = 'one';
+  const best = store.get('best:' + slug, null), mini = m.group === 'mini';
+  app.innerHTML = `<a class="back" href="#${from}">‹ All games</a><h1>${esc(m.name)}</h1><div id="root"><p>${esc(m.how)}</p>${m.players > 1 ? '<p class="note">For two or more people on one phone or tablet. With a keyboard: keys A and L.</p>' : ''}${best == null ? '' : `<p class="note">Your best is ${best} of 100.</p>`}<p><button type="button" class="main" data-go style="width:100%">Start</button></p></div><section class="about"><h3>${esc(GROUPS[m.group].about)}</h3><p>${esc(mini ? m.twist : m.idea)}</p>${mini ? `<p class="note">${esc(m.near ? 'Closest relatives: ' + m.near + '.' : 'We know no close relative.')} ${m.searched ? 'We searched the web for it on 24 December 2026.' : 'This one was not searched for on the web.'}</p>` : ''}</section>`;
   scrollTo(0, 0); const root = app.querySelector('#root'); root.onclick = e => { if (e.target.closest('[data-go]')) start(m, root); };
 }
-function home() {
-  document.title = 'Hello Mini Games'; app.className = ''; const cats = [...new Set(CATALOG.map(x => x.cat))]; let cat = '', q = '';
-  app.innerHTML = `<a class="back" href="../">‹ Hello apps</a><h1>Hello Mini Games</h1><p class="lead">${CATALOG.length} short games about being human: lying clocks, awkward silences, polite faces and shared blankets. Most take a minute or two. No account, and only your best scores are kept, on this device.</p><p><button type="button" class="main" id="any">Surprise me</button></p><label class="lab">Find a game<input type="search" id="q" placeholder="for example: cat, memory, robot"></label><div class="chips" role="group" aria-label="Kinds of games"><button type="button" data-c="" aria-pressed="true">All</button>${cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div><p class="note" id="none" role="status"></p><div id="list"></div>`;
-  const draw = () => { const hit = CATALOG.filter(x => (!cat || x.cat === cat) && (x.name + ' ' + x.how + ' ' + x.cat).toLowerCase().includes(q)); app.querySelector('#none').textContent = hit.length ? '' : 'No game matches. Try a shorter word.'; app.querySelector('#list').innerHTML = cats.map(c => { const a = hit.filter(x => x.cat === c); return a.length ? `<h2>${esc(c)}</h2><div class="grid">${a.map(x => { const b = store.get('best:' + x.slug, null); return `<a class="game" href="#/${x.slug}">${b == null ? '' : `<i>best ${b}</i>`}<b>${esc(x.name)}</b><span>${esc(x.line)}</span></a>`; }).join('')}</div>` : ''; }).join(''); };
-  app.querySelector('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); }; app.querySelector('#any').onclick = () => { location.hash = '#/' + pick(CATALOG.filter(x => x.players === 1)).slug; };
-  app.querySelector('.chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; app.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }; draw();
+function home(group = '') {
+  document.title = 'Hello Games'; app.className = ''; from = group; let cat = '', q = '';
+  const inG = CATALOG.filter(x => !group || x.group === group), cats = [...new Set(inG.map(x => x.cat))], count = k => CATALOG.filter(x => x.group === k).length;
+  const lead = group ? GROUPS[group].lead : 'Short games about being human, about quantum physics and about artificial intelligence.', foot = Object.entries(GROUPS).filter(([k, v]) => v.foot && (!group || k === group)).map(([, v]) => v.foot).join(' ');
+  app.innerHTML = `<a class="back" href="../">‹ Hello apps</a><h1>Hello Games</h1><p class="lead">${esc(lead)} No account, and only your best scores are kept, on this device.</p><nav class="chips groups" aria-label="Groups of games">${[['', 'All games', CATALOG.length], ...Object.entries(GROUPS).map(([k, v]) => [k, v.name, count(k)])].map(([k, n, c]) => `<a href="#${k}"${k === group ? ' aria-current="page"' : ''}>${n} <small>${c}</small></a>`).join('')}</nav><p><button type="button" class="main" id="any">Surprise me</button></p><label class="lab">Find a game<input type="search" id="q" placeholder="for example: cat, robot, memory"></label>${group ? `<div class="chips" role="group" aria-label="Kinds of games"><button type="button" data-c="" aria-pressed="true">All</button>${cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>` : ''}<p class="note" id="none" role="status"></p><div id="list"></div>${foot ? `<p class="note" style="margin-top:30px">${esc(foot)}</p>` : ''}`;
+  const card = x => { const b = store.get('best:' + x.slug, null); return `<a class="game" href="#/${x.slug}">${b == null ? '' : `<i>best ${b}</i>`}<b>${esc(x.name)}</b><span>${esc(x.line)}</span></a>`; };
+  const draw = () => { const hit = inG.filter(x => (!cat || x.cat === cat) && [x.name, x.line, x.how, x.idea || '', x.cat].join(' ').toLowerCase().includes(q)); app.querySelector('#none').textContent = hit.length ? '' : 'No game matches. Try a shorter word.'; app.querySelector('#list').innerHTML = cats.map(c => { const a = hit.filter(x => x.cat === c); return a.length ? `<h2>${esc(c)}</h2><div class="grid">${a.map(card).join('')}</div>` : ''; }).join(''); };
+  app.querySelector('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); }; app.querySelector('#any').onclick = () => { location.hash = '#/' + pick(inG.filter(x => x.players === 1)).slug; };
+  const kinds = app.querySelector('[role=group]'); if (kinds) kinds.onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; kinds.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }; draw();
 }
-const route = () => { live?.quit(); live = null; const m = /^#\/([\w-]+)/.exec(location.hash); if (m) open(m[1]); else home(); };
+const route = () => { live?.quit(); live = null; const m = /^#\/([\w-]+)/.exec(location.hash), h = location.hash.slice(1); if (m) open(m[1]); else home(Object.hasOwn(GROUPS, h) ? h : ''); };
 addEventListener('hashchange', route);

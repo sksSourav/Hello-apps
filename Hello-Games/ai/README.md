@@ -1,13 +1,12 @@
-# Hello AI Games
+# AI games
 
 54 short browser games about artificial intelligence. The opponents are small classic programs that run in the browser
 (minimax, probability, simple learning), not chatbots. The examples about chatbots are strongly simplified.
 
 Plain HTML and JavaScript, no build step, no account, no tracking. Best scores stay in the browser. The kit, the look and the
-test robot are shared with `Hello-Mini-Games/` (`kit.js`, `pages.js`, `app.css`, `pages.css`, `tests/run.js`), so this folder needs
-that one next to it. Each game sits in `games/` together with its texts.
+test robot are shared by all [Hello Games](../README.md). Each game sits in this folder together with its texts.
 
-Test: `node Hello-Mini-Games/tests/run.js --app=Hello-AI-Games`. A robot plays every game once well and once carelessly. No person has
+Test: `node Hello-Games/tests/run.js --group=ai`. A robot plays every game once well and once carelessly. No person has
 play-tested them yet.
 
 ## The 54 games
