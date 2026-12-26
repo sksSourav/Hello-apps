@@ -1,5 +1,5 @@
 /* Runs the chat model away from the page, so the page stays smooth.
- * In:  {load:true} | {say:"text", n:1} | {stop:true}
+ * In:  {load:true} | {talk:"the conversation, as slm_chat() in src/slm.c wants it", n:1} | {stop:true}
  * Out: {part:0..1} while downloading | {ready:true} | {reply:"text", n:1} | {error:"why"} */
 "use strict";
 // The model in parts, because GitHub takes no file over 100 MB; a broken download goes on at the part where it stopped.
@@ -19,10 +19,11 @@ const WHO = [
   "fine, just got home from work", "Nice, time to relax then! Was it a busy day?",
   "yes, too many meetings", "Ugh, those are the worst. Any plans for tonight?",
 ].join("\x01");
+const TEXT = 150000;                   // bytes; hello-net.js gives less
 let x = null, text = 0, job = 0;
 
 const put = (s) => {
-  const b = new TextEncoder().encode(s.replace(/\0/g, " ").slice(0, 4000) + "\0");
+  const b = new TextEncoder().encode(s.replace(/\0/g, " ") + "\0");
   new Uint8Array(x.memory.buffer, text, b.length).set(b);
   return text;
 };
@@ -32,7 +33,7 @@ const hex = (b) => Array.from(new Uint8Array(b), (v) => v.toString(16).padStart(
 async function load() {
   // "Relaxed" SIMD makes it about a fifth faster where the browser has it (this is a tiny module that uses it).
   const relaxed = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11]));
-  const wasm = await fetch(relaxed ? "slm-fast.wasm" : "slm.wasm");
+  const wasm = await fetch(relaxed ? "slm-fast.wasm?2" : "slm.wasm?2");
   if (!wasm.ok) throw new Error("engine " + wasm.status);
   x = (await WebAssembly.instantiate(await wasm.arrayBuffer(), { m: Math })).instance.exports;
   if (self.caches) caches.delete("hello-ai-1").catch(() => {}); // the model before this one
@@ -64,17 +65,17 @@ async function load() {
   }
   if (got !== SIZE || !x.slm_init(at, SIZE)) throw new Error("model file");
   if (store && (await store.keys()).length >= PARTS.length) await store.put(DONE, new Response("")).catch(() => {});
-  text = x.malloc(16004);
+  text = x.malloc(TEXT);
   x.slm_start(put(WHO), crypto.getRandomValues(new Uint32Array(1))[0]);
   postMessage({ ready: true });
 }
 
 const pause = () => new Promise((r) => setTimeout(r)); // lets a "stop" come in
-async function say(q, n) {
+async function answer(talk, n) {
   const mine = ++job, out = [];
   await pause();
   if (mine !== job) return;
-  x.slm_say(put(q));
+  x.slm_chat(put(talk));
   for (let k; (k = x.slm_next(text)) >= 0;) {
     out.push(...new Uint8Array(x.memory.buffer, text, k));
     await pause();
@@ -88,6 +89,6 @@ onmessage = async ({ data: d }) => {
   try {
     if (d.load) await (loading = loading || load());
     else if (d.stop) job++;
-    else if (d.say && text) await say(d.say, d.n);
+    else if (d.talk && text) await answer(d.talk, d.n);
   } catch (e) { loading = null; postMessage({ error: String(e && e.message || e) }); }
 };

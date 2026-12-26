@@ -14,7 +14,9 @@
 The download starts when somebody opens Messages, not on every page view. On mobile data, with data saver on, or on a phone
 whose browser doesn't say how it is connected, it waits for a tap on the bot icon.
 
-The AI writes only while nobody else is there. The chat doesn't label its messages one by one. The line under the text box says
+The AI gives every message of a person one answer, with the messages before it in mind (as many as fit in 2048 tokens, some
+7000 characters; the oldest fall out first). The tab where a message was written answers it. If that one stays silent, another
+one does after 30 to 50 seconds. AI messages are never answered. The chat doesn't label its messages one by one. The line under the text box says
 that some messages may come from an AI, and the AI says that it is one when asked.
 
 The model is [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) by Hugging Face Smol Models Research,

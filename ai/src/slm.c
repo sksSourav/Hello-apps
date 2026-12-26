@@ -3,11 +3,13 @@
  * The model file is made by pack.py. Weights are 4 bits each, in groups of 32 that share a scale.
  *
  *   slm_init(file, bytes)   use a model file that is already in memory (it must stay there)
- *   slm_start(system, seed) begin a new conversation; after the instructions, system may hold lines of an example chat, each
- *                           after a \x01: first one of the person, then the reply, and so on
- *   slm_say(text)           add what the person typed; 0 if the conversation had to be shortened first, 1 if not
- *   slm_next(out)           write the next piece of the reply (UTF-8 bytes, may split a character);
- *                           returns its length, or -1 when the reply is finished
+ *   slm_start(system, seed) who the AI is; after the instructions, system may hold lines of an example chat, each after a
+ *                           \x01: first one of the person, then the reply, and so on
+ *   slm_chat(talk)          the conversation so far, oldest first. Every message has a byte in front: \x01 for people, \x02
+ *                           for the AI. The last one is the one to answer. If it is too long, the oldest are left out.
+ *                           Give all of it every time: what was read before is not read again
+ *   slm_next(out)           write the next piece of the reply (UTF-8 bytes, may split a character); returns its length, 0
+ *                           while it still reads the conversation, or -1 when the reply is finished
  */
 #include <math.h>
 #include <stdint.h>
@@ -25,7 +27,7 @@
 typedef struct { float s; uint8_t q[16]; } Block;   /* 32 weights: low nibbles are 0-15, high nibbles 16-31 */
 typedef struct { const float *an, *fn; const Block *q, *k, *v, *o, *gate, *up, *down; } Layer;
 
-enum { CTX = 1024, REPLY = 70, MAXTOK = 48, IM_START = 1, IM_END = 2 };
+enum { CTX = 2048, REPLY = 70, MAXTOK = 48, IM_START = 1, IM_END = 2 };
 
 static int V, L, D, H, KV, FF, HD;
 static float THETA;
@@ -38,10 +40,11 @@ static int byteTok[256];
 
 static float *kc, *vc, *x, *h, *a, *b, *logits, *rc, *rs, *xs;
 static int8_t *xq;
-static int pos, made, last, histN, ending;
+static int pos, made, histN, ending, talking;
+static int fed[CTX], want[CTX], wantN, sysN;         /* what the model has read, and what it is to read before it answers */
+static uint32_t oldest;                             /* the first message it still remembers */
 static int hist[256];
 static int fixed[64], fixedN, fixedAt;                /* a reply that is always the same */
-static char *sysText;
 static uint64_t rng = 88172645463325252ull;
 
 static uint32_t mix(uint32_t l, uint32_t r) { uint32_t k = l * 0x9E3779B1u ^ (r + 0x7F4A7C15u) * 0x85EBCA6Bu; return k ^ k >> 15; }
@@ -332,6 +335,7 @@ static float dotf(const float *p, const float *q, int n) {
 
 static void feed(int t, int wantLogits) {
   int kd = HD * KV;
+  fed[pos] = t;
   static float score[CTX];
   const Block *e = emb + (size_t)t * (D / 32);
   for (int g = 0; g < D / 32; g++) for (int i = 0; i < 16; i++) {
@@ -403,33 +407,30 @@ int slm_tokens(const char *text, int *out, int max) {
   return c;
 }
 
-static int ids[CTX];
-static void turnText(const char *role, const char *text, int close);
-static void opening(void) {                          /* the instructions and the example chat */
-  char *s = sysText; const char *role = "system";
-  for (int i = 0; s; i++) {
-    char *e = strchr(s, 1);
-    if (e) *e = 0;
-    turnText(role, s, 1);
-    if (e) *e = 1;
-    s = e ? e + 1 : 0; role = i % 2 ? "assistant" : "user";
-  }
-}
-static void turnText(const char *role, const char *text, int close) {
-  int n; feed(IM_START, 0);
-  n = slm_tokens(role, ids, 16); for (int i = 0; i < n; i++) feed(ids[i], 0);
-  n = slm_tokens("\n", ids, 4); for (int i = 0; i < n; i++) feed(ids[i], !close && i == n - 1);
-  if (!close) return;
-  n = slm_tokens(text, ids, CTX - REPLY - 200); for (int i = 0; i < n; i++) feed(ids[i], 0);
-  feed(IM_END, 0);
-  n = slm_tokens("\n", ids, 4); for (int i = 0; i < n; i++) feed(ids[i], 0);
+/* One message as the model wants it, without text only its beginning. Returns the number of tokens. */
+static int message(const char *role, const char *text, int *out, int max) {
+  int n = 0;
+  out[n++] = IM_START;
+  n += slm_tokens(role, out + n, 16); n += slm_tokens("\n", out + n, 4);
+  if (!text) return n;
+  n += slm_tokens(text, out + n, max - n - 8);
+  out[n++] = IM_END;
+  return n + slm_tokens("\n", out + n, 4);
 }
 
 void slm_start(const char *system, uint32_t seed) {
-  if (system != sysText) { free(sysText); sysText = malloc(strlen(system) + 1); strcpy(sysText, system); }
+  char *all = malloc(strlen(system) + 1), *s = all; const char *role = "system";
+  strcpy(all, system);
   rng ^= (uint64_t)seed * 0x9E3779B97F4A7C15ull; if (!rng) rng = 1;
-  pos = 0; histN = 0; last = IM_END;
-  opening();
+  pos = sysN = histN = talking = 0; oldest = 0;
+  for (int i = 0; s; i++) {                          /* the instructions and the example chat */
+    char *e = strchr(s, 1);
+    if (e) *e = 0;
+    sysN += message(role, s, want + sysN, CTX / 2 - sysN);
+    s = e ? e + 1 : 0; role = i % 2 ? "assistant" : "user";
+  }
+  free(all);
+  for (wantN = sysN; pos < wantN;) feed(want[pos], 0);
 }
 
 /* Whoever asks if this is a person always gets a straight answer; a model this small would sometimes say yes. */
@@ -452,17 +453,55 @@ static int asksWhat(const char *text) {
   return has(s, you) && has(s, what);
 }
 
-int slm_say(const char *text) {
-  int n = slm_tokens(text, ids, CTX), kept = 1;
-  if (last != IM_END) { feed(IM_END, 0); n += 1; }                  /* the reply before was stopped halfway */
-  if (pos + n + REPLY + 24 > CTX) { slm_start(sysText, 0); kept = 0; }
-  turnText("user", text, 1);
-  turnText("assistant", "", 0);
-  made = ending = 0; last = IM_START;
-  fixedAt = 0; fixedN = asksWhat(text) ? slm_tokens("I'm an AI, a small one that runs right here on your own device.", fixed, 64) : 0;
-  return kept;
+/* Tells the messages apart: by the next one too, because people often say the same thing twice. */
+static uint32_t nameOf(char **say, int i, int n) {
+  uint32_t h = 2166136261u;
+  for (int k = i; k < n && k < i + 2; k++) for (const char *s = say[k]; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u;
+  return h | 1;
 }
 
+void slm_chat(const char *talk) {
+  enum { MOST = CTX / 2, TURNS = 512 };             /* tokens of one message (the rest of a longer one it doesn't see), and messages */
+  static char *all, *say[TURNS], who[TURNS]; static size_t held; static int t[MOST + 32];
+  int room = CTX - sysN - REPLY - 24, n = 0, size = 0, from, half;
+  size_t need = strlen(talk) + 1;
+  talking = 0;
+  if (need > held) {                               /* kept for the next time: the web edition can't give memory back */
+    free(all); all = malloc(need * 2); held = all ? need * 2 : 0;
+    if (!all) return;
+  }
+  strcpy(all, talk);
+  char *p = all + need - 1;
+  while (p > all && n < TURNS) if (*--p == 1 || *p == 2) n++;
+  if (!n) return;
+  for (int i = 0; i < n; p++) if (*p == 1 || *p == 2) { who[i] = *p; *p = 0; say[i++] = p + 1; }
+  /* From the newest back, as many as there is room for. */
+  for (from = half = n; from > 0; from--) {
+    int c = message(who[from - 1] == 2 ? "assistant" : "user", say[from - 1], t, MOST);
+    if (from < n && size + c > room) break;
+    size += c;
+    if (from == n || size <= room / 2) half = from - 1;
+  }
+  /* When it is full, half of it goes at once: with every message that falls out at the start, all of it has to be read again. */
+  if (from > 0) {
+    int i = from;
+    while (i < n && nameOf(say, i, n) != oldest) i++;
+    from = i < n ? i : half;
+  }
+  oldest = nameOf(say, from, n);
+  wantN = sysN;
+  for (int i = from; i < n; i++) wantN += message(who[i] == 2 ? "assistant" : "user", say[i], want + wantN, MOST);
+  wantN += message("assistant", 0, want + wantN, 0);
+  int same = 0;
+  while (same < pos && same < wantN - 1 && fed[same] == want[same]) same++;
+  pos = same;                                       /* it goes on reading from there */
+  fixedAt = 0; fixedN = asksWhat(say[n - 1]) ? slm_tokens("I'm an AI, a small one that runs on a device in this chat.", fixed, 64) : 0;
+  made = ending = 0; talking = 1;
+}
+
+#ifndef HEAT
+#define HEAT 0.6f                                   /* more is livelier, less sticks better to what was said */
+#endif
 static float unit(void) { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return (float)(rng >> 40) / 16777216.0f; }
 
 static int choose(void) {
@@ -482,7 +521,7 @@ static int choose(void) {
     val[j] = logits[i]; id[j] = i;
   }
   float sum = 0, p[K], cut = 0; int m = 0;
-  for (int i = 0; i < n; i++) sum += p[i] = expf((val[i] - val[0]) / 0.6f);
+  for (int i = 0; i < n; i++) sum += p[i] = expf((val[i] - val[0]) / HEAT);
   while (m < n && cut < 0.9f * sum) cut += p[m++];
   float r = unit() * cut;
   for (int i = 0; i < m; i++) if ((r -= p[i]) <= 0) return id[i];
@@ -490,10 +529,14 @@ static int choose(void) {
 }
 
 int slm_next(uint8_t *out) {
-  if (last == IM_END || made >= REPLY || pos >= CTX - 8) return -1;
+  if (!talking || made >= REPLY || pos >= CTX - 8) return -1;
+  if (pos < wantN) {                                /* a few at a time, so that the caller can stop it */
+    for (int i = 0; i < 8 && pos < wantN; i++) feed(want[pos], pos == wantN - 1);
+    return 0;
+  }
   int t = fixedAt < fixedN ? fixed[fixedAt++] : ending || fixedN ? IM_END : choose();
-  if (t <= 16) { feed(IM_END, 0); int n = slm_tokens("\n", ids, 4); for (int i = 0; i < n; i++) feed(ids[i], 0); last = IM_END; return -1; }
-  last = t; made++;
+  if (t <= 16) { talking = 0; return -1; }
+  made++;
   if (made > 10 && tok[t][0] == 1 && strchr(made > 24 ? ".!?" : ".!", tok[t][1])) ending = 1;   /* chat replies stay short: stop after a full sentence */
   hist[histN++ & 255] = t;
   memcpy(out, tok[t] + 1, tok[t][0]);
