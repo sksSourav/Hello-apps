@@ -16,7 +16,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-Games/` | 207 short games in three groups: mini, quantum and AI | the pages here; notes and tests: [`Hello-Games/README.md`](Hello-Games/README.md) |
 | `/Hello-Mini-Games/`, `/Hello-Quantum-Games/`, `/Hello-AI-Games/` | the old addresses of the games | only send people on to Hello Games |
 | `/Hello-Quantum/` | 26 quantum experiments as moving 3D models | the pages here; what is real and what is simplified: [`Hello-Quantum/README.md`](Hello-Quantum/README.md) |
-| `/Hello-Message/` | downloads only | the page here |
+| `/Hello-Message/` | the web chat (`hello-net.js`) and downloads | the page here |
 | `/hello.css` | the look of the WiFi, TV, Remote, Keyboard, Debloat and Message pages | `hello.css` |
 | `/hello-download.js` | the Download block on every app page, with a platform picker | reads `download/files.json` (file names, sizes, SHA-256); files marked `here` are in `download/files/` (small APKs), the others are assets of the GitHub release named there (`apps-2026-12-21`). For a new version: add the file, update `files.json` and `download/files/SHA256SUMS.txt`, which covers all files |
 | `/download/` | the old download page, now a redirect to `/`; the files stay in it | `download/` |
@@ -24,7 +24,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/hello-online.js` | counts open tabs over public Nostr relays (list at the top of the file) | `hello-online.js` |
 | `/ai/` | the AI model that the Hello-Message Android app downloads: **don't remove it** | [`ai/README.md`](ai/README.md) |
 
-`hello-net.js`, the Messages pop-up, is kept here but is no longer on the site.
+`hello-net.js` is the web chat. It is on the Hello-Message page only, not as a pop-up on other pages.
 
 No advertisements: Open-Meteo's free weather (railway map, Hello Space) is for sites without them.
 

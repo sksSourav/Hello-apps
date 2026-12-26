@@ -5,26 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Hello-Message</title>
-<meta name="description" content="Hello-Message for Android sends encrypted messages between phones without needing the internet.">
+<meta name="description" content="Chat on this page, or with the Hello-Message app for phones and computers, also without the internet.">
 <link rel="icon" href="../icons/message.png">
 <link rel="stylesheet" href="../hello.css">
 </head>
 <body>
 <main>
   <a class="back" href="../">‹ Hello apps</a>
-  <div class="title"><img src="../icons/message.png" alt=""><div><h1>Hello-Message</h1><p class="dim">Messages between Android phones, also without the internet.</p></div></div>
+  <div class="title"><img src="../icons/message.png" alt=""><div><h1>Hello-Message</h1><p class="dim">Messages between phones and computers, also without the internet.</p></div></div>
+  <div id="hello-messages"></div>
+  <p class="dim">This chat is the Web radio of the app. Without a key everyone here can read it. Nothing is stored: messages are gone when everyone has left.</p>
   <section class="card">
-    <h2>What it does</h2>
+    <h2>What the app does</h2>
     <ul>
-      <li>Sends over Bluetooth, Wi-Fi, Wi-Fi Direct, ultrasound, NFC, infrared, flashlight or the internet. What works depends on the phone.</li>
-      <li>Encrypts messages once both phones share a key, by scanning a QR code or typing a code.</li>
+      <li>Sends over Bluetooth, Wi-Fi, ultrasound or the internet, between Android, iPhone, iPad, Windows, macOS and Linux.</li>
+      <li>Phones can also use the flashlight, which the other phone reads with its camera. Android phones add Wi-Fi Direct, NFC and infrared. What works depends on the device.</li>
+      <li>Encrypts messages once both devices share a key, by scanning a QR code or typing a code. The same key works on this page.</li>
       <li>Uses one radio at a time. Tap an icon to switch a radio on or off.</li>
-      <li>Has a small AI on the phone that can chat while nobody else is there. The app says that some messages may come from an AI.</li>
+      <li>Has a small AI on the device that can chat while nobody else is there. The app says that some messages may come from an AI.</li>
     </ul>
   </section>
-  <p class="dim">This app has no browser version, because a web page can't use these radios. You need two Android phones with the app to send messages without the internet.</p>
+  <p class="dim">A web page can't use the other radios. To send messages without the internet, you need the app on two devices.</p>
   <div id="hello-download"></div>
 </main>
+<script src="../hello-net.js" defer></script>
 <script src="../hello-download.js" data-app="message" defer></script>
 <script src="../hello-bar.js" defer></script>
 </body>

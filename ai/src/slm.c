@@ -1,5 +1,5 @@
 /* A small chat engine for SmolLM2 (135M or 360M): tokenizer, model and sampler in one file.
- * The same source runs in a browser tab (WebAssembly) and in the Android app (native code).
+ * The same source runs in a browser tab (WebAssembly) and, as native code, in the apps for phones and computers.
  * The model file is made by pack.py. Weights are 4 bits each, in groups of 32 that share a scale.
  *
  *   slm_init(file, bytes)   use a model file that is already in memory (it must stay there)
@@ -163,12 +163,29 @@ static void rowsPlain(const Block *w, int from, int to, int B, float *out) {
   }
 }
 
-#ifdef __ANDROID__
-/* Phones have several processors, and the newer ones a faster instruction for this sum. */
-#include <pthread.h>
+#ifndef __wasm__
+/* Phones and computers have several processors, and the newer ones a faster instruction for this sum. */
 #include <stdatomic.h>
+#ifdef _WIN32
+#include <windows.h>
+#define pthread_mutex_t SRWLOCK
+#define pthread_cond_t CONDITION_VARIABLE
+#define PTHREAD_MUTEX_INITIALIZER SRWLOCK_INIT
+#define PTHREAD_COND_INITIALIZER CONDITION_VARIABLE_INIT
+#define pthread_mutex_lock AcquireSRWLockExclusive
+#define pthread_mutex_unlock ReleaseSRWLockExclusive
+#define pthread_cond_wait(c, m) SleepConditionVariableSRW(c, m, INFINITE, 0)
+#define pthread_cond_broadcast WakeAllConditionVariable
+#else
+#include <pthread.h>
+#include <unistd.h>
+#endif
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+#elif defined(__aarch64__) && !defined(_WIN32)
 #include <sys/auxv.h>
-#if defined(__x86_64__)
+#endif
+#if defined(__x86_64__) || defined(__i386__)
 #define RELAX __asm__ volatile("pause")
 #else
 #define RELAX __asm__ volatile("yield")
@@ -190,8 +207,38 @@ static void rowsDot(const Block *w, int from, int to, int B, float *out) {
   }
 }
 #endif
+#if defined(__x86_64__)
+#include <cpuid.h>
+#include <immintrin.h>
+/* The weights stay 0-15 here, because the sum wants one side without a sign; what the 8s add is taken off again. */
+__attribute__((target("avx2,fma")))
+static void rowsAvx(const Block *w, int from, int to, int B, float *out) {
+  __m256i m = _mm256_set1_epi8(15), one = _mm256_set1_epi16(1), eights[256];
+  for (int g = 0; g < B; g++) eights[g] = _mm256_madd_epi16(_mm256_maddubs_epi16(_mm256_set1_epi8(8), _mm256_loadu_si256((const __m256i *)(xq + g * 32))), one);
+  for (int r = from; r < to; r++) {
+    const Block *k = w + (size_t)r * B;
+    __m256 s = _mm256_setzero_ps();
+    for (int g = 0; g < B; g++) {
+      __m128i q = _mm_loadu_si128((const __m128i *)k[g].q);
+      __m256i u = _mm256_and_si256(_mm256_inserti128_si256(_mm256_castsi128_si256(q), _mm_srli_epi16(q, 4), 1), m);
+      __m256i z = _mm256_madd_epi16(_mm256_maddubs_epi16(u, _mm256_loadu_si256((const __m256i *)(xq + g * 32))), one);
+      s = _mm256_fmadd_ps(_mm256_cvtepi32_ps(_mm256_sub_epi32(z, eights[g])), _mm256_set1_ps(k[g].s * xs[g]), s);
+    }
+    __m128 t = _mm_add_ps(_mm256_castps256_ps128(s), _mm256_extractf128_ps(s, 1));
+    t = _mm_add_ps(t, _mm_movehl_ps(t, t));
+    out[r] = _mm_cvtss_f32(_mm_add_ss(t, _mm_shuffle_ps(t, t, 1)));
+  }
+}
+static int hasAvx(void) {
+  unsigned a1, b1, c1, d1, lo, hi;
+  if (!__get_cpuid(1, &a1, &b1, &c1, &d1) || (c1 & (1u << 12 | 1u << 27)) != (1u << 12 | 1u << 27)) return 0;   /* FMA, OSXSAVE */
+  __asm__ volatile("xgetbv" : "=a"(lo), "=d"(hi) : "c"(0));
+  if ((lo & 6) != 6) return 0;                            /* the system must keep the wide registers */
+  return __get_cpuid_count(7, 0, &a1, &b1, &c1, &d1) && b1 & 1u << 5;
+}
+#endif
 enum { HELPERS = 3, CHUNK = 32 };
-static int helpers;
+static int helpers;                                 /* how many there are */
 static void (*rows_)(const Block *, int, int, int, float *) = rowsPlain;
 static struct { const Block *w; int rows, B; float *out; } job;
 static atomic_int nextRow, busy, round_;
@@ -200,7 +247,11 @@ static pthread_cond_t go = PTHREAD_COND_INITIALIZER;
 static void share(void) {
   for (int r; (r = atomic_fetch_add(&nextRow, CHUNK)) < job.rows;) rows_(job.w, r, r + CHUNK < job.rows ? r + CHUNK : job.rows, job.B, job.out);
 }
+#ifdef _WIN32
+static DWORD WINAPI helper(void *none) {
+#else
 static void *helper(void *none) {
+#endif
   (void)none;
   for (int seen = 0;;) {
     for (int i = 0; i < 3000 && atomic_load(&round_) == seen; i++) RELAX;   /* the next sum mostly follows at once */
@@ -219,18 +270,36 @@ static void startHelpers(void) {
   static int started;
   if (started) return;
   started = 1;
-#if defined(__aarch64__)
+#if defined(__aarch64__) && defined(__APPLE__)
+  int yes = 0; size_t size = sizeof yes;
+  if (!sysctlbyname("hw.optional.arm.FEAT_DotProd", &yes, &size, 0, 0) && yes) rows_ = rowsDot;
+#elif defined(__aarch64__) && !defined(_WIN32)
   if (getauxval(AT_HWCAP) & (1 << 20)) rows_ = rowsDot;   /* HWCAP_ASIMDDP */
+#elif defined(__x86_64__)
+  if (hasAvx()) rows_ = rowsAvx;
 #endif
-  for (int i = 0; i < HELPERS; i++) { pthread_t t; if (!pthread_create(&t, 0, helper, 0)) { started++; pthread_detach(t); } }
-  if (started != HELPERS + 1) started = -1;               /* no threads to spare: work alone */
-  helpers = started == HELPERS + 1;
+#ifdef _WIN32
+  SYSTEM_INFO about; GetSystemInfo(&about);
+  int want = (int)about.dwNumberOfProcessors - 1;
+#else
+  int want = (int)sysconf(_SC_NPROCESSORS_ONLN) - 1;
+#endif
+  if (want > HELPERS) want = HELPERS;
+  for (int i = 0; i < want; i++) {                        /* without threads to spare it works alone */
+#ifdef _WIN32
+    HANDLE t = CreateThread(0, 0, helper, 0, 0, 0);
+    if (t) { helpers++; CloseHandle(t); }
+#else
+    pthread_t t;
+    if (!pthread_create(&t, 0, helper, 0)) { helpers++; pthread_detach(t); }
+#endif
+  }
 }
 static void mul(const Block *w, int rows, int cols, float *out) {
   int B = cols / 32;
   if (!helpers) { rows_(w, 0, rows, B, out); return; }
   job.w = w; job.rows = rows; job.B = B; job.out = out;
-  atomic_store(&busy, HELPERS); atomic_store(&nextRow, 0);
+  atomic_store(&busy, helpers); atomic_store(&nextRow, 0);
   pthread_mutex_lock(&lock); atomic_fetch_add(&round_, 1); pthread_cond_broadcast(&go); pthread_mutex_unlock(&lock);
   share();
   while (atomic_load(&busy)) RELAX;

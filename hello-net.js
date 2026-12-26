@@ -1,4 +1,4 @@
-/* Hello Net: a pop-up message network for the Hello apps site.
+/* Hello Net: the Messages of the Hello apps site.
  *
  * Every open tab is a node. A node sends what its user types and repeats what it receives.
  * Messages live only in the memory of open tabs: they are never written to disk, cookies or browser storage.
@@ -12,7 +12,8 @@
  * With a key set, messages are encrypted before they leave the tab, in the format of the Hello-Message app. The key
  * comes from a QR code or a shared code and is kept for this tab only, so that it survives going to another page.
  *
- * Use: <script src="hello-net.js" defer></script>
+ * Use: <div id="hello-messages"></div> where it goes, and <script src="../hello-net.js" defer></script>
+ * Without that div it is a pop-up with a button at the bottom right.
  */
 (() => {
   "use strict";
@@ -503,7 +504,7 @@
     async function here() { try { return !!(await caches.match("complete", { cacheName: "hello-ai-2" })); } catch { return false; } }
     let looked = false;
     return {
-      /** The pop-up was opened. */
+      /** The chat is on the screen. */
       async auto() {
         if (looked || !wanted || worker) return;
         looked = true;
@@ -568,7 +569,7 @@
     return `<svg viewBox="0 0 ${SIZE + 8} ${SIZE + 8}" role="img" aria-label="QR code with the key" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${SIZE + 8}v${SIZE + 8}H0z"/><path d="${path}"/></svg>`;
   }
 
-  // ---------- pop-up ----------
+  // ---------- the chat ----------
   // The icons of the Hello-Message app, in its order. A browser reaches only the first three.
   const ICONS = [
     ["ai", "Bot", "M11,2h2v3h5a2,2 0 0,1 2,2v11a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2V7a2,2 0 0,1 2,-2h5zM8,9v3h2.5v-3zM13.5,9v3h2.5v-3zM8,15v2h8v-2zM1,10h2v5h-2zM21,10h2v5h-2z"],
@@ -635,6 +636,12 @@
   textarea { flex:1; min-width:0; height:44px; max-height:132px; padding:10px 14px; resize:none; font:inherit; line-height:22px; color:var(--txt); background:#000; border:1px solid var(--stroke); border-radius:12px; }
   textarea::placeholder { color:var(--dim); }
   .send { height:44px; padding:0 16px; border:0; border-radius:12px; background:var(--accent); color:#000; font-weight:700; }
+  /* in the page instead of a pop-up */
+  .wrap.here { position:static; z-index:auto; }
+  .here .panel { width:100%; height:min(620px, calc(100vh - 190px)); height:min(620px, calc(100dvh - 190px)); min-height:380px; box-shadow:none; }
+  .here .open, .here .x { display:none; }
+  @media (max-width:900px) { .here .panel { height:min(620px, calc(100vh - 290px)); height:min(620px, calc(100dvh - 290px)); } }   /* above the bar of hello-bar.js */
+  .here header { padding-block:12px; }
   .note { margin:0; padding:0 14px 10px; background:var(--card); color:var(--dim); font-size:12px; }
 </style>
 <div class="wrap">
@@ -642,7 +649,7 @@
   <section class="panel" role="dialog" aria-label="Messages" hidden>
     <header><div><b>Messages</b><span class="st" role="status">Connecting…</span></div><button class="x" type="button" aria-label="Close messages">×</button></header>
     <div class="icons" role="toolbar" aria-label="Ways to send"></div>
-    <div class="empty">No messages yet. Anything sent now reaches everyone who has this site open. While nobody else is here, a small AI in your browser can answer.</div>
+    <div class="empty">No messages yet. Anything sent now reaches everyone who has this page open. While nobody else is here, a small AI in your browser can answer.</div>
     <ol class="list" role="log" aria-label="Messages by time" tabindex="0" hidden></ol>
     <div class="keys" hidden></div>
     <form><textarea rows="1" placeholder="Type a message" aria-label="Type a message" autocomplete="off" enterkeyhint="send"></textarea><button class="send">Send</button></form>
@@ -650,6 +657,7 @@
   </section>
 </div>`;
     const $ = (s) => root.querySelector(s);
+    const place = document.getElementById("hello-messages");
     const wrap = $(".wrap"), open = $(".open"), panel = $(".panel"), list = $(".list"), empty = $(".empty"), input = $("textarea"), badge = $(".n"), keys = $(".keys"), note = $(".note span"), got = $(".got");
     const usual = () => (lock.on() ? "Encrypted: only people with your key can read this." : "Public and anonymous.") + " Some messages may come from an AI. All vanish when everyone leaves.";
     const tell = (text) => { note.textContent = text || usual(); };
@@ -659,7 +667,7 @@
       const b = icon[id] = document.createElement("button");
       b.type = "button"; b.dataset.name = name;
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${path}"/><line class="gap" x1="3" y1="3" x2="21" y2="21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
-      b.onclick = () => tell(`${name} works in the Hello-Message app for Android, not on this website.`);
+      b.onclick = () => tell(`${name} works in the Hello-Message app${["direct", "nfc", "ir"].includes(id) ? " for Android" : ""}, not on this website.`);
       $(".icons").append(b);
       mark(id, "", "only in the app");
     }
@@ -735,10 +743,14 @@
         }
       })();
     }
+    if (place) {
+      wrap.classList.add("here"); panel.hidden = false; open.hidden = true;
+      panel.setAttribute("role", "region");
+    }
     open.onclick = () => toggle(true);
     $(".x").onclick = () => toggle(false);
     // Keep typing and Escape inside the pop-up away from the page's own shortcuts.
-    panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { if (keys.hidden) toggle(false); else keysOpen(false); } });
+    panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { if (!keys.hidden) keysOpen(false); else if (!place) toggle(false); } });
     $("form").onsubmit = async (e) => {
       e.preventDefault();
       const text = input.value;
@@ -753,7 +765,7 @@
     input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
     // Lift the pop-up above the on-screen keyboard.
     const vv = window.visualViewport;
-    if (vv) { const fit = () => { const kb = panel.hidden || vv.scale > 1.01 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop); wrap.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); }; vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+    if (vv && !place) { const fit = () => { const kb = panel.hidden || vv.scale > 1.01 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop); wrap.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); }; vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
 
     const stamp = (t) => {
       const d = new Date(t), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -761,7 +773,7 @@
     };
     const label = (m) => stamp(m.t) + (m.mine && !isAi(m) ? (m.on.size ? " · you" : " · you · sending…") : "") + (isEnc(m) ? " · encrypted" : lock.on() ? " · not encrypted" : "");
     return {
-      mount() { document.body.append(host); },
+      mount() { if (place) { place.append(host); ai.auto(); } else document.body.append(host); },
       status(up, all) { this.up = up; this.all = all; this.head(); },
       people(n) { this.n = n; this.head(); },
       head() {

@@ -23,7 +23,7 @@
     wifi: { name: "Hello WiFi", on: ["android", ...DESKTOP], apk: "Hello-WiFi-", desk: ["HelloWiFi-", "hello-wifi-"] },
     debloat: { name: "Hello Debloat", on: ["android", ...DESKTOP], apk: "Hello-Debloat-", desk: ["HelloDebloat-", "hello-debloat-"] },
     keyboard: { name: "Hello Keyboard", on: ["android"], apk: "Hello-Keyboard-" },
-    message: { name: "Hello-Message", on: ["android"], apk: "Hello-Message-", apkNote: "Its small AI (217 MB) downloads later, on Wi-Fi." },
+    message: { name: "Hello-Message", on: ["android", "ios", ...DESKTOP], apk: "Hello-Message-", iosName: "iPhone / iPad", web: true, desk: ["HelloMessage-", "hello-message-"], apkNote: "Its small AI (217 MB) downloads later, on Wi-Fi." },
     tv: { name: "Hello TV", on: ["android"], androidName: "Android TV", apk: "Hello-TV-", apkNote: "Install it with a USB stick or adb." },
   };
   const app = APPS[me.dataset.app];
