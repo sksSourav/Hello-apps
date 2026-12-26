@@ -1,4 +1,5 @@
 9532497d9be7f2d2a5ffc4ee9468d8342d75c00279d921250d5acf3fcc9449c9  Hello-Debloat-1.5.apk
+a18fe06b6683d23c62e052c43d9e701beeae6a5d2d2021a996294c82fab22543  Hello-Echo-Test-1.6.apk
 5a1a9cccd47c7496625f5dc7efd2286563eab3509469a8ddaf965893a0b5c12a  Hello-Keyboard-1.5.apk
 22852acbf844f46c983bcbc53ffc7d61aa7c4dfadfe9b16fa4acc9d0569bae85  Hello-Message-1.5.apk
 869f5b5b33570fda8e22171305cdd20db2d93cd43293cbb801e91aae1fd7bfb2  Hello-Railways-1.22.apk
@@ -13,6 +14,13 @@ f46526d987fdf8e16d71919fb194924e2d035654adebd04d39f7b2b1f7949967  Hello-TV-1.10.
 dcda308fd914e1f9fb7e32c95bea2dcc18ee205c756de9d44cfcacf0a231dbe7  HelloDebloat-2.1.0-windows-arm64.zip
 c3a2f3a137c414971b31da3b96d9e6d97bd6ec3c249854d1111caf6b7f7ee635  HelloDebloat-2.1.0-windows-x64.msi
 9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d  HelloDebloat-2.1.0-windows-x64.zip
+342c0c07eb695dda9cd361ddeab482220f9cf6fa95b7738e0572c60d8e456b8c  HelloEchoTest-1.6.0-linux-arm64.tar.gz
+18cb7b05a239805515bc077010ecb57362aaff9cbc04d240e34ac435c0c8c966  HelloEchoTest-1.6.0-linux-x64.tar.gz
+d205a6f10db8ac7ba3253b4269f51d1eb12bdb8ae7ea325f8df65be8b09df05e  HelloEchoTest-1.6.0-macos-universal.dmg
+3b45d76716e60e72ffcd263bafd40feb87f8f30e8b253a4a77c9208fd4deeef3  HelloEchoTest-1.6.0-windows-arm64.msi
+4f50fad8bd40822577496d3db87c88c711e18c05be8f58392baf45b07a91e6f8  HelloEchoTest-1.6.0-windows-arm64.zip
+737aa0b1abab892376c1b46ecfc14ded0fed481dbc3d35bca24a866a7b8fa5c8  HelloEchoTest-1.6.0-windows-x64.msi
+7ee56f6092a686458c138ca12923be26d1f14e05c948280e8b65e3d6a141a2ec  HelloEchoTest-1.6.0-windows-x64.zip
 880fb80fcf16b2025c1f9ee28a0272e1c3651ac2bc2c6a8e29a04a9b62e83c1a  HelloMessage-1.5.0-linux-arm64.tar.gz
 a24cfc3015c0ab72c01ca6eda4729b452d4f6cfe192cefe5f709a13a2b40ae2b  HelloMessage-1.5.0-linux-x64.tar.gz
 2b43148d9f5d6f760bcd929e90123146bb7c8ee57861e81e7d5ae49f470a0689  HelloMessage-1.5.0-macos-universal.dmg
@@ -31,6 +39,10 @@ aa5cc095b1404ab5ac21fd9c272dd4ecbf3205fb38e7008295c34d6a1df6f894  HelloWiFi-2.1.
 c4ac401862f34043961007d553002822b73b0d9aec418de197734591a071913d  hello-debloat-2.1.0-linux-arm64.rpm
 a0ab93cfe700514c516518925c553385ff307e26b0bc037d39ee5c45292b0204  hello-debloat-2.1.0-linux-x64.deb
 8d92680df65fedaf3abe4cd85d79a3b099155df89e9c8c83b232d5be8343c93b  hello-debloat-2.1.0-linux-x64.rpm
+eff81fe4d14c3e95247b99bef03b03a7d79e436a7b90bf2b4fe65ba6aacada46  hello-echo-1.6.0-linux-arm64.deb
+bedf319fd5797eec5fc2daa505c27582b76527aee3e071a660c80eccad839a4b  hello-echo-1.6.0-linux-arm64.rpm
+ff9556ed062d88a8c2b5618989e89ded6efc413ff50d1214dc2b2dd861c40895  hello-echo-1.6.0-linux-x64.deb
+0f145e41384000e066e0424e0fe67026a628fc37c2fb42097785318c4b9000bb  hello-echo-1.6.0-linux-x64.rpm
 381787f582ecb89de13960c73a451167f77b73abf6927a98cbce8224820f5080  hello-message-1.5.0-linux-arm64.deb
 7e587401e1a85550279601e6b2a612a996c91a7878865cacae9b90579cc4239b  hello-message-1.5.0-linux-arm64.rpm
 c4bec40b24a8f01bf09531f6bfa8d6f7bbd515c81122f090b24fd9c61813e805  hello-message-1.5.0-linux-x64.deb
