@@ -16,6 +16,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-Games/` | 207 short games in three groups: mini, quantum and AI | the pages here; notes and tests: [`Hello-Games/README.md`](Hello-Games/README.md) |
 | `/Hello-Mini-Games/`, `/Hello-Quantum-Games/`, `/Hello-AI-Games/` | the old addresses of the games | only send people on to Hello Games |
 | `/Hello-Quantum/` | 26 quantum experiments as moving 3D models | the pages here; what is real and what is simplified: [`Hello-Quantum/README.md`](Hello-Quantum/README.md) |
+| `/Moral-Stories/` | The Golden Mongoose, an illustrated storybook for children: 18 chapters in 8 languages | the page here; `art.js` draws every picture as SVG, `text/<language>.js` holds the words. The translations were written by an AI and no native speaker has checked them |
 | `/Hello-Message/` | the web chat (`hello-net.js`) and downloads | the page here |
 | `/hello.css` | the look of the WiFi, TV, Remote, Keyboard, Debloat and Message pages | `hello.css` |
 | `/hello-download.js` | the Download block on every app page, with a platform picker | reads `download/files.json` (file names, sizes, SHA-256); files marked `here` are in `download/files/` (small APKs and all of Echo Test), the others are assets of the GitHub release named there (`apps-2026-12-21`). For a new version: add the file, update `files.json` and `download/files/SHA256SUMS.txt`, which covers all files |
