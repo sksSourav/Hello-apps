@@ -13,6 +13,13 @@ f46526d987fdf8e16d71919fb194924e2d035654adebd04d39f7b2b1f7949967  Hello-TV-1.10.
 dcda308fd914e1f9fb7e32c95bea2dcc18ee205c756de9d44cfcacf0a231dbe7  HelloDebloat-2.1.0-windows-arm64.zip
 c3a2f3a137c414971b31da3b96d9e6d97bd6ec3c249854d1111caf6b7f7ee635  HelloDebloat-2.1.0-windows-x64.msi
 9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d  HelloDebloat-2.1.0-windows-x64.zip
+880fb80fcf16b2025c1f9ee28a0272e1c3651ac2bc2c6a8e29a04a9b62e83c1a  HelloMessage-1.5.0-linux-arm64.tar.gz
+a24cfc3015c0ab72c01ca6eda4729b452d4f6cfe192cefe5f709a13a2b40ae2b  HelloMessage-1.5.0-linux-x64.tar.gz
+2b43148d9f5d6f760bcd929e90123146bb7c8ee57861e81e7d5ae49f470a0689  HelloMessage-1.5.0-macos-universal.dmg
+2891791ea2b4618ae621088cc78cab0e17f9a92fd0f3619972a6849d3671b22e  HelloMessage-1.5.0-windows-arm64.msi
+e9cd880e9a8fc7cbc07289dbb9a37ae06b69176e41453c6c873aa808878d2680  HelloMessage-1.5.0-windows-arm64.zip
+7433ce5d0fdd9cfeacf4429a9d974eba49de6fc238986e1f88e517117103ffc1  HelloMessage-1.5.0-windows-x64.msi
+4c53de35ce781ad3661e6682d8899d22e584dfdc017e92e523a0ec295c911d70  HelloMessage-1.5.0-windows-x64.zip
 ba6f66b6b21b344f6057f563fe220f1de8a32aea6fa534ee5ce95a74800525f4  HelloWiFi-2.1.0-linux-arm64.tar.gz
 152930e1da8a26ceea6bfd9ec3e0bf1a076ed0fe5f2a94befae1c4c142880582  HelloWiFi-2.1.0-linux-x64.tar.gz
 d1f83df90ae6032dc39e6207e9876ffb7c440064a14511cfe148f519e15e34f0  HelloWiFi-2.1.0-macos-universal.dmg
@@ -24,6 +31,10 @@ aa5cc095b1404ab5ac21fd9c272dd4ecbf3205fb38e7008295c34d6a1df6f894  HelloWiFi-2.1.
 c4ac401862f34043961007d553002822b73b0d9aec418de197734591a071913d  hello-debloat-2.1.0-linux-arm64.rpm
 a0ab93cfe700514c516518925c553385ff307e26b0bc037d39ee5c45292b0204  hello-debloat-2.1.0-linux-x64.deb
 8d92680df65fedaf3abe4cd85d79a3b099155df89e9c8c83b232d5be8343c93b  hello-debloat-2.1.0-linux-x64.rpm
+381787f582ecb89de13960c73a451167f77b73abf6927a98cbce8224820f5080  hello-message-1.5.0-linux-arm64.deb
+7e587401e1a85550279601e6b2a612a996c91a7878865cacae9b90579cc4239b  hello-message-1.5.0-linux-arm64.rpm
+c4bec40b24a8f01bf09531f6bfa8d6f7bbd515c81122f090b24fd9c61813e805  hello-message-1.5.0-linux-x64.deb
+652b895c09b40b2598b1bf27c1c2e49bf5e086e9ef897ed00e1a687a1fdddae5  hello-message-1.5.0-linux-x64.rpm
 7634905781ea7e0515eab8eaa75314e63034b3c5efc5a280be1e7d03c0332413  hello-wifi-2.1.0-linux-arm64.deb
 3a3442ff44813615512494e8e54a0e750a4f41aacbe2291523e194105717048e  hello-wifi-2.1.0-linux-arm64.rpm
 3187e57363e7e79ebf8b22517f892efc7abb28d786a2fe03ef59b1373cba59e8  hello-wifi-2.1.0-linux-x64.deb

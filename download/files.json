@@ -65,6 +65,34 @@
    "size": 12158641,
    "sha256": "9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d"
   },
+  "HelloMessage-1.5.0-linux-arm64.tar.gz": {
+   "size": 13014687,
+   "sha256": "880fb80fcf16b2025c1f9ee28a0272e1c3651ac2bc2c6a8e29a04a9b62e83c1a"
+  },
+  "HelloMessage-1.5.0-linux-x64.tar.gz": {
+   "size": 14077352,
+   "sha256": "a24cfc3015c0ab72c01ca6eda4729b452d4f6cfe192cefe5f709a13a2b40ae2b"
+  },
+  "HelloMessage-1.5.0-macos-universal.dmg": {
+   "size": 26402880,
+   "sha256": "2b43148d9f5d6f760bcd929e90123146bb7c8ee57861e81e7d5ae49f470a0689"
+  },
+  "HelloMessage-1.5.0-windows-arm64.msi": {
+   "size": 12506624,
+   "sha256": "2891791ea2b4618ae621088cc78cab0e17f9a92fd0f3619972a6849d3671b22e"
+  },
+  "HelloMessage-1.5.0-windows-arm64.zip": {
+   "size": 12004660,
+   "sha256": "e9cd880e9a8fc7cbc07289dbb9a37ae06b69176e41453c6c873aa808878d2680"
+  },
+  "HelloMessage-1.5.0-windows-x64.msi": {
+   "size": 13504512,
+   "sha256": "7433ce5d0fdd9cfeacf4429a9d974eba49de6fc238986e1f88e517117103ffc1"
+  },
+  "HelloMessage-1.5.0-windows-x64.zip": {
+   "size": 12977960,
+   "sha256": "4c53de35ce781ad3661e6682d8899d22e584dfdc017e92e523a0ec295c911d70"
+  },
   "HelloWiFi-2.1.0-linux-arm64.tar.gz": {
    "size": 11958935,
    "sha256": "ba6f66b6b21b344f6057f563fe220f1de8a32aea6fa534ee5ce95a74800525f4"
@@ -108,6 +136,22 @@
   "hello-debloat-2.1.0-linux-x64.rpm": {
    "size": 13500439,
    "sha256": "8d92680df65fedaf3abe4cd85d79a3b099155df89e9c8c83b232d5be8343c93b"
+  },
+  "hello-message-1.5.0-linux-arm64.deb": {
+   "size": 13220388,
+   "sha256": "381787f582ecb89de13960c73a451167f77b73abf6927a98cbce8224820f5080"
+  },
+  "hello-message-1.5.0-linux-arm64.rpm": {
+   "size": 13542885,
+   "sha256": "7e587401e1a85550279601e6b2a612a996c91a7878865cacae9b90579cc4239b"
+  },
+  "hello-message-1.5.0-linux-x64.deb": {
+   "size": 14256006,
+   "sha256": "c4bec40b24a8f01bf09531f6bfa8d6f7bbd515c81122f090b24fd9c61813e805"
+  },
+  "hello-message-1.5.0-linux-x64.rpm": {
+   "size": 14605777,
+   "sha256": "652b895c09b40b2598b1bf27c1c2e49bf5e086e9ef897ed00e1a687a1fdddae5"
   },
   "hello-wifi-2.1.0-linux-arm64.deb": {
    "size": 12137948,
