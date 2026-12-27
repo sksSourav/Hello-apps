@@ -11,18 +11,19 @@
   :root { color-scheme:dark; --bg:#000000; --card:#111111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff; --btn:#1c1c1c; --red:#e5484d; --green:#30a46c; --amber:#f5a524; }
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:1240px; margin:0 auto; padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left)); display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
-  @media (min-width:900px) { main { grid-template-columns:minmax(0,1fr) 380px; align-items:start; } .stage { position:sticky; top:14px; } #globe { height:min(100vh - 210px, 820px) !important; } }
+  main { max-width:1720px; margin:0 auto; padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left)); display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px) { main { grid-template-columns:minmax(0,1fr) 380px; align-items:start; } .stage { position:sticky; top:14px; } #globe { height:max(420px, calc(100vh - 178px)) !important; } }
+  @media (max-width:480px) { main { padding-left:6px; padding-right:6px; } }
   .card { background:var(--card); border:1px solid var(--stroke); border-radius:20px; }
   .stage { overflow:hidden; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px 0; }
   h1 { font-size:22px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; }
-  #globe { display:block; width:100%; height:min(100vw,560px); touch-action:pan-y; cursor:grab; }
+  #globe { display:block; width:100%; height:min(104vw,760px); touch-action:none; cursor:grab; } #globe:active { cursor:grabbing; } #globe:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:18px; }
   button { background:var(--btn); color:var(--txt); border:1px solid var(--stroke); border-radius:12px; min-height:44px; padding:8px 14px; font:inherit; cursor:pointer; }
   button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   button.main { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
   button[aria-pressed=true] { border-color:var(--accent); }
-  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:0 14px 14px; } @media (max-width:480px) { .bar { display:grid; grid-template-columns:1fr 1fr; } .bar button { padding:8px 6px; } }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:0 14px 14px; } @media (max-width:480px) { .bar { display:grid; grid-template-columns:repeat(4,1fr); } .bar button { padding:8px 6px; } #pause, #speed, #home { grid-column:span 2; } }
   .dim { color:var(--dim); margin:0; } .info { padding:0 14px 10px; min-height:52px; }
   .info b { display:block; }
   .panel { padding:4px 14px 14px; }
@@ -32,8 +33,13 @@
   .src[aria-pressed=true] { background:#1c1c1c; box-shadow:0 0 0 6px #1c1c1c; border-radius:4px; }
   #star { width:100%; } #fall { width:100%; height:128px; margin:10px 0 6px; border-radius:8px; image-rendering:pixelated; display:block; } #wave { width:100%; margin-top:10px; } .panel .dim + .dim { margin-top:8px; }
   #legend div { display:grid; grid-template-columns:48px minmax(0,1fr); gap:10px; align-items:center; border-top:1px solid var(--stroke); padding:6px 0; color:var(--dim); } #legend canvas { width:48px; height:40px; }
-  .side { display:grid; gap:12px; } form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; } label, form input, form select { grid-column:1 / 3; } input, select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } input:focus-visible, select:focus-visible { outline:2px solid var(--accent); }
-  #log div { border-top:1px solid var(--stroke); padding:8px 0; margin-top:8px; overflow-wrap:anywhere; } #log span { display:block; color:var(--dim); } summary { min-height:44px; padding:12px 0; cursor:pointer; }
+  .side { display:grid; gap:12px; } select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } select:focus-visible { outline:2px solid var(--accent); }
+  #dots { display:grid; grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); margin:6px -8px 4px; } #dots button { min-height:34px; padding:0; border:0; background:none; border-radius:10px; display:grid; place-items:center; } #dots button[aria-pressed=true] { background:#2a2a2a; }
+  .dot { width:13px; height:13px; border-radius:50%; background:#5a5a5a; display:block; } .dot.live { background:#3ddc84; animation:blink 1.6s ease-in-out infinite; } .dot.part { background:var(--amber); } .dot.none { background:var(--red); }
+  @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } }
+  .key { display:grid; gap:4px; color:var(--dim); } .key span { display:flex; gap:8px; align-items:center; }
+  .sw { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; } .sw button { padding:8px 10px; text-align:left; display:flex; gap:8px; align-items:center; line-height:1.2; } .sw i { width:10px; height:10px; border-radius:50%; flex:none; border:2px solid var(--c); } .sw button[aria-pressed=true] i { background:var(--c); } .sw button[aria-pressed=false] { color:var(--dim); } .sw .all { justify-content:center; }
+  .kpnow { display:flex; gap:12px; align-items:center; } .kpnow b { font-size:44px; line-height:1; flex:none; padding-bottom:4px; } #kpbars { display:block; width:100%; height:132px; margin-top:8px; touch-action:pan-y; } .facts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .facts div { border-top:1px solid var(--stroke); padding-top:6px; color:var(--dim); font-size:13px; } .facts b { display:block; color:var(--txt); font-size:16px; }
   a { color:#7db0ff; }
 </style>
 </head>
@@ -41,30 +47,32 @@
 <main>
   <section class="card stage" aria-label="Globe">
     <div class="top"><h1>Hello Space</h1><span class="dim" id="clock"></span></div>
-    <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources"></canvas>
+    <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources. Arrow keys turn it, plus and minus zoom." tabindex="0"></canvas>
     <div class="info" id="info" aria-live="polite"></div>
     <div class="bar">
       <button id="pause" aria-pressed="false">❚❚ Pause</button>
       <button id="speed" aria-pressed="true">Satellites 60×</button>
-      <button id="sea" aria-pressed="true">Sea cables</button>
-      <button id="links" aria-pressed="true">Satellite links</button>
-      <button id="wind" aria-pressed="true">Wind and waves</button>
-      <button id="aurora" aria-pressed="true">Aurora</button>
-      <button id="dsn" aria-pressed="true">Deep space links</button>
-      <button id="seti" aria-pressed="true">SETI stars</button>
+      <button id="out" aria-label="Zoom out">−</button>
+      <button id="in" aria-label="Zoom in">+</button>
+      <button id="home">Back to me</button>
     </div>
   </section>
   <div class="side">
-  <section class="card panel" aria-label="Messages">
-    <h2>Messages to and from space</h2>
-    <form id="form">
-      <label for="text">Your message</label><input id="text" maxlength="140" autocomplete="off" placeholder="Hello from Earth">
-      <label for="to">Send it to</label><select id="to"><option value="iss">Space Station</option><option value="moon">The Moon</option><option value="voyager">Voyager 1</option><option value="proxima">Proxima Centauri</option></select>
-      <button class="main">Send (simulation)</button><button type="button" id="hear">Receive from space</button>
-    </form>
-    <p class="dim">Sending shows the route and the travel time. Nothing is transmitted and your text stays in this tab. Receiving is real: the newest readings from spacecraft.</p>
-    <div id="log" aria-live="polite"></div>
-    <details><summary>Send one for real</summary><p class="dim">With an amateur radio licence you can reach satellites that repeat short messages. Blockstream broadcasts paid messages from its satellites back to Earth.</p><p><a href="https://www.esa.int/Education/Educational_Satellites/Connect_and_communicate_with_a_satellite_via_the_LEDSAT_Digipeater_Challenge" target="_blank" rel="noopener noreferrer">ESA on amateur satellite messages</a><br><a href="https://help.blockstream.com/blockstream-satellite/perform-advanced-functionality/broadcast-a-message-over-the-blockstream-satellite-network" target="_blank" rel="noopener noreferrer">How Blockstream broadcasts work</a></p></details>
+  <section class="card panel" aria-label="Live status">
+    <h2 id="sum">Sources</h2>
+    <div id="dots"></div>
+    <div class="key"><span><i class="dot live"></i>Live now</span><span><i class="dot part"></i>Real data, but a copy or an archive</span><span><i class="dot none"></i>No data now, a sample is shown</span></div>
+  </section>
+  <section class="card panel" aria-label="Show on the globe">
+    <h2>Show on the globe</h2>
+    <div class="sw" id="sw"></div>
+  </section>
+  <section class="card panel" aria-label="Kp index">
+    <h2>Kp index: how disturbed is Earth's magnetic field?</h2>
+    <div class="kpnow"><b id="kpv">–</b><span id="kpt" class="dim">Reading</span></div>
+    <canvas id="kpbars" role="img" aria-label="Kp index per 3 hours, measured and forecast"></canvas>
+    <p class="dim" id="kpsay" aria-live="polite"></p>
+    <div class="facts" id="facts"></div>
   </section>
   <section class="card panel" aria-label="SETI">
     <h2>Listening for life (SETI)</h2>
@@ -75,14 +83,14 @@
     <button id="wave">Show its path to me</button>
   </section>
   <section class="card panel" aria-label="Sources">
-    <h2 id="sum">Sources</h2>
+    <h2>All sources</h2>
     <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address.</p>
     <div id="list" style="margin-top:12px"></div>
     <h2>What moves on the globe</h2>
     <div id="legend"></div>
     <h2>Reading the globe</h2>
-    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every 2 hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
-    <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
+    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
+    <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
   </section>
   </div>
 </main>
@@ -113,15 +121,18 @@ const meteo = async (list, extra = "") => {
 const TIDES = [["The Battery, New York","8518750",40.7,-74],["San Francisco","9414290",37.8,-122.5],["Honolulu","1612340",21.3,-157.9],["Key West","8724580",24.6,-81.8]];
 
 // ---------- the sources. home = where the source is run; read() = how a browser reads it, if it can ----------
-// Sources that browsers can't read are copied every 2 hours by a job in the site's repository (scripts/hello_space.py).
+// Sources that browsers can't read are copied every few hours by a job in the site's repository (scripts/hello_space.py).
 let relayed = null;
 const relay = async id => { if (!relayed || Date.now() - relayed.at > 6e4) relayed = { at:Date.now(), data:get("https://raw.githubusercontent.com/sksSourav/Hello-apps/hello-space-data/relay.json") }; const d = (await relayed.data)[id]; if (!d) throw new Error("not copied yet"); return d; };
+const utc = t => Date.parse(/Z$/.test(t) ? t : t.replace(" ", "T") + "Z");
 // What the space weather sources found, and the wind and wave map. The drawing further down uses them.
-const space = { kp:0, speed:0, bz:0, xray:"", glow:[], waves:false }; let field = null;
+const space = { kp:0, speed:0, bz:0, xray:"", glow:[], waves:false, bars:[], kpAt:0, scales:null, spots:[], rocks:[] }; let field = null;
 const S = [
   { id:"usgs", name:"USGS earthquakes", c:G.quake, home:[39.75,-105.2], every:5, sample:"M 4.8, south of Fiji",
     read: async () => { const f = (await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson")).features;
       return { text: f.length ? `M ${f[0].properties.mag.toFixed(1)}, ${f[0].properties.place}, ${ago(f[0].properties.time)}` : "No quakes above M 2.5 today", pts: f.slice(0, 80).map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], look:"quake", t:e.properties.time, size:e.properties.mag, text:`M ${e.properties.mag.toFixed(1)} ${e.properties.place}, ${ago(e.properties.time)}` })) }; } },
+  { id:"geonet", name:"GeoNet New Zealand quakes", c:G.quake, home:[-41.23,174.92], every:5, sample:"M 3.1, near Opunake",
+    read: async () => { const f = (await get("https://api.geonet.org.nz/quake?MMI=2")).features.filter(e => e.properties.quality !== "deleted"); const pts = f.slice(0, 50).map(e => { const q = e.properties, t = Date.parse(q.time); return { lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], look:"quake", t, size:q.magnitude, text:`M ${q.magnitude.toFixed(1)}, ${q.locality}, ${ago(t)}` }; }); return { text:pts[0].text, pts }; } },
   { id:"emsc", name:"EMSC earthquakes", c:G.quake, home:[48.7,2.2], every:5, sample:"M 3.1, Crete, Greece",
     read: async () => { const f = (await get("https://www.seismicportal.eu/fdsnws/event/1/query?limit=30&format=json")).features;
       return { text:`M ${f[0].properties.mag}, ${f[0].properties.flynn_region}, ${ago(Date.parse(f[0].properties.time))}`, pts: f.map(e => ({ lat:e.properties.lat, lon:e.properties.lon, look:"quake", t:Date.parse(e.properties.time), size:e.properties.mag, text:`M ${e.properties.mag.toFixed(1)} ${e.properties.flynn_region}, ${ago(Date.parse(e.properties.time))}` })) }; } },
@@ -133,6 +144,14 @@ const S = [
   { id:"water", name:"USGS rivers", c:G.water, home:[38.95,-77.37], every:60, sample:"Potomac River 118 m³/s",
     read: async () => { const f = (await get("https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items?f=json&parameter_code=00060&limit=40&time=" + new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 19) + "Z/..")).features.filter(e => e.geometry);
       const pts = f.map(e => ({ lat:e.geometry.coordinates[1], lon:e.geometry.coordinates[0], look:"river", flow:e.properties.value * .0283168, text:`River gauge ${e.properties.monitoring_location_id.replace("USGS-", "")}, ${(e.properties.value * .0283168).toFixed(1)} m³/s` })); return { text: pts[0].text, pts }; } },
+  { id:"ukflood", name:"UK flood warnings, England", c:G.water, home:[51.45,-2.59], every:60, word:"copy", sample:"Flood alert, River Derwent",
+    read: async () => { const d = await relay("ukflood"), L = ["", "Severe flood warning", "Flood warning", "Flood alert"], pts = d.areas.map(a => ({ lat:a[0], lon:a[1], look:"flood", level:a[3], text:`${L[a[3]]}: ${a[2]}` })); return { text:pts.length ? `${pts.length} flood warnings in force, copied ${ago(d.at)}` : `No flood warnings, copied ${ago(d.at)}`, pts }; } },
+  { id:"ships", name:"Digitraffic ships, Baltic Sea", c:"#7fd4ff", home:[60.17,24.94], every:5, sample:"260 ships under way",
+    read: async () => { const f = (await get("https://meri.digitraffic.fi/api/ais/v1/locations")).features.filter(e => e.properties.sog > 1 && e.properties.sog < 60 && Date.now() - e.properties.timestampExternal < 36e5); const pts = f.map(e => { const [lon, lat] = e.geometry.coordinates, q = e.properties, a = q.cog * RAD; return { lat, lon, look:"ship", ahead:vec(lat + Math.cos(a) * .3, lon + Math.sin(a) * .3 / Math.cos(lat * RAD)), text:`Ship under way, ${Math.round(q.sog * 1.852)} km/h` }; }); return { text:`${pts.length} ships under way`, pts }; } },
+  { id:"uswx", name:"US National Weather Service warnings", c:"#ffb03a", home:[38.99,-77.03], every:10, sample:"Storm warning, Alaska",
+    read: async () => { const f = (await get("https://api.weather.gov/alerts/active?status=actual&severity=Extreme,Severe")).features, pts = []; for (const e of f) { if (!e.geometry) continue; const c = e.geometry.coordinates.flat(e.geometry.type === "MultiPolygon" ? 2 : 1); pts.push({ lat:c.reduce((a, p) => a + p[1], 0) / c.length, lon:c.reduce((a, p) => a + p[0], 0) / c.length, look:"warn", text:`${e.properties.event}: ${e.properties.areaDesc.split(";")[0]}` }); } return { text:`${f.length} severe warnings, ${pts.length} with a place on the map`, pts }; } },
+  { id:"dust", name:"Sensor.Community fine dust", c:"#d9c27a", home:[48.78,9.18], every:60, word:"copy", sample:"PM2.5 6 µg/m³, Stuttgart",
+    read: async () => { const d = await relay("dust"), pts = d.places.map(q => ({ lat:q[0], lon:q[1], look:"haze", dust:q[2], text:`Fine dust ${q[2]} µg/m³, middle of ${q[3]} sensor${q[3] === 1 ? "" : "s"}` })); return { text:`${d.places.reduce((a, q) => a + q[3], 0).toLocaleString()} outdoor sensors, copied ${ago(d.at)}`, pts }; } },
   { id:"meteo", name:"Open-Meteo weather", c:G.air, home:[47,8.3], every:30, sample:"Amsterdam 7 °C, wind 22 km/h", read: () => meteo(CITIES) },
   { id:"knmi", name:"KNMI weather, through Open-Meteo", c:G.air, home:[52.1,5.18], every:30, sample:"Amsterdam 7 °C, wind 23 km/h", read: () => meteo(CITIES.slice(0, 2), "&models=knmi_seamless") },
   { id:"firms", name:"NASA FIRMS wildfires", c:G.air, home:[38.99,-76.85], every:60, word:"copy", sample:"1,204 hot spots today",
@@ -142,9 +161,16 @@ const S = [
       const all = e.filter(x => LOOKS[x.categories[0]?.id] && !/^Prescribed/.test(x.title) && (x.categories[0].id !== "wildfires" || Date.now() - Date.parse(x.geometry.at(-1).date) < 30 * 864e5)).map(x => { const w = x.geometry.filter(g => g.type === "Point"), g = w.at(-1); return g && { lat:g.coordinates[1], lon:g.coordinates[0], look:LOOKS[x.categories[0].id], track:w.length > 1 && x.categories[0].id === "severeStorms" ? w.map(g => vec(g.coordinates[1], g.coordinates[0])) : null, text:`${x.title}${g.magnitudeUnit === "kts" ? `, wind ${Math.round(g.magnitudeValue * 1.852)} km/h` : ""}, ${ago(Date.parse(g.date))}` }; }).filter(Boolean);
       const n = k => all.filter(x => x.look === k).length, pts = [...all.filter(x => x.look !== "fire"), ...all.filter(x => x.look === "fire").slice(0, 120)]; return { text:[["fire","fire in the last 30 days","fires in the last 30 days"],["volcano","active volcano","active volcanoes"],["storm","tropical storm","tropical storms"]].filter(k => n(k[0])).map(k => `${n(k[0])} ${k[n(k[0]) === 1 ? 1 : 2]}`).join(", ") || "Nothing open now", pts }; } },
   { id:"openaq", name:"OpenAQ air quality", c:G.air, home:[38.9,-77], why:"needs a free key, not set up yet", sample:"PM2.5 11 µg/m³" },
-  { id:"swpc", name:"NOAA SWPC solar activity", c:G.sun, home:[40,-105.25], sky:"sun", every:10, sample:"Kp 3, quiet",
-    read: async () => { const N = "https://services.swpc.noaa.gov/", [ks, w, m, x] = await Promise.all([get(N + "products/noaa-planetary-k-index.json"), get(N + "products/summary/solar-wind-speed.json"), get(N + "products/summary/solar-wind-mag-field.json"), get(N + "json/goes/primary/xray-flares-latest.json")]), r = ks.at(-1), k = +(Array.isArray(r) ? r[1] : r.Kp ?? r.kp_index);
-      Object.assign(space, { kp:k, speed:+w[0].proton_speed || 0, bz:+m[0].bz_gsm || 0, xray:x[0].current_class || "" }); return { text:`Solar wind ${Math.round(space.speed)} km/s, X-rays ${space.xray}, Kp ${k.toFixed(1)}, ${k >= 5 ? "geomagnetic storm" : k >= 4 ? "active" : "quiet"}`, pts:[] }; } },
+  { id:"swpc", name:"NOAA solar wind and X-rays", c:G.sun, home:[40,-105.25], sky:"sun", every:10, sample:"Solar wind 400 km/s",
+    read: async () => { const N = "https://services.swpc.noaa.gov/", [w, m, x] = await Promise.all([get(N + "products/summary/solar-wind-speed.json"), get(N + "products/summary/solar-wind-mag-field.json"), get(N + "json/goes/primary/xray-flares-latest.json")]);
+      Object.assign(space, { speed:+w[0].proton_speed || 0, bz:+m[0].bz_gsm || 0, xray:x[0].current_class || "" }); showKp(); return { text:`Solar wind ${Math.round(space.speed)} km/s, magnetic field Bz ${space.bz} nT, X-rays ${space.xray}`, pts:[] }; } },
+  { id:"kp", name:"NOAA Kp index", c:"#7db0ff", home:[40,-105.25], every:5, sample:"Kp 2, quiet",
+    read: async () => { const N = "https://services.swpc.noaa.gov/", [all, min] = await Promise.all([get(N + "products/noaa-planetary-k-index-forecast.json"), get(N + "json/planetary_k_index_1m.json")]); space.bars = all.map(k => ({ t:utc(k.time_tag), kp:+k.kp, seen:k.observed === "observed" })); space.kp = +min.at(-1).estimated_kp; space.kpAt = utc(min.at(-1).time_tag); showKp();
+      return { text:`Kp ${space.kp.toFixed(1)}, ${kpWord(space.kp)[0].toLowerCase()}, ${ago(space.kpAt)}`, pts:[] }; } },
+  { id:"scales", name:"NOAA space weather scales", c:G.sun, home:[40,-105.25], every:10, sample:"No storms",
+    read: async () => { const j = (await get("https://services.swpc.noaa.gov/products/noaa-scales.json"))["0"]; space.scales = ["R", "S", "G"].map(k => +j[k].Scale || 0); showKp(); return { text:`Radio blackout R${space.scales[0]}, radiation storm S${space.scales[1]}, magnetic storm G${space.scales[2]}`, pts:[] }; } },
+  { id:"spots", name:"NOAA sunspots", c:G.sun, home:[40,-105.25], every:180, sample:"5 sunspot groups",
+    read: async () => { const d = await get("https://services.swpc.noaa.gov/json/solar_regions.json"), day = d.reduce((m, x) => x.observed_date > m ? x.observed_date : m, ""); space.spots = d.filter(x => x.observed_date === day && x.number_spots > 0 && Math.abs(x.longitude) < 90).map(x => ({ lat:x.latitude, lon:x.longitude, area:x.area || 10 })); return { text:`${space.spots.length} sunspot group${space.spots.length === 1 ? "" : "s"} on our side of the Sun, ${day}`, pts:[] }; } },
   { id:"aurora", name:"NOAA aurora forecast", c:"#5dffa0", home:[40,-105.25], every:30, sample:"Aurora near both poles",
     read: async () => { const j = await get("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"), a = [0, 0]; let north = 90; space.glow = [];
       for (const [o, l, v] of j.coordinates) { a[l > 0 ? 0 : 1] = Math.max(a[l > 0 ? 0 : 1], v); if (v >= 20 && l > 0) north = Math.min(north, l); if (v >= 5 && o % 3 === 0 && l % 2 === 0) space.glow.push([vec(l, o), v, o + l * 7]); }
@@ -157,6 +183,15 @@ const S = [
   { id:"imag", name:"INTERMAGNET magnetic field", c:G.sun, home:[55.9,-3.2], why:"its data is for non-commercial use, so only a link here", link:"https://intermagnet.org", sample:"Magnetic observatories" },
   { id:"satnogs", name:"SatNOGS ground stations", c:G.sat, home:[37.98,23.73], every:60, word:"copy", sample:"214 stations listening",
     read: async () => { const d = await relay("satnogs"); return { text:`${d.online.length} stations online, copied ${ago(d.at)}`, pts:d.online.map(s => ({ lat:s[0], lon:s[1], look:"dish", text:`${s[2]} is online` })) }; } },
+  { id:"launch", name:"Launch Library 2 rocket launches", c:"#ffffff", home:[28.5,-80.6], every:60, sample:"Falcon 9, tomorrow",
+    read: async () => { let c; try { c = JSON.parse(localStorage.helloSpaceLaunches); } catch {} // the service allows 15 questions an hour, so an answer is kept for an hour
+      if (!c || Date.now() - c.at > 36e5) { const d = await get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=25&hide_recent_previous=true"); c = { at:Date.now(), l:d.results.map(x => [x.name, Date.parse(x.net), x.pad.latitude, x.pad.longitude, x.pad.location.name, x.status.abbrev]) }; try { localStorage.helloSpaceLaunches = JSON.stringify(c); } catch {} }
+      const when = t => new Date(t).toLocaleString([], { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false }), pads = {}, soon = c.l.filter(x => x[1] > Date.now() - 36e5).sort((a, b) => a[1] - b[1]); for (const x of soon) pads[`${x[2]},${x[3]}`] ??= x; const pts = Object.values(pads).map(x => ({ lat:+x[2], lon:+x[3], look:"rocket", t:x[1], text:`${x[0]}, ${x[5] === "Go" ? "" : "about "}${when(x[1])}, ${x[4]}` }));
+      return { text:soon.length ? `Next: ${soon[0][0]}, ${when(soon[0][1])}` : "No launches listed", pts }; } },
+  { id:"fireball", name:"NASA/JPL fireballs", c:"#ffb27a", home:[34.2,-118.17], every:180, word:"copy", sample:"Meteor over the Pacific",
+    read: async () => { const d = await relay("fireball"), pts = d.seen.map(f => ({ lat:f[0], lon:f[1], look:"meteor", size:f[3], text:`Meteor on ${new Date(utc(f[2])).toLocaleDateString([], { day:"numeric", month:"long", year:"numeric" })}, like ${f[3] < 1 ? Math.round(f[3] * 1000) + " tons" : f[3].toFixed(1) + " kilotons"} of TNT${f[4] ? `, ${Math.round(f[4])} km up` : ""}` })); return { text:`Newest: ${pts[0].text}`, pts }; } },
+  { id:"asteroid", name:"NASA/JPL passing asteroids", c:"#c9b7a0", home:[34.2,-118.17], every:180, word:"copy", sample:"2 asteroids this week",
+    read: async () => { const d = await relay("asteroid"), t = q => Date.parse(q[1].replace(/(\d+)-(\w+)-(\d+)/, "$3 $2 $1") + " UTC"); space.rocks = d.coming.filter(q => t(q) > Date.now() - 36e5); const n = space.rocks.reduce((a, b) => b[2] < a[2] ? b : a, space.rocks[0]); return { text:n ? `${space.rocks.length} pass within 14 days. Closest: ${n[0]}, ${n[2]} times as far as the Moon, ${new Date(t(n)).toLocaleDateString([], { day:"numeric", month:"long" })}` : "None close in the next 14 days", pts:[] }; } },
   { id:"camras", name:"CAMRAS Dwingeloo telescope", c:G.deep, home:[52.81,6.4], sky:[83.6,22], why:"recordings to download, no live feed to read", link:"https://www.camras.nl", sample:"Recordings archive" },
   { id:"dsn", name:"NASA Deep Space Network", c:"#7df0c0", home:[34.2,-118.17], every:.5, sample:"Voyager 1 to Madrid", read:() => readDsn() },
   { id:"listen", name:"Breakthrough Listen (SETI)", c:G.deep, home:[38.43,-79.84], data:true, why:"real recordings, saved in this page", link:"https://arxiv.org/abs/1906.07750", sample:"410 nearby stars, 12 with their radio picture" },
@@ -194,7 +229,7 @@ for (let k = 0; k < 90; k++) sats.push(orbit(`Sample satellite ${k + 1}`, Date.n
 
 // ---------- drawing ----------
 const cv = $("globe"), g = cv.getContext("2d");
-let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, showSea = true, showSat = true, solo = null, paused = false, fast = true, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
+let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, zoom = 1, solo = null, paused = false, fast = true, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
 const vec = (lat, lon) => { const a = lat * RAD, o = lon * RAD; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 let cL, sL, cP, sP;
 function view(v, r = 1) { const x = v[0] * cL - v[2] * sL, z = v[2] * cL + v[0] * sL; return [cx + R * r * x, cy - R * r * (v[1] * cP - z * sP), r * (z * cP + v[1] * sP)]; }
@@ -222,10 +257,10 @@ function route(a, b) {
 }
 function along(r, t) { const d = t * r.at.at(-1); let k = 1; while (k < r.at.length - 1 && r.at[k] < d) k++; if (r.p.length < 2) return r.p[0]; const f = (d - r.at[k - 1]) / (r.at[k] - r.at[k - 1] || 1); return [0, 1, 2].map(i => r.p[k - 1][i] + (r.p[k][i] - r.p[k - 1][i]) * f); }
 const told = r => r.km < 150 ? "It is close to you." : `About ${(Math.round(r.km / 100) * 100).toLocaleString()} km away by ${r.via.length ? "sea cable. Drawn along " + r.via.join(" and ") + ", a likely path" : "land"}.`;
-const landV = LAND.map(r => { const a = []; for (let k = 0; k < r.length; k += 2) a.push([vec(r[k + 1] / 10, r[k] / 10), Math.abs(r[k]) > 1798 || r[k + 1] < -898]); return a; });
+const landV = LAND.map(r => { const a = []; for (let k = 0; k < r.length; k += 2) a.push([vec(r[k + 1] / 10, r[k] / 10), Math.abs(r[k]) > 1798 || r[k + 1] < -898]); let area = 0; for (let k = 0; k < r.length; k += 2) { const j = (k + 2) % r.length; area += r[k] * r[j + 1] - r[j] * r[k + 1]; } return area < 0 ? a.reverse() : a; });
 function sun(t) { const d = t / 86400000 - 10957.5, q = (280.459 + .98564736 * d) * RAD, m = (357.529 + .98560028 * d) * RAD, l = q + (1.915 * Math.sin(m) + .02 * Math.sin(2 * m)) * RAD, e = 23.439 * RAD; return sky(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / RAD, Math.asin(Math.sin(e) * Math.sin(l)) / RAD, t); }
 const sky = (ra, dec, t) => vec(dec, ra - gmst(t) / RAD);
-function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); R = Math.min(W, H) * .355; cx = W / 2; cy = H / 2; }
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); R = Math.min(W, H) * .415 * zoom; cx = W / 2; cy = H / 2; }
 function arc(a, b) { const w = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))), s = Math.sin(w) || 1, up = .06 + w * .16; return t => { const p = w < .001 ? a : [0, 1, 2].map(k => (a[k] * Math.sin((1 - t) * w) + b[k] * Math.sin(t * w)) / s); return view(p, 1 + up * Math.sin(Math.PI * t)); }; }
 function trace(f, n = 36) { g.beginPath(); let on = false; for (let k = 0; k <= n; k++) { const p = f(k / n); if (seen(p)) { on ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); on = true; } else on = false; } g.stroke(); }
 const FACES = [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]];
@@ -236,7 +271,13 @@ function cube(x, y, s, spin, hot) {
     const l = Math.round(70 + 170 * Math.max(0, q[1] * .7 + q[2] * .4 - q[0] * .3)); g.fillStyle = hot ? `rgb(${l},${l * .72 | 0},40)` : `rgb(${l},${l},${Math.min(255, l + 12)})`; g.fill(); }
 }
 // ---------- every sensor has its own small animation. c = canvas, x y = place on the picture, p = the reading, i = its number ----------
-let tick = 0, showWind = true, showAurora = true; // tick: milliseconds of animation, stands still when paused
+// ---------- what is shown on the globe: one switch each, remembered in this browser ----------
+const LAYERS = [["sats","Satellites","#ededed"],["links","Satellite links","#ffd27a"],["cables","Sea cables","#7cc8f0"],["lines","Data lines","#9a9a9a"],["cards","Pop-ups","#9a9a9a"],["wind","Wind","#d5efff"],["waves","Waves","#4c9bff"],["buoys","Buoys and tides","#4c9bff"],["rivers","Rivers and floods","#4c9bff"],["ships","Ships","#7fd4ff"],["quakes","Earthquakes","#ff7b72"],["events","Volcanoes and storms","#e08a6a"],["fires","Fires","#ff8a3a"],["weather","Weather","#3ecf9a"],["air","Air quality","#d9c27a"],["nature","Nature","#b3a1ff"],["aurora","Aurora","#5dffa0"],["sun","Sun and solar wind","#f5a524"],["launches","Rocket launches","#ffffff"],["rocks","Meteors, asteroids","#ffb27a"],["dsn","Deep space links","#7df0c0"],["stations","Listening stations","#ededed"],["seti","SETI stars","#ff9cc8"],["deep","Cosmic signals","#ea6aa6"]];
+const show = Object.fromEntries(LAYERS.map(l => [l[0], true])); try { const o = JSON.parse(localStorage.helloSpaceOff || "[]"); for (const k of o) if (k in show) show[k] = false; } catch {}
+const OF = { quake:"quakes", buoy:"buoys", tide:"buoys", river:"rivers", flood:"rivers", vane:"weather", warn:"weather", haze:"air", fire:"fires", volcano:"events", storm:"events", ice:"events", dish:"stations", life:"nature", ship:"ships", rocket:"launches", meteor:"rocks" };
+const FROM = { swpc:"sun", kp:"sun", scales:"sun", spots:"sun", aurora:"aurora", gfs:"wind", dsn:"dsn", listen:"seti", gcn:"deep", gwosc:"deep", asteroid:"rocks", celestrak:"sats" };
+const layerOf = (s, q) => OF[q?.look] || FROM[s.id], visible = (s, q) => solo === s || show[layerOf(s, q)] !== false;
+let tick = 0; // tick: milliseconds of animation, stands still when paused
 const DAY = 24000, dayAt = () => (tick % DAY) / DAY; // the last 24 hours are replayed in 24 seconds
 const ring = (c, x, y, r, a) => { c.globalAlpha = Math.max(0, a); c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.stroke(); c.globalAlpha = 1; };
 const LOOK = {
@@ -254,6 +295,14 @@ const LOOK = {
   volcano(c, x, y, p, i) { c.fillStyle = "#c9c9c9"; for (const d of [0, .33, .66]) { const k = (tick / 2600 + d + i * .21) % 1; c.globalAlpha = .75 * (1 - k); c.beginPath(); c.arc(x + Math.sin(k * 5 + i) * 2.5, y - 6 - k * 14, 1.5 + k * 3.5, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = "#b5533c"; c.beginPath(); c.moveTo(x - 7, y + 4); c.lineTo(x - 2, y - 5); c.lineTo(x + 2, y - 5); c.lineTo(x + 7, y + 4); c.fill(); c.fillStyle = "#ffb03a"; c.fillRect(x - 2, y - 6, 4, 2); },
   // A storm turns the way it really does: anticlockwise in the north, clockwise in the south.
   storm(c, x, y, p) { const s = p.lat < 0 ? 1 : -1, a = tick / 420 * s; c.strokeStyle = "#ffffff"; c.lineWidth = 2; for (let k = 0; k < 3; k++) { c.beginPath(); for (let j = 0; j <= 10; j++) { const r = 2.5 + j * .95, z = a + k * 2.094 - s * j * .2; c.lineTo(x + Math.cos(z) * r, y + Math.sin(z) * r); } c.stroke(); } },
+  ship(c, x, y, p, i) { let a = 0; if (p.ahead) { const q = view(p.ahead), o = view(p.v); a = Math.atan2(q[1] - o[1], q[0] - o[0]); } const k = (tick / 2600 + i * .31) % 1; c.save(); c.translate(x, y); c.rotate(a); c.translate(k * 6 - 3, 0); c.fillStyle = c.strokeStyle; c.globalAlpha = Math.min(1, Math.sin(k * 3.14) * 2); c.beginPath(); c.moveTo(5, 0); c.lineTo(-3, -2.4); c.lineTo(-3, 2.4); c.fill(); c.globalAlpha *= .5; c.lineWidth = 1; c.beginPath(); c.moveTo(-4, 0); c.lineTo(-10, 0); c.stroke(); c.restore(); },
+  // A rocket climbs from its pad; faster when its launch is less than a day away.
+  rocket(c, x, y, p, i) { const k = (tick / (p.t - Date.now() < 864e5 ? 1500 : 3400) + i * .23) % 1, h = k * k * 24; c.fillStyle = "#8a8a8a"; c.fillRect(x - 4, y + 1, 8, 1.6); c.globalAlpha = 1 - Math.max(0, k - .75) * 4; c.fillStyle = "#ffb03a"; c.beginPath(); c.moveTo(x - 1.6, y - h); c.lineTo(x, y - h + 5 + Math.sin(tick / 40) * 1.5); c.lineTo(x + 1.6, y - h); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x - 2, y - h); c.lineTo(x - 2, y - h - 6); c.lineTo(x, y - h - 10); c.lineTo(x + 2, y - h - 6); c.lineTo(x + 2, y - h); c.fill(); c.globalAlpha = 1; },
+  meteor(c, x, y, p, i) { const k = (tick / 4200 + i * .137) % 1, z = Math.min(1, k / .22), w = 1.4 + Math.min(2.6, Math.sqrt(p.size || .1) * 1.6); if (k < .22) { const u = x + 16 * (1 - z), v = y - 20 * (1 - z), f = c.createLinearGradient(u, v, u + 11, v - 14); f.addColorStop(0, "#fff3d8"); f.addColorStop(1, "#ff8a3a00"); c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(u, v); c.lineTo(u + 11, v - 14); c.stroke(); } else if (k < .5) { c.lineWidth = 1.4; ring(c, x, y, 2 + (k - .22) * 14 * w, 1 - (k - .22) / .28); } c.fillStyle = "#ffb27a"; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); },
+  // Haze: pale is clean, yellow, orange and red are dustier (PM2.5 above 10, 25 and 50).
+  haze(c, x, y, p, i) { c.fillStyle = p.dust > 50 ? "#ff5f56" : p.dust > 25 ? "#ff9d45" : p.dust > 10 ? "#ffe07a" : "#cfe9dc"; for (const [d, m] of [[-3.4, 0], [3.4, 2], [0, 4]]) { c.globalAlpha = .34; c.beginPath(); c.arc(x + d + Math.sin(tick / 1100 + i + m) * 1.8, y + Math.cos(tick / 1400 + i + m) * 1.5 - (m === 4 ? 2 : 0), 3.6, 0, 7); c.fill(); } c.globalAlpha = 1; },
+  warn(c, x, y, p, i) { c.globalAlpha = .55 + .45 * Math.sin(tick / 260 + i); c.fillStyle = "#ffb03a"; c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 6.5, y + 4.5); c.lineTo(x - 6.5, y + 4.5); c.fill(); c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(x - .8, y - 3.4, 1.6, 4.2); c.fillRect(x - .8, y + 1.8, 1.6, 1.5); },
+  flood(c, x, y, p, i) { c.strokeStyle = p.level < 3 ? "#ff8a80" : "#4c9bff"; c.lineWidth = 1.6; for (const d of [0, 1, 2]) { const k = (tick / 2400 + d / 3 + i * .2) % 1; c.globalAlpha = Math.sin(k * 3.14); c.beginPath(); for (let j = -6; j <= 6; j += 2) c.lineTo(x + j, y + 5 - k * 11 + Math.sin(j * .9 + tick / 250) * 1.3); c.stroke(); } c.globalAlpha = 1; },
   ice(c, x, y, p, i) { const d = Math.sin(tick / 700 + i) * 1.5; c.fillStyle = "#d8f4ff"; c.beginPath(); c.moveTo(x - 6, y + d); c.lineTo(x - 1, y - 7 + d); c.lineTo(x + 6, y + d); c.lineTo(x, y + 5 + d); c.fill(); },
   dish(c, x, y, p, i) { c.fillStyle = c.strokeStyle; c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); c.lineWidth = 1.1; for (const d of [0, .5]) { const k = 1 - (tick / 1900 + d + i * .37) % 1; c.globalAlpha = Math.sin(k * 3.14); c.beginPath(); c.arc(x, y, 2 + k * 8, -2.2, -.94); c.stroke(); } c.globalAlpha = 1; },
   life(c, x, y, p, i) { const w = Math.sin(tick / 150 + i * 1.7); c.lineWidth = 1.7; c.fillStyle = c.strokeStyle; if (p.kind === "Aves") { c.beginPath(); c.moveTo(x - 6, y - 2 - w * 3); c.quadraticCurveTo(x - 2, y - 3, x, y); c.quadraticCurveTo(x + 2, y - 3, x + 6, y - 2 - w * 3); c.stroke(); } else if (p.kind === "Plantae" || p.kind === "Fungi") { const b = Math.sin(tick / 600 + i) * 1.8; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + b * .4, y - 1); c.stroke(); c.beginPath(); c.ellipse(x + b, y - 3, 2.2, 4, b * .2, 0, 7); c.fill(); } else { c.beginPath(); c.arc(x, y - Math.abs(w) * 4, 2.3, 0, 7); c.fill(); } },
@@ -284,108 +333,89 @@ function drawAurora() {
 }
 // Solar wind: dots leave the Sun at the measured speed and bend around Earth's magnetic field, which glows more with a higher Kp.
 function drawSolarWind(sp) {
-  const a = Math.atan2(sp[1] - cy, sp[0] - cx), far = Math.hypot(sp[0] - cx, sp[1] - cy), near = R * 1.09, X = [Math.cos(a), Math.sin(a)], put = (d, s) => [cx + X[0] * d - X[1] * s, cy + X[1] * d + X[0] * s];
+  const a = Math.atan2(sp[1] - cy, sp[0] - cx), far = Math.hypot(sp[0] - cx, sp[1] - cy), near = R * 1.075, X = [Math.cos(a), Math.sin(a)], put = (d, s) => [cx + X[0] * d - X[1] * s, cy + X[1] * d + X[0] * s];
   g.fillStyle = "#ffcf70"; for (let k = 0; k < 34; k++) { const z = (tick / 1000 * space.speed / 1500 + k * .381966) % 1, side = ((k * .7548777) % 1 - .5) * 2, d = far - z * (far - near) * 1.7, s = side * (10 + z * R * .55) * (1 + Math.max(0, z - .5) * 1.2); const p = put(d, s); if (Math.hypot(p[0] - cx, p[1] - cy) < near) continue; g.globalAlpha = Math.sin(z * 3.14) * .9; g.fillRect(p[0] - 1, p[1] - 1, 2.2, 2.2); }
   g.globalAlpha = 1; const hot = Math.min(1, space.kp / 7), b = .35 + .25 * Math.sin(tick / 500); g.strokeStyle = hot > .7 ? "#ff7b72" : hot > .5 ? "#ffcf70" : "#7db0ff"; for (const d of [0, 4]) { g.lineWidth = 2 - d * .3; g.globalAlpha = (b + hot * .4) / (1 + d * .3); g.beginPath(); g.arc(cx, cy, near + d, a - 1.05, a + 1.05); g.stroke(); } g.globalAlpha = 1;
-  const x = "ABCMX".indexOf(space.xray[0]); if (x >= 0) { g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; for (const d of [0, .5]) { const k = (tick / 1800 + d) % 1; ring(g, sp[0], sp[1], 9 + k * (4 + x * 4), (1 - k) * .8); } }
+  const x = "ABCMX".indexOf(space.xray[0]); if (x >= 0) { g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; for (const d of [0, .5]) { const k = (tick / 1800 + d) % 1; ring(g, sp[0], sp[1], 12 + k * (4 + x * 4), (1 - k) * .8); } }
 }
 // Gravitational waves: a replay, hugely enlarged, of how a passing wave squeezes and stretches space, ever faster until the merger.
 function drawRipple() { const k = (tick % 21000) / 3400; if (k > 1) return; const a = .045 * k * Math.sin(34 * Math.pow(k, 2.6)) * (k > .93 ? (1 - k) / .07 : 1); g.strokeStyle = G.deep; g.lineWidth = 1.6; for (const m of [1.03, 1.07]) { g.globalAlpha = .8 - (m - 1) * 6; g.beginPath(); g.ellipse(cx, cy, R * m * (1 + a), R * m * (1 - a), 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
 function drawBurst(a) { const k = (tick % 8000) / 1700; if (k > 1) return; g.strokeStyle = "#ffd9ec"; g.lineWidth = 1.6; g.globalAlpha = 1 - k; g.beginPath(); for (let j = 0; j < 8; j++) { const z = j * .785, r = 4 + k * 16; g.moveTo(a[0] + Math.cos(z) * r * .45, a[1] + Math.sin(z) * r * .45); g.lineTo(a[0] + Math.cos(z) * r, a[1] + Math.sin(z) * r); } g.stroke(); g.globalAlpha = 1; }
-function drawPoints(s) {
-  const full = {}; s.pts.forEach((q, i) => { const p = view(q.v ??= vec(q.lat, q.lon)); if (p[2] < .04) return;
-    if (!solo) { const cell = `${p[0] / 17 | 0},${p[1] / 17 | 0}`; if (full[cell]) return; full[cell] = 1; } // keep crowded places readable; choosing a source shows all
+// Passing asteroids drift by outside the globe. Nearer to the Moon's distance is nearer to the globe; the direction is made up.
+function drawRocks() { space.rocks.slice(0, 5).forEach((q, i) => { const k = (tick / 26000 + i * .27) % 1, a = i * 1.9 + .5, d = R * (1.1 + Math.min(.12, q[2] * .012)), m = (k - .5) * R * 1.3, x = cx + Math.cos(a) * d - Math.sin(a) * m, y = cy + Math.sin(a) * d + Math.cos(a) * m, s = tick / 900 + i; g.globalAlpha = Math.min(1, Math.sin(k * 3.14) * 3); g.fillStyle = "#a08f7c"; g.beginPath(); for (let j = 0; j < 7; j++) { const r = 5 + (j * 37 % 5) * .55; g.lineTo(x + Math.cos(s + j * .9) * r, y + Math.sin(s + j * .9) * r); } g.fill(); g.globalAlpha = 1; hits.push([x, y, null, null, null, [`Asteroid ${q[0]}`, `Passes at ${q[2]} times the Moon's distance, at ${q[3]} km/s, on ${q[1]} UTC. Its direction here is made up.`]]); }); }
+let byRarity = []; // sources with few readings go first, so that a crowd never hides a rare one
+function drawPoints(s, full) {
+  s.pts.forEach((q, i) => { if (!visible(s, q)) return; const p = view(q.v ??= vec(q.lat, q.lon)); if (p[2] < .04) return;
+    if (!solo) { const cell = `${p[0] / 16 | 0},${p[1] / 16 | 0}`; if (full[cell]) return; full[cell] = 1; } // keep crowded places readable; choosing a source shows all
     if (q.track) { g.strokeStyle = "#ffffff90"; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.beginPath(); for (const v of q.track) { const z = view(v); if (z[2] > 0) g.lineTo(z[0], z[1]); } g.stroke(); g.setLineDash([]); }
     g.strokeStyle = s.c; if (LOOK[q.look]) LOOK[q.look](g, p[0], p[1], q, i); else if (s.id !== "dsn") { g.lineWidth = 1.2; ring(g, p[0], p[1], 2.5, .7); }
     hits.push([p[0], p[1], null, null, null, [s.name, q.text]]); });
+}
+// Fills one piece of land, cut off at the edge of the globe. All pieces run anticlockwise (see landV), so from where a coast leaves
+// the picture, the cut follows the edge anticlockwise to the nearest place where the same coast comes back.
+function fillLand(p) {
+  const n = p.length, k0 = p.findIndex((z, k) => z[2] > 0 && p[(k + n - 1) % n][2] <= 0); g.beginPath();
+  if (k0 < 0) { for (const z of p) g.lineTo(z[0], z[1]); g.fill(); return; }
+  const runs = [], edge = (a, b) => { const t = a[2] / (a[2] - b[2]); return Math.atan2(a[1] + (b[1] - a[1]) * t - cy, a[0] + (b[0] - a[0]) * t - cx); }; let now = null;
+  for (let j = 0; j <= n; j++) { const z = p[(k0 + j) % n], was = p[(k0 + j + n - 1) % n]; if (z[2] > 0 && was[2] <= 0 && j < n) now = { from:edge(was, z), pts:[] }; else if (z[2] <= 0 && was[2] > 0 && now) { now.to = edge(was, z); runs.push(now); now = null; } if (now && z[2] > 0) now.pts.push(z); }
+  while (runs.length) { const first = runs[0]; let run = first; g.moveTo(cx + R * Math.cos(first.from), cy + R * Math.sin(first.from));
+    for (;;) { runs.splice(runs.indexOf(run), 1); for (const z of run.pts) g.lineTo(z[0], z[1]); let next = first, best = 9; for (const q of [first, ...runs]) { let d = ((run.to - q.from) % 6.283185307 + 6.283185307) % 6.283185307; if (d > 6.2) d = 0; /* rounding, not a whole turn */ if (d < best) { best = d; next = q; } } g.arc(cx, cy, R, run.to, run.to - best, true); if (next === first) break; run = next; } g.closePath(); }
+  g.fill();
 }
 function draw(now) {
   const L = lon0 * RAD, P = lat0 * RAD, t = Date.now(); cL = Math.cos(L); sL = Math.sin(L); cP = Math.cos(P); sP = Math.sin(P);
   g.clearRect(0, 0, W, H); hits = [];
   g.fillStyle = "#6f6f6f"; for (let k = 0; k < 90; k++) g.fillRect((k * 7919 % 997) / 997 * W, (k * 6101 % 991) / 991 * H, k % 7 ? 1 : 2, k % 7 ? 1 : 2);
-  const pos = sats.map(o => { const p = place(o, simT); return { o, p, s:view(p.v, 1.06 + .07 * Math.log2(1 + Math.max(0, p.alt) / 1500)) }; }).filter(q => isFinite(q.s[0]));
+  const pos = sats.map(o => { const p = place(o, simT); return { o, p, s:view(p.v, lift(p.alt)) }; }).filter(q => isFinite(q.s[0]));
   refresh(KINDS[turnNow++ % KINDS.length], now); drawStars(now);
   const box = q => { const k = modelOf(q.o), z = BIG[k] * (q.o === chosen ? 1.5 : 1); if (q.o === chosen) { g.beginPath(); g.arc(q.s[0], q.s[1], z * .7, 0, 7); g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; g.stroke(); } put(k, q.s[0], q.s[1], z); hits.push([q.s[0], q.s[1], q.o, q.p]); };
-  for (const q of pos) if (q.s[2] <= 0 && seen(q.s)) box(q);
+  if (show.sats) for (const q of pos) if (q.s[2] <= 0 && seen(q.s)) box(q);
   // sea, land, night
   const sea = g.createRadialGradient(cx - R * .3, cy - R * .4, R * .1, cx, cy, R); sea.addColorStop(0, "#12283f"); sea.addColorStop(1, "#07121d");
   g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = sea; g.fill(); g.save(); g.clip();
   g.strokeStyle = "#ffffff18"; g.lineWidth = 1; for (let o = -180; o < 180; o += 30) trace(k => view(vec(-90 + 180 * k, o)), 30); for (let a = -60; a <= 60; a += 30) trace(k => view(vec(a, 360 * k)), 60);
   for (const r of landV) { let any = false; const p = r.map(q => { const z = view(q[0]); if (z[2] > 0) any = true; return z; }); if (!any) continue;
-    g.beginPath(); for (const z of p) { let [x, y] = z; if (z[2] <= 0) { const m = R / (Math.hypot(x - cx, y - cy) || 1); x = cx + (x - cx) * m; y = cy + (y - cy) * m; } g.lineTo(x, y); } g.closePath(); g.fillStyle = "#113a2a"; g.fill();
+    g.fillStyle = "#113a2a"; fillLand(p);
     g.beginPath(); let on = false; for (let k = 0; k < p.length; k++) { if (p[k][2] > 0 && !(r[k][1] && r[Math.max(0, k - 1)][1])) { on ? g.lineTo(p[k][0], p[k][1]) : g.moveTo(p[k][0], p[k][1]); on = true; } else on = false; } g.strokeStyle = "#30c46c"; g.lineWidth = 1.1; g.stroke(); }
   const su = sun(t), sv = view(su), dx = (sv[0] - cx) / R, dy = (sv[1] - cy) / R, an = Math.atan2(dy, dx);
   g.beginPath(); g.arc(cx, cy, R + 1, an + Math.PI / 2, an - Math.PI / 2); g.ellipse(cx, cy, Math.abs(sv[2]) * R, R + 1, an, -Math.PI / 2, Math.PI / 2, sv[2] > 0); g.closePath(); g.fillStyle = "#0000008c"; g.fill();
-  if (showSea) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
-  const mine = id => !solo || solo.id === id; if (field && showWind && mine("gfs")) { drawSwell(); drawWind(); }
+  if (show.cables) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
+  const mine = id => !solo || solo.id === id; if (field && mine("gfs")) { if (show.waves || solo) drawSwell(); if (show.wind || solo) drawWind(); }
   g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.strokeStyle = "#5b6b78"; g.lineWidth = 1.2; g.stroke();
   // the Sun, at the edge of the picture in its true direction
   const edge = (v, m) => { const p = view(v), h = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m]; };
-  const rim = Math.min(W, H) * .475, sp = edge(su, rim); g.beginPath(); g.arc(sp[0], sp[1], 9, 0, 7); g.fillStyle = "#f5a524"; g.fill(); g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -14 : 14), sp[1] + 5); g.textAlign = "left";
-  if (showAurora && mine("aurora")) drawAurora(); if (space.speed && mine("swpc")) drawSolarWind(sp); if (space.waves && mine("gwosc")) drawRipple();
+  const rim = R * 1.17, sp = edge(su, rim); if (show.sun || solo) { g.beginPath(); g.arc(sp[0], sp[1], 12, 0, 7); g.fillStyle = "#f5a524"; g.fill(); for (const q of space.spots) { g.fillStyle = "#4a2500"; g.beginPath(); g.arc(sp[0] - Math.sin(q.lon * RAD) * Math.cos(q.lat * RAD) * 11, sp[1] - Math.sin(q.lat * RAD) * 11, .9 + Math.min(1.8, Math.sqrt(q.area) / 11), 0, 7); g.fill(); } g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -18 : 18), sp[1] + 5); g.textAlign = "left"; }
+  if (mine("aurora") && (show.aurora || solo)) drawAurora(); if (space.speed && (solo ? FROM[solo.id] === "sun" : show.sun)) drawSolarWind(sp); if (space.waves && mine("gwosc") && (show.deep || solo)) drawRipple(); if (mine("asteroid") && (show.rocks || solo)) drawRocks();
   // sources
   const u = vec(me.lat, me.lon);
-  for (const s of S) { if (solo && solo !== s) continue; const h = vec(...s.home), f = t => view(along(s.route, t), 1.004), dead = s.state !== "live" && s.state !== "wait" && !s.data, hp = view(h);
-    if (s.sky) { const a = s.sky === "sun" ? sp : edge(sky(...s.sky, t), rim); if (seen(hp)) { g.setLineDash([2, 5]); g.strokeStyle = s.c + "80"; g.beginPath(); g.moveTo(...a); g.lineTo(hp[0], hp[1]); g.stroke(); g.setLineDash([]); if (s.sky !== "sun") { g.strokeStyle = s.c; g.beginPath(); g.moveTo(a[0] - 4, a[1]); g.lineTo(a[0] + 4, a[1]); g.moveTo(a[0], a[1] - 4); g.lineTo(a[0], a[1] + 4); g.stroke(); } } }
-    g.strokeStyle = s.c + (dead ? "80" : solo ? "dd" : "a0"); g.lineWidth = solo ? 2 : 1.2; g.setLineDash(dead ? [4, 6] : []); trace(f, 90); g.setLineDash([]);
-    if (s.id === "gcn" && s.state === "live") drawBurst(edge(sky(...s.sky, t), rim)); drawPoints(s);
-    for (const q of s.pulses) { const k = (now - q.at) / 3600; if (k < 0 || k > 1) continue; const p = f(q.out ? 1 - k : k); if (seen(p)) { g.beginPath(); g.arc(p[0], p[1], q.out ? 2.6 : 3.2, 0, 7); g.fillStyle = q.out ? "#ffffff" : s.c; g.fill(); } }
+  for (const s of S) { if (solo && solo !== s) continue; if (!solo && (show[layerOf(s, s.pts[0])] ?? show.lines) === false) continue; const h = vec(...s.home), f = t => view(along(s.route, t), 1.004), dead = s.state !== "live" && s.state !== "wait" && !s.data, hp = view(h);
+    if (s.sky && (show.lines || solo)) { const a = s.sky === "sun" ? sp : edge(sky(...s.sky, t), rim); if (seen(hp)) { g.setLineDash([2, 5]); g.strokeStyle = s.c + "80"; g.beginPath(); g.moveTo(...a); g.lineTo(hp[0], hp[1]); g.stroke(); g.setLineDash([]); if (s.sky !== "sun") { g.strokeStyle = s.c; g.beginPath(); g.moveTo(a[0] - 4, a[1]); g.lineTo(a[0] + 4, a[1]); g.moveTo(a[0], a[1] - 4); g.lineTo(a[0], a[1] + 4); g.stroke(); } } }
+    g.strokeStyle = s.c + (dead ? "80" : solo ? "dd" : "a0"); g.lineWidth = solo ? 2 : 1.2; if (show.lines || solo) { g.setLineDash(dead ? [4, 6] : []); trace(f, 90); g.setLineDash([]); }
+    if (s.id === "gcn" && s.state === "live") drawBurst(edge(sky(...s.sky, t), rim));
+    if (show.lines || solo) for (const q of s.pulses) { const k = (now - q.at) / 3600; if (k < 0 || k > 1) continue; const p = f(q.out ? 1 - k : k); if (seen(p)) { g.beginPath(); g.arc(p[0], p[1], q.out ? 2.6 : 3.2, 0, 7); g.fillStyle = q.out ? "#ffffff" : s.c; g.fill(); } }
     s.pulses = s.pulses.filter(q => now - q.at < 3700);
-    if (seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
-  if (S.some(s => s.pts.some(q => q.look === "quake" || q.look === "tide")) && (!solo || /usgs|emsc|coops/.test(solo.id))) { g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#9a9a9a"; g.textAlign = "right"; g.fillText(`Quakes and tides, last 24 h: ${new Date(Date.now() - 864e5 * (1 - dayAt())).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`, W - 12, H - 6); g.textAlign = "left"; }
+    if ((show.lines || solo) && seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
+  const full = {}; for (const s of byRarity) if (!solo || solo === s) drawPoints(s, full);
+  if ((solo || show.quakes || show.buoys) && S.some(s => s.pts.some(q => q.look === "quake" || q.look === "tide")) && (!solo || /usgs|emsc|geonet|coops/.test(solo.id))) { g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#9a9a9a"; g.textAlign = "right"; g.fillText(`Quakes and tides, last 24 h: ${new Date(Date.now() - 864e5 * (1 - dayAt())).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`, W - 12, H - 6); g.textAlign = "left"; }
   // you
   const m = view(u); if (m[2] > 0) { g.strokeStyle = "#000"; for (const [w, col] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); } }
-  if (showSat) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
+  if (show.links) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
     for (const [, q] of up.slice(0, 6)) if (m[2] > 0 && seen(q.s)) { g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(q.s[0], q.s[1]); g.stroke(); }
     g.strokeStyle = "#ffd27a90"; for (const [lon, d] of [...RELAY, [-137, "Wallops"], [-75.2, "Wallops"]]) { const a = view(vec(0, lon), high), b = view(vec(...(DISH[d] || [37.9, -75.5]))); if (seen(a)) { if (seen(b)) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } g.setLineDash([]); put(d === "Wallops" ? "goes" : "tdrs", a[0], a[1], 38); g.setLineDash([3, 4]); hits.push([a[0], a[1], null, null, d === "Wallops" ? [`GOES-${lon < -100 ? 18 : 19}, weather satellite`, "35,786 km up. Its data comes down at Wallops, Virginia.", "goes"] : ["NASA relay satellite", `35,786 km up. It links the Space Station with ${d}. Place is approximate.`, "tdrs"]]); } } g.setLineDash([]); }
-  for (const q of pos) if (q.s[2] > 0) box(q);
+  if (show.sats) for (const q of pos) if (q.s[2] > 0) box(q);
   drawDsn(now); drawCards(now); drawTrips(now); inspect(now);
   if (chosen) { const q = pos.find(q => q.o === chosen); if (q) $("info").firstChild.nextSibling.textContent = `${Math.round(q.p.alt).toLocaleString()} km up, ${q.p.speed.toFixed(1)} km/s. ${WHAT[shown] || ""}`; }
 }
-// ---------- messages to and from space ----------
+// ---------- satellite links and signal paths ----------
 const DISH = { Goldstone:[35.43,-116.89], Madrid:[40.43,-4.25], Canberra:[-35.4,148.98], "White Sands":[32.5,-106.6], Guam:[13.59,144.84] };
 const RELAY = [[-41,"White Sands"],[-171,"White Sands"],[85,"Guam"]]; // NASA relay satellites, approximate places above the equator
-const high = 1.385; // where 35,786 km up is drawn
-function moon(t) { const d = t / 864e5 - 10957.5, m = (134.963 + 13.064993 * d) * RAD, l = (218.316 + 13.176396 * d) * RAD + 6.289 * RAD * Math.sin(m), b = 5.128 * RAD * Math.sin((93.272 + 13.22935 * d) * RAD), e = 23.439 * RAD, x = Math.cos(b) * Math.cos(l), y = Math.cos(e) * Math.cos(b) * Math.sin(l) - Math.sin(e) * Math.sin(b), z = Math.sin(e) * Math.cos(b) * Math.sin(l) + Math.cos(e) * Math.sin(b); return { v:sky(Math.atan2(y, x) / RAD, Math.asin(z) / RAD, t), km:385001 - 20905 * Math.cos(m) }; }
-const TO = { iss:{ name:"the Space Station" }, moon:{ name:"the Moon" }, voyager:{ name:"Voyager 1", ra:257.9, dec:12.4, s:86400, took:"about one day" }, proxima:{ name:"Proxima Centauri", ra:217.43, dec:-62.68, s:4.25 * 31557600, took:"about 4.25 years" } };
-let trips = [], log = [];
+const lift = km => 1.05 + .026 * Math.log2(1 + Math.max(0, km) / 1500), high = lift(35786); // heights are squeezed so that far satellites fit
+let trips = [];
 // A trip is a list of legs. Each leg gives a screen point for t from 0 to 1.
 const ground = (r, back) => t => view(along(r, back ? 1 - t : t), 1.004);
 const hop = (a, b) => t => { const p = a(), q = b(); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; };
-const outer = v => () => { const p = view(v()), h = Math.hypot(p[0] - cx, p[1] - cy) || 1, m = Math.min(W, H) * .475; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m, p[2]]; };
+const outer = v => () => { const p = view(v()), h = Math.hypot(p[0] - cx, p[1] - cy) || 1, m = R * 1.17; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m, p[2]]; };
 const onG = v => () => view(v, 1.004);
-function bitsOf(s) { return [...new TextEncoder().encode(s)].map(b => b.toString(2).padStart(8, "0")).join(""); }
-function send(text, id) {
-  const to = TO[id], u = vec(me.lat, me.lon), now = Date.now(); let legs, dish, took, s;
-  if (id === "iss") {
-    const o = sats.find(o => o.name.startsWith("ISS")) || sats[0], p = place(o, simT), [lon, d] = RELAY.reduce((a, b) => ang(vec(0, b[0]), p.v) < ang(vec(0, a[0]), p.v) ? b : a); dish = d; const g0 = vec(...DISH[d]), up = vec(0, lon);
-    legs = [ground(route(u, g0)), hop(onG(g0), () => view(up, high)), hop(() => view(up, high), () => { const q = place(o, simT); return view(q.v, 1.06 + .07 * Math.log2(1 + Math.max(0, q.alt) / 1500)); })]; took = "under a second"; s = .3;
-  } else {
-    const v = id === "moon" ? moon(now).v : sky(to.ra, to.dec, now); dish = ["Goldstone","Madrid","Canberra"].reduce((a, b) => dot(vec(...DISH[b]), v) > dot(vec(...DISH[a]), v) ? b : a); const g0 = vec(...DISH[dish]);
-    legs = [ground(route(u, g0)), hop(onG(g0), outer(() => v))]; s = to.s ?? moon(now).km / 299792; took = to.took ?? `${s.toFixed(1)} seconds`;
-  }
-  solo = null; list(); paused && $("pause").click(); chosen = null; trips.push({ legs, at:performance.now(), c:"#ffffff", bits:bitsOf(text), name:to.name });
-  const w = legs.length > 1 ? vec(...DISH[dish]) : u; lon0 = Math.atan2(u[0] + w[0], u[2] + w[2]) / RAD; lat0 = Math.max(-45, Math.min(45, (me.lat + DISH[dish][0]) / 2));
-  shown = null; say(`Sending to ${to.name}`, `Simulation, through the ${dish} ground station.`);
-  const eta = new Date(now + s * 1000);
-  note(`You to ${to.name}: ${text}`, `Simulated through ${dish}, ${text.length} characters as ${bitsOf(text).length} bits. A real radio signal would take ${took}${s > 3600 ? `, arriving ${eta.toLocaleDateString([], s > 1e7 ? { month:"long", year:"numeric" } : { weekday:"long", day:"numeric", month:"long" })}` : ""}.`);
-}
-function note(a, b) { log.unshift([a, b]); log = log.slice(0, 12); $("log").replaceChildren(...log.map(([a, b]) => { const d = document.createElement("div"), h = document.createElement("b"), t = document.createElement("span"); h.textContent = a; t.textContent = b; d.append(h, t); return d; })); }
-const utc = t => Date.parse(/Z$/.test(t) ? t : t.replace(" ", "T") + "Z");
-async function listen() {
-  $("hear").disabled = true; const N = "https://services.swpc.noaa.gov/", u = vec(me.lat, me.lon), boulder = vec(40, -105.25), wallops = vec(37.9, -75.5), t = Date.now();
-  try {
-    const [w, m, x] = await Promise.all([get(N + "products/summary/solar-wind-speed.json"), get(N + "products/summary/solar-wind-mag-field.json"), get(N + "json/goes/primary/xray-flares-latest.json")]);
-    const S1 = sun(t), g18 = vec(0, -137), rb = route(u, boulder), rw = route(u, wallops), a = performance.now();
-    trips.push({ legs:[hop(outer(() => S1), onG(boulder)), ground(rb, true)], at:a, c:G.sun, bits:bitsOf(String(w[0].proton_speed)), name:"solar wind probe" });
-    trips.push({ legs:[hop(outer(() => S1), () => view(g18, high)), hop(() => view(g18, high), onG(wallops)), ground(rw, true)], at:a + 1500, c:"#ffd27a", bits:bitsOf(x[0].current_class), name:"GOES-18" });
-    note(`GOES-${x[0].satellite} to you: solar X-rays at level ${x[0].current_class}`, `Real reading, ${ago(utc(x[0].time_tag))}, from 35,786 km above the equator.`);
-    note(`Solar wind probe to you: ${w[0].proton_speed} km/s, magnetic field ${m[0].bt} nT`, `Real reading, ${ago(utc(w[0].time_tag))}, from about 1.5 million km towards the Sun.`);
-    chosen = shown = null; say("Receiving from space", "Real readings from a solar wind probe and GOES-18.");
-    solo = null; list(); lon0 = (me.lon - 105) / 2; lat0 = 35;
-  } catch { note("Nothing received", "The space weather service could not be read just now."); }
-  $("hear").disabled = false;
-}
 function drawTrips(now) {
   trips = trips.filter(t => now - t.at < t.legs.length * 2600 + 1500);
   for (const t of trips) { const n = t.legs.length, q = (now - t.at) / 2600; if (q < 0) continue;
@@ -397,8 +427,8 @@ function drawTrips(now) {
 // ---------- live readings, shown where they were taken ----------
 let cards = [];
 function newCard() {
-  const pool = (solo ? [solo] : S).filter(s => s.state === "live" && s.id !== "celestrak" && !cards.some(c => c.s === s && !solo)); if (!pool.length) return; const s = pool[Math.random() * pool.length | 0];
-  const near = s.pts.filter(p => view(vec(p.lat, p.lon))[2] > .25 && !cards.some(c => c.p === p)), p = near.length ? near[Math.random() * near.length | 0] : { lat:s.home[0], lon:s.home[1], text:s.text };
+  if (!show.cards && !solo) return; const pool = (solo ? [solo] : S).filter(s => visible(s, s.pts[0]) && s.state === "live" && s.id !== "celestrak" && !cards.some(c => c.s === s && !solo)); if (!pool.length) return; const s = pool[Math.random() * pool.length | 0];
+  const near = s.pts.filter(p => visible(s, p) && view(vec(p.lat, p.lon))[2] > .25 && !cards.some(c => c.p === p)), p = near.length ? near[Math.random() * near.length | 0] : { lat:s.home[0], lon:s.home[1], text:s.text };
   cards.push({ s, p, v:vec(p.lat, p.lon), h:vec(...s.home), at:performance.now() }); setTimeout(() => { if (!paused) flow(s, 3); }, 1300);
 }
 function drawCards(now) {
@@ -434,7 +464,7 @@ function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x 
 
 // ---------- Deep Space Network: which dish is talking to which spacecraft right now ----------
 const SITE = { gdscc:["Goldstone",35.24,-116.89], mdscc:["Madrid",40.24,-4.25], cdscc:["Canberra",-35.22,148.98] };
-let links = [], craft = null, showDsn = true, showSeti = true;
+let links = [], craft = null;
 const speed = r => r >= 1e6 ? `${(r / 1e6).toFixed(1)} Mbit/s` : r >= 1000 ? `${Math.round(r / 1000)} kbit/s` : r > 0 ? `${Math.round(r)} bit/s` : "carrier signal";
 function aim(lat, lon, az, el) { const a = lat * RAD, o = lon * RAD, z = az * RAD, e = el * RAD, u = vec(lat, lon), E = [Math.cos(o), 0, -Math.sin(o)], N = [-Math.sin(a) * Math.sin(o), Math.cos(a), -Math.sin(a) * Math.cos(o)]; return [0, 1, 2].map(k => Math.sin(e) * u[k] + Math.cos(e) * (Math.sin(z) * E[k] + Math.cos(z) * N[k])); }
 async function readDsn() {
@@ -449,7 +479,7 @@ async function readDsn() {
   const v = out.find(l => /^VGR/.test(l.id)) || out[0]; return { text:`${v.text}. ${out.length} links open`, pts:out };
 }
 function drawDsn(now) {
-  const only = solo?.id === "dsn"; if (!showDsn || solo && !only) return;
+  const only = solo?.id === "dsn"; if (solo ? !only : !show.dsn) return;
   links.forEach((l, i) => { const a = view(vec(l.lat, l.lon), 1.01); if (!seen(a) || a[2] < 0) return; const b = outer(() => l.v)(), dx = b[0] - a[0], dy = b[1] - a[1], far = /^VGR/.test(l.id);
     g.strokeStyle = l.down ? "#7df0c0b0" : "#ffffff90"; g.lineWidth = only ? 1.8 : 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
     for (let k = 0; k < 4; k++) { const z = (now / 2600 + k / 4 + i * .13) % 1; if (l.down) { g.fillStyle = "#7df0c0"; g.beginPath(); g.arc(b[0] - dx * z, b[1] - dy * z, 2.4, 0, 7); g.fill(); } if (l.up && k % 2) { g.fillStyle = "#fff"; g.beginPath(); g.arc(a[0] + dx * z, a[1] + dy * z, 2, 0, 7); g.fill(); } }
@@ -461,7 +491,7 @@ function drawDsn(now) {
 
 // ---------- SETI: real recordings by the Green Bank Telescope for Breakthrough Listen ----------
 const GREEN = [38.43, -79.84], starV = s => sky(s[0], s[1], Date.now());
-function drawStars(now) { if (!showSeti || solo && solo.id !== "listen") return; const t = Date.now(), hot = solo?.id === "listen"; SETI.stars.forEach((s, i) => { const p = view(sky(s[0], s[1], t), 1.41); if (p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) < R) return; g.globalAlpha = .35 + .5 * Math.abs(Math.sin(now / 900 + i)); g.fillStyle = "#ff9cc8"; const z = hot ? 3 : 2; g.fillRect(p[0], p[1], z, z); }); g.globalAlpha = 1; }
+function drawStars(now) { if (solo ? solo.id !== "listen" : !show.seti) return; const t = Date.now(), hot = solo?.id === "listen"; SETI.stars.forEach((s, i) => { const p = view(sky(s[0], s[1], t), 1.18); if (p[2] > 0 || Math.hypot(p[0] - cx, p[1] - cy) < R) return; g.globalAlpha = .35 + .5 * Math.abs(Math.sin(now / 900 + i)); g.fillStyle = "#ff9cc8"; const z = hot ? 3 : 2; g.fillRect(p[0], p[1], z, z); }); g.globalAlpha = 1; }
 let star = 2;
 const dateOf = m => new Date((m - 40587) * 864e5).toLocaleDateString([], { day:"numeric", month:"long", year:"numeric" });
 function showStar() {
@@ -480,6 +510,7 @@ function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; for (const 
 // ---------- the same small animations, explained ----------
 const TELL = [["quake", G.quake, "Earthquake: rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3.6, demo:true }], ["buoy", G.water, "Wave buoy: swings as high and as often as the waves there.", { high:3, every:8 }], ["tide", G.water, "Tide gauge: fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
   ["river", G.water, "River gauge: runs faster when more water passes.", { flow:60 }], ["vane", G.air, "Weather: turns with the wind. Blue is cold, red is hot.", { wind:25, warm:24 }], ["fire", G.air, "Fire seen from space, volcano and tropical storm. A bigger flame gives off more heat.", {}, ["volcano", "storm"]], ["dish", G.sat, "Listening station: radio waves coming down from satellites.", {}], ["life", G.life, "Sightings of nature: birds flap, plants sway, other animals hop.", { kind:"Aves" }],
+  ["ship", "#7fd4ff", "Ship under way, pointing where it sails.", {}], ["rocket", "#ffffff", "Launch pad with the next rocket planned there. Faster means within a day.", { t:Date.now() + 9e8 }], ["meteor", "#ffb27a", "Meteor that exploded in the air in the last two years.", { size:1 }], ["haze", "#d9c27a", "Fine dust in the air: pale is clean, then yellow, orange and red.", { dust:30 }], ["warn", "#ffb03a", "Severe weather warning in the United States, and flood warning in England.", { level:3 }, ["flood"]],
   ["dots", "#d5efff", "Drifting lines are the wind now, about 80,000 times faster than real. Yellow is strong wind, over 47 km/h. Short blue bars at sea are waves, rolling their real way.", {}], ["glow", "#5dffa0", "Green curtains: where the aurora may be seen. Dots from the Sun: solar wind at its measured speed.", {}]].map(([look, c, text, p, more]) => {
   const row = document.createElement("div"), cv = document.createElement("canvas"), t = document.createElement("span"); cv.width = 96; cv.height = 80; cv.setAttribute("aria-hidden", "true"); t.textContent = text; row.append(cv, t); $("legend").append(row); return { cv, c, look, p:{ lat:20, t:Date.now() - 12 * 36e5, ...p }, more }; });
 setInterval(() => { if (document.hidden || paused) return; const b = $("legend").getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return;
@@ -488,13 +519,43 @@ setInterval(() => { if (document.hidden || paused) return; const b = $("legend")
     else if (l.look === "glow") for (let k = 0; k < 12; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; c.beginPath(); c.moveTo(3 + k * 3.8, 30 - Math.sin(k / 3.5) * 8); c.lineTo(3 + k * 3.8, 14 - Math.sin(k / 3.5) * 8 + 3 * Math.sin(tick / 420 + k)); c.stroke(); c.globalAlpha = 1; }
     else { LOOK[l.look](c, l.more ? 7 : 24, l.look === "tide" ? 29 : 21, l.p, 0); (l.more || []).forEach((m, k) => LOOK[m](c, 21 + k * 16, 21, l.p, 0)); } } }, 60);
 
+// ---------- Kp index ----------
+const KPC = ["#5598e7", "#fab219", "#ec835a", "#e5484d"], kpWord = k => k >= 7 ? ["Strong storm", KPC[3]] : k >= 5 ? ["Magnetic storm", KPC[2]] : k >= 4 ? ["Active", KPC[1]] : ["Quiet", KPC[0]]; let kpPick = null;
+const span = t => `${new Date(t).toLocaleDateString([], { weekday:"long" })} ${new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`;
+function showKp() {
+  if (space.kpAt) { const [w, c] = kpWord(space.kp); $("kpv").textContent = space.kp.toFixed(1); $("kpv").style.borderBottom = `4px solid ${c}`; $("kpt").textContent = `${w} now, on a scale of 0 to 9. Estimate of ${ago(space.kpAt)}. A magnetic storm starts at 5.`; }
+  const now = Date.now(), old = space.bars.filter(b => b.seen && b.t > now - 864e5 * 1.13), next = space.bars.filter(b => !b.seen && b.t > now && b.t < now + 864e5), top = a => a.length ? Math.max(...a.map(b => b.kp)).toFixed(1) : "–", R0 = space.scales;
+  const F = [["Highest in 24 hours", top(old)], ["Highest expected, next 24 hours", top(next)]]; if (space.speed) F.push(["Solar wind", `${Math.round(space.speed)} km/s`], ["Magnetic field Bz", `${space.bz} nT`], ["Solar X-rays", space.xray || "–"]); if (R0) F.push(["Radio, radiation, magnetic storm", `R${R0[0]}  S${R0[1]}  G${R0[2]}`]);
+  $("facts").replaceChildren(...F.map(([n, v]) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = v; d.append(b, n); return d; })); drawKp();
+}
+const kpBars = () => space.bars.filter(b => b.t > Date.now() - 3.2 * 864e5).slice(0, 48);
+function drawKp() {
+  const c = $("kpbars"), d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, q = c.getContext("2d"), B = kpBars(); if (!w || !B.length) return; c.width = w * d; c.height = h * d; q.setTransform(d, 0, 0, d, 0, 0);
+  const L = 16, T = 6, base = h - 20, y = k => base - k / 9 * (base - T), step = (w - L) / B.length; q.font = "12px Roboto, system-ui, sans-serif"; q.lineWidth = 1;
+  for (const k of [0, 5, 9]) { q.strokeStyle = k === 5 ? "#6a6a6a" : "#2a2a2a"; q.beginPath(); q.moveTo(L, y(k) + .5); q.lineTo(w, y(k) + .5); q.stroke(); q.fillStyle = "#9a9a9a"; q.fillText(k, 2, y(k) + (k === 9 ? 9 : 4)); }
+  B.forEach((b, i) => { const x = L + i * step + 1, bw = Math.max(2, step - 2), t = Math.min(y(b.kp), base - 2); q.fillStyle = q.strokeStyle = kpWord(b.kp)[1]; q.beginPath(); q.roundRect(x, t, bw, base - t, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]); q.globalAlpha = kpPick === i ? 1 : b.seen ? .92 : .3; q.fill(); q.globalAlpha = 1; if (kpPick === i) { q.strokeStyle = "#fff"; q.stroke(); }
+    const D = new Date(b.t); if (D.getHours() < 3 && x < w - 28) { q.fillStyle = "#9a9a9a"; q.fillText(D.toLocaleDateString([], { weekday:"short" }), x, h - 5); } });
+  const n = B.findIndex(b => !b.seen); if (n > 0) { const x = L + n * step; q.strokeStyle = "#ededed"; q.setLineDash([3, 3]); q.beginPath(); q.moveTo(x, T); q.lineTo(x, base); q.stroke(); q.setLineDash([]); q.fillStyle = "#c9c9c9"; q.fillText("forecast", Math.min(w - 50, x + 5), T + 10); }
+  const p = B[kpPick]; $("kpsay").textContent = p ? `${span(p.t)}, 3 hours: Kp ${p.kp.toFixed(1)}, ${kpWord(p.kp)[0].toLowerCase()}${p.seen ? "" : ", forecast"}` : "One bar per 3 hours. Blue is quiet, yellow is active, orange and red are storms. Faded bars are the forecast. Touch a bar to read it.";
+}
+$("kpbars").onpointermove = $("kpbars").onpointerdown = e => { const B = kpBars(), b = $("kpbars").getBoundingClientRect(), i = Math.floor((e.clientX - b.left - 16) / ((b.width - 16) / B.length)); kpPick = i >= 0 && i < B.length ? i : null; drawKp(); };
+$("kpbars").onpointerleave = () => { kpPick = null; drawKp(); };
+
 // ---------- list and reading loop ----------
+const tone = s => s.state === "live" ? s.word ? "part" : "live" : s.state === "arch" ? "part" : s.state === "wait" ? "" : "none", TONE = { live:"live", part:"real data, not live", none:"no data now", "":"reading" };
+const choose = s => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
+const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
+// The switches. Switching something also ends the view of a single source.
+const SW = LAYERS.map(([k, name, c]) => { const b = document.createElement("button"), i = document.createElement("i"); b.style.setProperty("--c", c); b.append(i, name); b.onclick = () => flip({ [k]:!show[k] }); return [k, b]; });
+function flip(o) { Object.assign(show, o); if (solo) { solo = null; where(); list(); } cards = []; trips = []; try { localStorage.helloSpaceOff = JSON.stringify(Object.keys(show).filter(k => !show[k])); } catch {} for (const [k, b] of SW) b.setAttribute("aria-pressed", show[k]); }
+$("sw").append(...[["All on", true], ["All off", false]].map(([n, v]) => { const b = document.createElement("button"); b.className = "all"; b.textContent = n; b.onclick = () => flip(Object.fromEntries(LAYERS.map(l => [l[0], v]))); return b; }), ...SW.map(x => x[1]));
 const WORD = { wait:"reading", live:"live", off:"sample", arch:"archive", fail:"sample" };
 function list() {
   $("list").replaceChildren(...S.map(s => { const b = document.createElement("button"); b.className = "src"; b.setAttribute("aria-pressed", solo === s); const i = document.createElement("i"), n = document.createElement("b"), e = document.createElement("em"), t = document.createElement("span");
     i.style.background = s.c; n.textContent = s.name; e.textContent = s.state === "live" && s.word || WORD[s.state]; e.className = s.state === "live" ? s.word ? "" : "live" : s.state === "wait" || s.state === "arch" ? "" : "sample"; t.textContent = s.text + (s.state === "off" || s.state === "arch" ? ` (${s.why})` : s.state === "fail" ? " (could not be read just now)" : "");
-    b.append(i, n, e, t); b.onclick = () => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${t.textContent}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); }; return b; }));
-  const n = S.filter(s => s.state === "live" && !s.word).length; $("sum").textContent = `${S.length} sources, ${n} live now`;
+    b.append(i, n, e, t); s.note = t.textContent; b.onclick = () => choose(s); return b; }));
+  const n = S.filter(s => s.state === "live" && !s.word).length; $("sum").textContent = `${S.length} sources, ${n} live now`; byRarity = [...S].sort((a, b) => a.pts.length - b.pts.length);
+  for (const [s, b, i] of DOTS) { const k = "dot " + tone(s); if (i.className !== k) i.className = k; b.title = b.ariaLabel = `${s.name}: ${TONE[tone(s)]}`; b.setAttribute("aria-pressed", solo === s); }
 }
 const flow = (s, n, delay = 0) => { const at = performance.now() + delay; for (let k = 0; k < n; k++) s.pulses.push({ at:at + k * 260 }); };
 async function read(s) {
@@ -509,18 +570,21 @@ setInterval(() => { if (paused || document.hidden) return; const a = solo ? [sol
 
 // ---------- controls ----------
 $("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "Satellites 60×" : "Real-time satellites"; };
-$("sea").onclick = () => $("sea").setAttribute("aria-pressed", showSea = !showSea);
-$("links").onclick = () => $("links").setAttribute("aria-pressed", showSat = !showSat);
-$("wind").onclick = () => $("wind").setAttribute("aria-pressed", showWind = !showWind);
-$("aurora").onclick = () => $("aurora").setAttribute("aria-pressed", showAurora = !showAurora);
-$("form").onsubmit = e => { e.preventDefault(); const t = $("text").value.trim(); if (!t) return $("text").focus(); send(t, $("to").value); $("text").value = ""; $("text").blur(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
-$("hear").onclick = () => { listen(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
 $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶ Play" : "❚❚ Pause"; };
-let drag = null;
-cv.onpointerdown = e => { drag = { x:e.clientX, y:e.clientY, moved:0 }; cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); lon0 -= dx / R * 57; if (e.pointerType === "mouse") lat0 = Math.max(-80, Math.min(80, lat0 + dy / R * 57)); drag.x = e.clientX; drag.y = e.clientY; };
-cv.onpointercancel = () => drag = null;
-cv.onpointerup = e => { const d = drag; drag = null; if (!d || d.moved > 8) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+// The globe turns freely: sideways and over the poles, all the way round. Two fingers, or the buttons, zoom.
+const wrap = a => ((a + 540) % 360 + 360) % 360 - 180, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let drag = null, spin = [0, 0], pinch = 0; const fingers = new Map();
+function turn(dx, dy) { lon0 = wrap(lon0 - dx / R * 57 * (Math.cos(lat0 * RAD) < 0 ? -1 : 1)); lat0 = wrap(lat0 + dy / R * 57); }
+function zoomTo(z) { zoom = Math.max(.7, Math.min(4, z)); size(); }
+const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+cv.onpointerdown = e => { spin = [0, 0]; fingers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); drag = { x:e.clientX, y:e.clientY, moved:drag ? 99 : 0, at:e.timeStamp }; if (fingers.size === 2) pinch = apart() / zoom; };
+cv.onpointermove = e => { if (!fingers.has(e.pointerId) || !drag) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) { drag.moved = 99; if (pinch) zoomTo(apart() / pinch); return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(8, e.timeStamp - drag.at); drag.moved += Math.abs(dx) + Math.abs(dy); turn(dx, dy); spin = [dx / dt, dy / dt]; drag.x = e.clientX; drag.y = e.clientY; drag.at = e.timeStamp; };
+cv.onpointercancel = e => { fingers.delete(e.pointerId); if (!fingers.size) drag = null; };
+cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY / 200)); };
+cv.onkeydown = e => { const k = { ArrowLeft:[40, 0], ArrowRight:[-40, 0], ArrowUp:[0, 40], ArrowDown:[0, -40] }[e.key]; if (k) turn(...k); else if (e.key === "+" || e.key === "=") zoomTo(zoom * 1.25); else if (e.key === "-") zoomTo(zoom / 1.25); else return; e.preventDefault(); };
+$("in").onclick = () => zoomTo(zoom * 1.3); $("out").onclick = () => zoomTo(zoom / 1.3); $("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
+cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
   const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); say(...h[1][5]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
 
 // First guess for the cross: the device's time zone, read here and not sent anywhere.
@@ -528,13 +592,12 @@ const TZ = { Amsterdam:0, London:1, Madrid:2, Rome:3, Berlin:0, Paris:0, Brussel
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop(), guess = zone === "Calcutta" || zone === "Kolkata" ? { lat:22, lon:79 } : CITIES[TZ[zone]] || { lat:20, lon:-new Date().getTimezoneOffset() / 4 };
 $("star").replaceChildren(...SETI.hi.map((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; return o; })); $("star").value = star; showStar();
 $("star").onchange = e => { star = +e.target.value; showStar(); }; $("wave").onclick = () => { hearStar(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
-$("dsn").onclick = () => $("dsn").setAttribute("aria-pressed", showDsn = !showDsn); $("seti").onclick = () => $("seti").setAttribute("aria-pressed", showSeti = !showSeti);
-setInterval(() => { if (!paused && !document.hidden && showSeti && !trips.length && (!solo || solo.id === "listen")) { const keep = star; star = Math.random() * SETI.hi.length | 0; hearStar(true); star = keep; } }, 14000);
-size(); addEventListener("resize", size); setMe(guess.lat, guess.lon, "Rough guess from your time zone."); list();
+setInterval(() => { if (!paused && !document.hidden && show.seti && !trips.length && (!solo || solo.id === "listen")) { const keep = star; star = Math.random() * SETI.hi.length | 0; hearStar(true); star = keep; } }, 14000);
+size(); addEventListener("resize", () => { size(); drawKp(); }); flip({}); setMe(guess.lat, guess.lon, "Rough guess from your time zone."); list();
 // The page places the cross itself: the browser asks once if it may share the device's location. If not, the guess stays.
 navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only, gone when you close it.", !solo), () => {}, { maximumAge:600000, timeout:15000 });
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
 <script src="../hello-bar.js" defer></script>

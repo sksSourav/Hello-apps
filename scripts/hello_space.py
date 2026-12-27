@@ -12,7 +12,7 @@ import sys
 import time
 import urllib.request
 
-AGENT = "HelloSpace/1.0 (scheduled copy, every 2 hours)"
+AGENT = "HelloSpace/1.0 (scheduled copy)"
 
 
 def get_bytes(url, part=None):
@@ -138,6 +138,59 @@ def fires():
     return {"total": len(lines) - 1, "places": sorted(out, key=lambda place: -place[3])[:400]}
 
 
+def signed(value, side):
+    return -float(value) if side in ("S", "W") else float(value)
+
+
+def fireballs():
+    """Meteors that US government sensors saw explode in the last 2 years (NASA/JPL): [lat, lon, date, kilotons, km up]."""
+    d = json.loads(get("https://ssd-api.jpl.nasa.gov/fireball.api?limit=60&req-loc=true"))
+    rows = [dict(zip(d["fields"], row)) for row in d["data"]]
+    out = [[signed(f["lat"], f["lat-dir"]), signed(f["lon"], f["lon-dir"]), f["date"], float(f["impact-e"]), number(f["alt"] or "MM")] for f in rows]
+    if not out:
+        raise ValueError("no fireballs")
+    return {"seen": out}
+
+
+def asteroids():
+    """Asteroids that pass within 10 times the Moon's distance in the next 14 days (NASA/JPL): [name, when, moon distances, km/s]."""
+    d = json.loads(get("https://ssd-api.jpl.nasa.gov/cad.api?dist-max=10LD&date-min=now&date-max=%2B14&sort=date"))
+    rows = [dict(zip(d["fields"], row)) for row in d.get("data", [])]
+    return {"coming": [[a["des"], a["cd"], round(float(a["dist"]) * 389.17, 1), round(float(a["v_rel"]), 1)] for a in rows]}
+
+
+def dust():
+    """Fine dust (PM2.5, ug/m3) from Sensor.Community's outdoor sensors: the middle value per 2 degree square: [lat, lon, dust, sensors]."""
+    squares = {}
+    for row in json.loads(get("https://data.sensor.community/static/v2/data.dust.min.json")):
+        place = row["location"]
+        values = [float(v["value"]) for v in row["sensordatavalues"] if v["value_type"] == "P2"]
+        if place["indoor"] or not values or not 0 < values[0] < 900:
+            continue
+        y, x = float(place["latitude"]), float(place["longitude"])
+        squares.setdefault((y // 2, x // 2), []).append((y, x, values[0]))
+    out = []
+    for group in squares.values():
+        middle = sorted(group, key=lambda one: one[2])[len(group) // 2]
+        out.append([round(sum(one[0] for one in group) / len(group), 1), round(sum(one[1] for one in group) / len(group), 1), round(middle[2], 1), len(group)])
+    if not out:
+        raise ValueError("no dust sensors")
+    return {"places": out}
+
+
+def floods():
+    """Flood warnings in force in England (Environment Agency): [lat, lon, area, level]. 1 is severe, 3 is an alert."""
+    root = "https://environment.data.gov.uk/flood-monitoring/id/"
+    out = []
+    for item in json.loads(get(root + "floods"))["items"]:
+        if item["severityLevel"] > 3 or len(out) >= 80:
+            continue
+        area = json.loads(get(root + "floodAreas/" + item["floodAreaID"]))["items"]
+        out.append([round(area["lat"], 2), round(area["long"], 2), item["description"], item["severityLevel"]])
+        time.sleep(0.2)
+    return {"areas": out}
+
+
 def alerts():
     """The newest NASA GCN circulars, and the sky position of the newest one that gives it in degrees."""
     ids = list(dict.fromkeys(re.findall(r'href="/circulars/(\d+)"', get("https://gcn.nasa.gov/circulars"))))[:12]
@@ -164,7 +217,7 @@ def main():
     except (IndexError, OSError, ValueError):
         data = {}
     fresh = 0
-    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires}.items():
+    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires, "fireball": fireballs, "asteroid": asteroids, "dust": dust, "ukflood": floods}.items():
         try:
             data[name] = {"at": int(time.time() * 1000), **read()}
             fresh += 1
