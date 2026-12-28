@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Golden Mongoose storybook</title>
-<meta name="description" content="Eighteen Hindu mythology chapters for children, told as one illustrated story in eight languages. Every chapter ends with a lesson and links to its source and to matching science.">
+<meta name="description" content="Eighteen Hindu mythology chapters for children, told as one illustrated and spoken story in eight languages, with the matching science of today pictured on every page.">
 <meta name="theme-color" content="#3b1526">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='84'>📖</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,18 +19,24 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #book{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #book::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:min(54vw,100dvh - 58px) minmax(0,1fr);background:light-dark(var(--l),var(--d));overflow-y:auto}
-.art{height:100%;min-height:0;background:var(--d)}
-.art img{display:block;width:100%;height:100%;object-fit:contain}
-.words{display:flex;flex-direction:column;overflow-y:auto;height:100%;padding:0 clamp(18px,3.4vw,56px) 28px;position:relative}
-.words::before{content:"";flex:none;height:18px;margin:0 calc(-1*clamp(18px,3.4vw,56px));background:repeating-conic-gradient(from 135deg at 50% 0,var(--gold) 0 90deg,#0000 0 360deg) 0 0/24px 18px,var(--c)}
+.page{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:minmax(0,31fr) minmax(0,38fr) minmax(0,31fr);background:light-dark(var(--l),var(--d));overflow-y:auto}
+.art{margin:0;height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;background:var(--d);color:#fff3df}
+.art.now{background:color-mix(in srgb,var(--d) 45%,#0a2c55)}
+.art img{display:block;width:100%;aspect-ratio:1;min-height:0;object-fit:contain}
+figcaption{flex:none;padding:14px 20px 18px;text-align:center;font:400 clamp(20px,1.75vw,29px)/1.25 "Yatra One",Mukta,serif;text-wrap:balance}
+@media(min-width:621px){figcaption{min-height:calc(2.5em + 58px)}figcaption:is([lang=hi],[lang=sa]){min-height:calc(2.9em + 58px)}figcaption[lang=ur]{min-height:calc(4.2em + 64px)}}
+figcaption small{display:block;font:600 15px/1.5 Mukta,sans-serif;color:var(--gold)}figcaption a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--gold)}
+figcaption:is([lang=hi],[lang=sa]){line-height:1.45}figcaption[lang=ur],figcaption[lang=ur] small{font-family:"Noto Nastaliq Urdu",serif;line-height:2.1}figcaption[lang=ur]{font-size:clamp(18px,1.45vw,24px)}
+.words{display:flex;flex-direction:column;overflow-y:auto;height:100%;padding:0 clamp(18px,2.2vw,44px) 28px;position:relative}
+.words::before{content:"";flex:none;height:18px;margin:0 calc(-1*clamp(18px,2.2vw,44px));background:repeating-conic-gradient(from 135deg at 50% 0,var(--gold) 0 90deg,#0000 0 360deg) 0 0/24px 18px,var(--c)}
 .tell{margin-block:auto;padding-block:12px;max-width:36em}
-.tell h1,.tell h2{font-size:clamp(30px,min(3.6vw,6vh),50px);margin-bottom:.45em}
-.tell p{font-size:clamp(17px,min(1.42vw,2.5vh),21px);margin:0 0 .7em}
+.tell h1,.tell h2{font-size:clamp(30px,min(2.9vw,6vh),48px);margin-bottom:.45em}
+.tell p{font-size:clamp(17px,min(1.3vw,2.5vh),21px);margin:0 0 .7em}
+.tell .sc{margin:.9em 0 1.1em;padding:.65em .95em;border-radius:18px;background:light-dark(#ffffffb8,#ffffff1f)}
+.tell .on{background:light-dark(#ffd95e,#7a4a08);box-shadow:0 0 0 6px light-dark(#ffd95e,#7a4a08);border-radius:8px}.tell .sc.on{border-radius:18px;box-shadow:none}
 .tell .moral{font-weight:600;border-inline-start:6px solid var(--c);padding-block:.1em;padding-inline-start:.8em;margin-top:1.1em}
 .tell .moral b{display:block;font-size:.8em;color:light-dark(var(--c),var(--gold))}
 .tell .src{font-size:15px;margin:1.2em 0 0;padding-top:.7em;border-top:3px dotted var(--c)}
-.back{display:inline-block;color:inherit;font-size:16px;padding:10px 0;text-decoration:none}.back:hover{text-decoration:underline}
 .ref{align-self:flex-end;max-width:min(100%,26em);margin-top:10px;padding:5px 14px;border-radius:14px;background:light-dark(#ffffffb0,#ffffff1c);font-size:15px;line-height:1.45;text-align:end}
 .ref b{font-weight:600;color:light-dark(var(--c),var(--gold))}.ref a,.sci a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:light-dark(var(--c),var(--gold))}
 .sci{margin:0 0 12px;max-width:41em;border:3px solid var(--c);border-radius:20px;padding:14px 20px 16px;background:light-dark(#ffffffa6,#ffffff14);font-size:17px}
@@ -51,10 +57,16 @@ nav button{min-height:44px;min-width:44px;display:inline-flex;align-items:center
 nav #next{justify-self:end}nav button:disabled{opacity:.3;cursor:default}
 nav svg{width:26px;height:26px;flex:none}
 #list{background:#ffffff1f;border-radius:22px;padding:0 18px}
-#more{position:absolute;right:26px;bottom:72px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--bar);color:#fff3df;border:3px solid var(--gold)}#more[hidden]{display:none}
+#mid{display:flex;gap:10px;align-items:center}
+#play{background:var(--gold);color:#3b1526;border-radius:22px;padding:0 18px 0 12px}#play svg,#auto svg{width:22px;height:22px}#play path+path,#play.on path{display:none}#play.on path+path{display:inline}
+#auto{padding:0 14px 0 10px;border-radius:22px;background:#ffffff1f}#auto i{flex:none;width:38px;height:22px;border-radius:11px;background:#ffffff40;position:relative}#auto i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:16px;border-radius:50%;background:#fff3df}#auto[aria-checked=true] i{background:var(--gold)}#auto[aria-checked=true] i::after{inset:3px 3px 3px auto;background:#3b1526}
+nav[lang=ur] #mid span,nav[lang=ur]>button span{font-family:"Noto Nastaliq Urdu",serif;line-height:2;font-size:14px}
+#more{position:absolute;right:calc(31% + 14px);bottom:72px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--bar);color:#fff3df;border:3px solid var(--gold)}#more[hidden]{display:none}
 #num{opacity:.8;font-weight:400}
+.back{display:inline-block;color:inherit;font-size:16px;padding:10px 0;text-decoration:none}.back:hover{text-decoration:underline}
 dialog{border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:light-dark(#fff3d6,#2a0f1e);color:var(--ink)}
 dialog header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,4vw);background:#e2374f;color:#fff}
+#credit{max-width:70ch;margin:0 auto;padding:8px 20px 40px;font-size:14px;line-height:1.5}
 dialog header h2{font-size:30px}dialog header button{width:44px;height:44px;flex:none}
 #toc{max-width:1240px;margin:auto;padding:8px max(16px,4vw) 48px}
 #toc h3{font-size:26px;margin:26px 0 12px}
@@ -62,11 +74,15 @@ dialog header h2{font-size:30px}dialog header button{width:44px;height:44px;flex
 #toc div button{text-align:start;display:flex;flex-direction:column;gap:8px;font-weight:600;line-height:1.35;align-items:stretch}
 #toc img{width:100%;aspect-ratio:1;display:block;border-radius:14px}
 #toc[lang=ur]{font-family:"Noto Nastaliq Urdu",serif}#toc[lang=ur] button{line-height:2.1}
-@media(max-width:820px){
- .page{display:block}.art{height:min(100vw,56vh)}
- .words{height:auto;overflow:visible}.tell{margin-block:0}
- #prev span,#next span{display:none}
+@media(max-width:1180px){#prev span,#next span{display:none}}
+@media(max-width:920px){
+ .page{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;grid-template-rows:max-content;grid-auto-rows:max-content}.art{height:auto}.art.now{order:1}.words{order:2;grid-column:1/-1}
+ .words{height:auto;overflow:visible}.tell{margin-block:0}.tell,.sci{margin-inline:auto;width:100%}#more{right:22px}
  #toc div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .page{display:flex;flex-direction:column}.art{flex:none}.words{flex:none;order:0}.art.now{order:3}
+ nav{gap:4px;padding:7px 8px}#mid{gap:6px}#auto span{display:none}#auto{padding:0 8px}#play{padding:0 14px 0 10px}#list{padding:0 12px}#list span:first-child{display:none}
 }
 @media(prefers-reduced-motion:no-preference){#book{scroll-behavior:smooth}}
 </style>
@@ -76,21 +92,26 @@ dialog header h2{font-size:30px}dialog header button{width:44px;height:44px;flex
 <button id="more" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 9 8 8 8-8"/></svg></button>
 <nav>
 <button id="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span></span></button>
+<div id="mid">
+<button id="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 6 3.5Z"/><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg><span></span></button>
 <button id="list"><span></span> <span id="num"></span></button>
+<button id="auto" role="switch"><i></i><span></span></button>
+</div>
 <button id="next"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
 </nav>
-<dialog id="index" aria-labelledby="ihead"><header><h2 id="ihead"></h2><button id="shut" aria-label="Close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button></header><div id="toc"></div></dialog>
+<dialog id="index" aria-labelledby="ihead"><header><h2 id="ihead"></h2><button id="shut" aria-label="Close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button></header><div id="toc"></div><p id="credit" lang="en" dir="ltr">Voices made with <a href="https://github.com/OHF-Voice/piper1-gpl" target="_blank" rel="noopener">Piper</a>, processed for this book. Hindi and Sanskrit: Priyamvada, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. French: SIWIS, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. English: Cori. Dutch: Alex. German: Thorsten. Spanish: Claude (es_MX). Urdu: Aegis.</p></dialog>
 <script>const T = {};</script>
 <script src="text/sa.js"></script><script src="text/en.js"></script><script src="text/hi.js"></script><script src="text/nl.js"></script><script src="text/es.js"></script><script src="text/fr.js"></script><script src="text/de.js"></script><script src="text/ur.js"></script>
 <script src="art.js"></script>
+<script src="audio/cues.js"></script>
 <script>
 {
 const LANGS = [['sa', 'संस्कृतम्'], ['en', 'English'], ['hi', 'हिन्दी'], ['nl', 'Nederlands'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ur', 'اردو']];
 // The chapters in reading order: id, part of the book, light panel, dark panel, strong colour, order of the three pictures,
-// where the story comes from, and the two Wikipedia articles for the science box. Each chapter fills three pages.
+// where the story comes from, and the Wikipedia articles for the science box. Each chapter fills three pages.
 const COVER = ['cover', -1, '#ffe3a3', '#4a1226', '#c4243f'];
 const CHAPTERS = [
-['light', 0, '#ffe0a6', '#24104a', '#b0480f', '132', 'https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc225552.html', 'Observable_universe', 'Cosmic_microwave_background'],
+['light', 0, '#ffe0a6', '#24104a', '#b0480f', '132', 'https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc225552.html', 'Observable_universe', 'Cosmic_microwave_background', 'Elementary_particle', 'Antimatter'],
 ['vritra', 0, '#ffdcae', '#3d1a44', '#8a3f8c', '132', 'https://sacred-texts.com/hin/rigveda/rv01032.htm', 'Water_cycle', 'Lightning'],
 ['grass', 0, '#e4f0b8', '#16402a', '#2a7d3e', '132', 'https://en.wikipedia.org/wiki/Kena_Upanishad', 'Photosynthesis', 'Conservation_of_energy'],
 ['ocean', 0, '#fbd9d0', '#2a1c5e', '#6b3a9a', '132', 'https://sacred-texts.com/hin/vp/vp044.htm', 'Centrifugation', 'Primordial_soup'],
@@ -108,17 +129,39 @@ const CHAPTERS = [
 ['sudama', 3, '#d3efe2', '#0f4a50', '#17736f', '312', 'https://en.wikipedia.org/wiki/Sudama', 'Altruism', 'Social_support'],
 ['mongoose', 3, '#ffdc8f', '#4d1433', '#a02a52', '312', 'https://sacred-texts.com/hin/m14/m14090.htm', 'Marginal_utility', 'Percentage'],
 ['dog', 3, '#dbe5fb', '#1f3364', '#3a5cb0', '312', 'https://sacred-texts.com/hin/m17/m17003.htm', 'Domestication_of_the_dog', 'Stellar_nucleosynthesis']];
+// The Wikipedia article behind the science picture of each page.
+const SEE = {
+light: 'Cosmic_microwave_background Elementary_particle Annihilation',
+vritra: 'Glacier Lightning Water_cycle',
+grass: 'Fire_triangle Lens Photosynthesis',
+ocean: 'Seawater Isostasy Centrifugation',
+ganesha: 'DNA White_blood_cell Organ_transplantation',
+dhruva: 'Social_rejection Parasympathetic_nervous_system Axial_precession',
+fish: 'Ocean_sunfish Seed Buoyancy',
+bow: 'Friction Lever Fracture',
+sun: 'Sun Wind Escape_velocity',
+squirrel: 'Pumice Concrete Adam%27s_Bridge',
+mermaid: 'Bioluminescence Underwater_acoustics Coral_reef',
+lotus: 'Cricket_(insect) Checksum Lotus_effect',
+home: 'Superposition_principle Oxytocin New_moon',
+kaliya: 'Microorganism Turbidity Water_purification',
+bird: 'Myelin Fovea_centralis Projectile_motion',
+sudama: 'Thunder Specular_reflection Altruism',
+mongoose: 'Power_of_10 Gold Neutron_star_merger',
+dog: 'Domestication_of_the_dog Dog_sense_of_smell Stellar_nucleosynthesis'
+};
 const WIKI = 'https://en.wikipedia.org/wiki/';
 // One entry per page: hash name, picture, chapter index (-1 for the cover), page within the chapter (0 to 2), chapter row
 const PAGES = [['cover', 'cover', -1, 0, COVER], ...CHAPTERS.flatMap((c, n) => [0, 1, 2].map(k => [c[0] + (k ? '-' + (k + 1) : ''), c[0] + '-' + c[5][k], n, k, c]))];
 const $ = s => document.querySelector(s), book = $('#book'), dlg = $('#index');
 const src = id => URL.createObjectURL(new Blob([ART[id]], { type: 'image/svg+xml' }));
-const pic = {}; for (const p of PAGES) pic[p[1]] = src(p[1]);
+const pic = {}; for (const id in ART) pic[id] = src(id);
 let lang = 'en', cur = 0;
 try { const s = localStorage.getItem('book-lang'); if (T[s]) lang = s; } catch {}
 const dir = () => lang === 'ur' ? 'rtl' : 'ltr';
 
-book.innerHTML = PAGES.map(([id, art, , , [, , l, d, c]], i) => `<section class="page${i ? '' : ' cover'}" id="p-${id}" style="--l:${l};--d:${d};--c:${c}"><div class="art"><img src="${pic[art]}" alt="" ${i > 1 ? 'loading="lazy"' : ''}></div><div class="words"><div class="langs" role="group">${LANGS.map(([k, n]) => `<button lang="${k}" data-lang="${k}">${n}</button>`).join('')}</div>${i ? '<div class="ref"></div>' : ''}<div class="tell"></div></div></section>`).join('');
+const c0 = id => id.replace(/-\d$/, '');
+book.innerHTML = PAGES.map(([id, art, , part, [, , l, d, c]], i) => `<section class="page${i ? '' : ' cover'}" id="p-${id}" style="--l:${l};--d:${d};--c:${c}"><figure class="art"><img src="${pic[art]}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>${i ? '<figcaption></figcaption>' : ''}</figure><div class="words"><div class="langs" role="group">${LANGS.map(([k, n]) => `<button lang="${k}" data-lang="${k}">${n}</button>`).join('')}</div>${i ? '<div class="ref"></div>' : ''}<div class="tell"></div></div><figure class="art now"><img src="${pic[i ? `${c0(id)}-s${part + 1}` : 'dog-s3']}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>${i ? '<figcaption></figcaption>' : ''}</figure></section>`).join('');
 
 function write() {
   const t = T[lang], u = t.ui;
@@ -127,21 +170,25 @@ function write() {
     tell.lang = lang; tell.dir = dir();
     if (!i) tell.innerHTML = `<a class="back" href="../" lang="en" dir="ltr">‹ Hello apps</a><h1>${u.title}</h1><p>${u.sub}</p><button class="go">${u.start}</button><p class="src">${u.note}</p>`;
     else {
-      const { title, pages, moral, from, science } = t.s[story], ref = sec.querySelector('.ref'), out = 'target="_blank" rel="noopener"';
+      const { title, pages, moral, from, science, caps } = t.s[story], ref = sec.querySelector('.ref'), out = 'target="_blank" rel="noopener"';
       ref.lang = lang; ref.dir = dir();
       ref.innerHTML = `<b>${u.source}:</b> <a href="${source}" ${out}>${from}</a>`;
-      tell.innerHTML = (part ? '' : `<h2><small>${n + 1}</small> ${title}</h2>`) + pages[part].map(p => `<p>${p}</p>`).join('') + (part === 2 ? `<p class="moral"><b>${u.moral}</b>${moral}</p>` : '');
+      tell.innerHTML = (part ? '' : `<h2><small>${n + 1}</small> ${title}</h2>`) + pages[part].map(p => p[0] === '~' ? `<p class="sc">${p.slice(1)}</p>` : `<p>${p}</p>`).join('') + (part === 2 ? `<p class="moral"><b>${u.moral}</b>${moral}</p>` : '');
+      sec.querySelectorAll('figure').forEach((f, k) => {
+        const cap = f.querySelector('figcaption'), name = caps[part][k]; cap.lang = lang; cap.dir = dir(); f.querySelector('img').alt = name;
+        cap.innerHTML = `<small>${k ? u.now : u.myth}</small>` + (k ? `<a href="${WIKI + SEE[story].split(' ')[part]}" hreflang="en" ${out}>${name}</a>` : name);
+      });
       if (part === 2) {
         sec.querySelector('.sci')?.remove();
         tell.insertAdjacentHTML('afterend', `<aside class="sci" lang="${lang}" dir="${dir()}"><h3>${u.science}</h3><p>${u.intro}</p><ul>${science.map(([name, text], k) => `<li><a href="${WIKI + wiki[k]}" hreflang="en" ${out}>${name}</a>${lang === 'en' ? '' : ` <small>(${u.english})</small>`}<span>${text}</span></li>`).join('')}</ul></aside>`);
       }
     }
-    sec.querySelector('img').alt = i ? t.s[story].title : u.title;
+    if (!i) sec.querySelector('img').alt = u.title;
     const box = sec.querySelector('.langs'); box.setAttribute('aria-label', u.lang);
     box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   });
   $('#prev span').textContent = u.prev; $('#next span').textContent = u.next; $('#list span').textContent = u.contents;
-  $('#prev').ariaLabel = u.prev; $('#next').ariaLabel = u.next; $('#more').ariaLabel = u.more; below();
+  $('#prev').ariaLabel = u.prev; $('#next').ariaLabel = u.next; $('#more').ariaLabel = u.more; $('#auto span').textContent = $('#auto').ariaLabel = $('#auto').title = u.auto; $('nav').lang = lang; knob(); below();
   const h = $('#ihead'), toc = $('#toc'); h.textContent = u.contents; h.lang = toc.lang = lang; toc.dir = dir();
   toc.innerHTML = u.groups.map((g, k) => `<h3>${g}</h3><div>${CHAPTERS.map(([id, q], n) => q === k ? `<button data-go="${n * 3 + 1}"><img src="${pic[id + '-1']}" alt="" loading="lazy"><span>${n + 1}. ${t.s[id].title}</span></button>` : '').join('')}</div>`).join('');
 }
@@ -149,8 +196,29 @@ function write() {
 const scroller = () => { const s = $('#p-' + PAGES[cur][0]), w = s.querySelector('.words'); return getComputedStyle(w).overflowY === 'auto' ? w : s; };
 const below = () => { const s = scroller(); $('#more').hidden = s.scrollHeight - s.scrollTop - s.clientHeight < 40; };
 function mark(i) {
-  cur = i; $('#num').textContent = i ? `${i} / ${PAGES.length - 1}` : ''; $('#prev').disabled = !i; $('#next').disabled = i === PAGES.length - 1; below();
+  const turned = i !== cur; cur = i; if (turned && on) speak(); $('#num').textContent = i ? `${i} / ${PAGES.length - 1}` : ''; $('#prev').disabled = !i; $('#next').disabled = i === PAGES.length - 1; below();
 }
+// Listening. Every page has one recording, audio/<language>/<page>.mp3. CUES holds the second at which each heading or paragraph starts.
+const voice = new Audio(); voice.preload = 'none';
+let on = false, auto = true, said = '', lit = null;
+try { auto = localStorage.getItem('book-auto') !== 'off'; } catch {}
+function knob() { const u = T[lang].ui, b = $('#play'); b.classList.toggle('on', on); b.querySelector('span').textContent = b.ariaLabel = on ? u.pause : u.play; $('#auto').setAttribute('aria-checked', auto); }
+function dim() { lit?.classList.remove('on'); lit = null; }
+function speak() {
+  const id = PAGES[cur][0], file = `audio/${lang}/${id}.mp3`; on = true;
+  if (said !== file) { said = file; dim(); voice.src = file; }
+  voice.play().catch(e => { if (e.name !== 'AbortError') hush(); }); knob();
+}
+function hush() { on = false; voice.pause(); knob(); }
+const spoken = () => [...$('#p-' + PAGES[cur][0]).querySelectorAll('.tell > :is(h1,h2,p:not(.src))')];
+voice.addEventListener('timeupdate', () => {
+  const id = PAGES[cur][0]; if (!on || said !== `audio/${lang}/${id}.mp3`) return;
+  const at = CUES[lang][id].findLastIndex(s => s <= voice.currentTime + .05), el = spoken()[at]; if (!el || el === lit) return;
+  dim(); lit = el; el.classList.add('on');
+  const s = scroller(), a = el.getBoundingClientRect(), b = s.getBoundingClientRect();
+  if (a.top < b.top + 20 || a.bottom > b.bottom - 30) s.scrollBy({ top: a.top - b.top - Math.max(24, (b.height - a.height) / 3), behavior: 'smooth' });
+});
+voice.addEventListener('ended', () => { dim(); said = ''; if (auto && cur < PAGES.length - 1) go(cur + 1); else hush(); });
 function go(i, jump) {
   i = Math.max(0, Math.min(PAGES.length - 1, i));
   book.scrollTo({ left: i * book.clientWidth, behavior: jump ? 'instant' : 'auto' }); mark(i);
@@ -165,7 +233,9 @@ book.addEventListener('scroll', e => { if (e.target !== book) below(); }, true);
 document.fonts.ready.then(below);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.lang) { lang = b.dataset.lang; try { localStorage.setItem('book-lang', lang); } catch {} write(); }
+  if (b.dataset.lang) { lang = b.dataset.lang; try { localStorage.setItem('book-lang', lang); } catch {} write(); lit = null; if (on) speak(); }
+  else if (b.id === 'play') on ? hush() : speak();
+  else if (b.id === 'auto') { auto = !auto; try { localStorage.setItem('book-auto', auto ? 'on' : 'off'); } catch {} knob(); }
   else if (b.dataset.go) { dlg.close(); go(+b.dataset.go, 1); }
   else if (b.className === 'go' || b.id === 'next') go(cur + 1);
   else if (b.id === 'prev') go(cur - 1);
