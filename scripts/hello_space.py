@@ -191,6 +191,41 @@ def floods():
     return {"areas": out}
 
 
+def flights():
+    """Weather warnings for aircraft (international SIGMETs) in force: [lat, lon, kind, region, top in feet, end in seconds]."""
+    out = {}
+    for w in json.loads(get("https://aviationweather.gov/api/data/isigmet?format=json")):
+        area = [(float(c["lat"]), float(c["lon"])) for c in w.get("coords") or [] if isinstance(c, dict)]
+        if not area or w["validTimeTo"] < time.time():
+            continue
+        first = area[0][1]
+        lon = sum((x - first + 540) % 360 - 180 for _, x in area) / len(area) + first
+        key = (w["firId"], w["hazard"], w.get("seriesId"))
+        out[key] = [round(sum(y for y, _ in area) / len(area), 1), round((lon + 540) % 360 - 180, 1), w["hazard"],
+                    re.sub(r"^[A-Z]{4} ", "", w["firName"]).title(), w.get("top"), w["validTimeTo"]]
+    return {"areas": list(out.values())}
+
+
+def homes():
+    """Outdoor temperature at volunteers' weather stations (openSenseMap), one per half-degree square: [lat, lon, °C]."""
+    now = time.time()
+    stamp = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))
+    seen = {}
+    for name in ("Temperatur", "Temperature"):  # most stations use the German word
+        url = ("https://api.opensensemap.org/boxes/data?bbox=-180,-90,180,90&exposure=outdoor&format=json&columns=lat,lon,value"
+               f"&phenomenon={name}&from-date={stamp(now - 900)}&to-date={stamp(now)}")
+        for m in json.loads(get(url)):
+            if m["value"] and -60 < m["value"] < 55:  # a broken sensor often says exactly 0
+                square = (m["lat"] // 0.5, m["lon"] // 0.5)
+                seen.setdefault(square, {})[(m["lat"], m["lon"])] = m["value"]
+    out = []
+    for stations in seen.values():
+        ranked = sorted(stations.items(), key=lambda x: x[1])
+        (lat, lon), value = ranked[len(ranked) // 2]
+        out.append([round(lat, 2), round(lon, 2), round(value, 1), len(ranked)])
+    return {"boxes": out}
+
+
 def alerts():
     """The newest NASA GCN circulars, and the sky position of the newest one that gives it in degrees."""
     ids = list(dict.fromkeys(re.findall(r'href="/circulars/(\d+)"', get("https://gcn.nasa.gov/circulars"))))[:12]
@@ -217,7 +252,7 @@ def main():
     except (IndexError, OSError, ValueError):
         data = {}
     fresh = 0
-    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires, "fireball": fireballs, "asteroid": asteroids, "dust": dust, "ukflood": floods}.items():
+    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires, "fireball": fireballs, "asteroid": asteroids, "dust": dust, "ukflood": floods, "flight": flights, "homes": homes}.items():
         try:
             data[name] = {"at": int(time.time() * 1000), **read()}
             fresh += 1
