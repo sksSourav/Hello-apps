@@ -10,90 +10,98 @@
 <style>
   :root { color-scheme:dark; --bg:#000000; --card:#111111; --stroke:#2a2a2a; --txt:#ededed; --dim:#9a9a9a; --accent:#3d8bff; --btn:#1c1c1c; --red:#e5484d; --green:#30a46c; --amber:#f5a524; }
   * { box-sizing:border-box; min-width:0; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:1720px; margin:0 auto; padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left)); display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
-  @media (min-width:900px) { main { grid-template-columns:minmax(0,1fr) 380px; align-items:start; } .stage { position:sticky; top:14px; } #globe { height:max(420px, calc(100vh - 178px)) !important; } }
-  @media (max-width:480px) { main { padding-left:6px; padding-right:6px; } }
-  .card { background:var(--card); border:1px solid var(--stroke); border-radius:20px; }
-  .stage { overflow:hidden; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px 0; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; }
-  #globe { display:block; width:100%; height:min(104vw,760px); touch-action:none; cursor:grab; } #globe:active { cursor:grabbing; } #globe:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:18px; }
+  html, body { height:100%; overflow:hidden; overscroll-behavior:none; } body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #globe { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; } #globe:active { cursor:grabbing; } #globe:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+  /* Everything else lies on the globe. The empty parts let touches through to it. */
+  header, footer { position:fixed; left:0; right:0; pointer-events:none; padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left)); } header { top:max(10px,env(safe-area-inset-top)); } footer { bottom:max(16px,env(safe-area-inset-bottom)); } header > *, footer button, footer a, .pop { pointer-events:auto; }
+  h1 { font-size:22px; line-height:28px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; } .pop h2:first-of-type { margin-top:0; padding-right:44px; min-height:38px; }
   button { background:var(--btn); color:var(--txt); border:1px solid var(--stroke); border-radius:12px; min-height:44px; padding:8px 14px; font:inherit; cursor:pointer; }
   button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  button.main { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
-  button[aria-pressed=true] { border-color:var(--accent); }
-  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:0 14px 14px; } @media (max-width:480px) { .bar { display:grid; grid-template-columns:repeat(4,1fr); } .bar button { padding:8px 6px; } #pause, #speed, #home { grid-column:span 2; } }
-  .dim { color:var(--dim); margin:0; } .info { padding:0 14px 10px; min-height:52px; }
-  .info b { display:block; }
-  .panel { padding:4px 14px 14px; }
+  button[aria-pressed=true], button[aria-expanded=true] { border-color:var(--accent); }
+  #dots { display:flex; flex-wrap:wrap; gap:4px; align-items:center; } #dots h1 { margin-right:6px; }
+  #dots button { min-height:26px; padding:0 6px; border-radius:8px; font-size:12px; display:flex; gap:5px; align-items:center; background:#111111d9; white-space:nowrap; flex:none; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#5a5a5a; display:block; flex:none; } .dot.live { background:#3ddc84; animation:blink 1.6s ease-in-out infinite; } .dot.part { background:var(--amber); } .dot.none { background:var(--red); }
+  @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } }
+  #legend { display:flex; flex-wrap:wrap; gap:0; margin-top:4px; } #legend button { min-height:30px; padding:0 6px 0 0; border:0; background:none; font-size:13px; color:#c9c9c9; display:flex; align-items:center; gap:2px; flex:none; } #legend canvas { width:30px; height:28px; }
+  .dim { color:var(--dim); margin:0; } .dim + .dim { margin-top:8px; }
+  .info { width:fit-content; padding:4px 8px; margin-left:-8px; border-radius:10px; background:#000000a0; max-width:min(460px, calc(100vw - 370px)); min-height:42px; margin-bottom:8px; text-shadow:0 0 4px #000, 0 0 4px #000; } .info b { display:block; } #clock { font-size:13px; text-shadow:0 0 4px #000; }
+  .bar { position:relative; display:flex; flex-wrap:wrap; gap:8px; max-width:calc(100vw - 280px); } .bar > button { background:#1c1c1ce6; white-space:nowrap; } .bar i { display:inline-block; margin-right:8px; width:10px; height:10px; border-radius:50%; background:#5a5a5a; }
+  .pop { position:absolute; left:0; bottom:calc(100% + 8px); width:400px; max-height:calc(100dvh - var(--head) - 90px); overflow-y:auto; overscroll-behavior:contain; background:#111; border:1px solid var(--stroke); border-radius:18px; padding:14px; box-shadow:0 10px 40px #000c; z-index:2; }
+  .pop h2 + * { clear:both; } .shut { position:sticky; top:0; float:right; width:44px; padding:0; margin:-6px -6px 0 0; z-index:1; }
+  #feed { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px); width:300px; list-style:none; margin:0; padding:0; } #feed li { padding-top:6px; pointer-events:auto; }
+  #feed button { display:block; width:100%; text-align:left; background:#111111e6; border-color:var(--stroke); border-left:3px solid var(--c); padding:5px 10px 6px; font-size:13px; line-height:1.3; } #feed b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; color:var(--dim); font-size:12px; } #feed span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+  @media (max-width:760px), (max-height:560px) { /* little room: the sources and the symbols are one row each, to swipe */
+    #dots, #legend { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-10px; margin-right:-10px; padding:3px 10px; } #dots { padding-top:0; } #dots::-webkit-scrollbar, #legend::-webkit-scrollbar { display:none; } #dots button { min-height:32px; } #legend button { min-height:36px; } h1 { font-size:20px; white-space:nowrap; flex:none; }
+    #feed { width:240px; } #feed span { display:block; white-space:nowrap; text-overflow:ellipsis; } .bar { gap:6px; } .bar > button { padding:6px 10px; } .long { display:none; }
+  }
+  @media (max-width:760px) {
+    header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } #feed { position:static; align-self:flex-end; width:min(240px,64vw); margin-bottom:8px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
+    .bar { max-width:none; gap:5px; } .big { flex:1 1 20%; } .brk { flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } #home { margin-right:calc(100% - 140px); } .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
+  }
+  @media (max-width:760px) and (max-height:700px), (max-height:420px) { #feed li:nth-last-child(n+4) { display:none; } } /* three instead of four, so that the globe stays free */
   .src { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:2px 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:10px 0; }
   .src i { width:10px; height:10px; border-radius:50%; margin-top:6px; } .src span { grid-column:2 / 4; color:var(--dim); overflow-wrap:anywhere; }
   .src em { font-style:normal; font-size:13px; color:var(--dim); } .src em.live { color:#4cc38a; } .src em.fail { color:#ff6b70; } .src em.sample { color:var(--amber); }
   .src[aria-pressed=true] { background:#1c1c1c; box-shadow:0 0 0 6px #1c1c1c; border-radius:4px; }
-  #star { width:100%; } #fall { width:100%; height:128px; margin:10px 0 6px; border-radius:8px; image-rendering:pixelated; display:block; } #wave { width:100%; margin-top:10px; } .panel .dim + .dim { margin-top:8px; }
-  #legend div { display:grid; grid-template-columns:48px minmax(0,1fr); gap:10px; align-items:center; border-top:1px solid var(--stroke); padding:6px 0; color:var(--dim); } #legend canvas { width:48px; height:40px; }
-  .side { display:grid; gap:12px; } select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } select:focus-visible { outline:2px solid var(--accent); }
-  #dots { display:grid; grid-template-columns:repeat(auto-fill,minmax(34px,1fr)); margin:6px -8px 4px; } #dots button { min-height:34px; padding:0; border:0; background:none; border-radius:10px; display:grid; place-items:center; } #dots button[aria-pressed=true] { background:#2a2a2a; }
-  .dot { width:13px; height:13px; border-radius:50%; background:#5a5a5a; display:block; } .dot.live { background:#3ddc84; animation:blink 1.6s ease-in-out infinite; } .dot.part { background:var(--amber); } .dot.none { background:var(--red); }
-  @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } }
-  .key { display:grid; gap:4px; color:var(--dim); } .key span { display:flex; gap:8px; align-items:center; }
-  .sw { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; } .sw button { padding:8px 10px; text-align:left; display:flex; gap:8px; align-items:center; line-height:1.2; } .sw i { width:10px; height:10px; border-radius:50%; flex:none; border:2px solid var(--c); } .sw button[aria-pressed=true] i { background:var(--c); } .sw button[aria-pressed=false] { color:var(--dim); } .sw .all { justify-content:center; }
+  #star { width:100%; } #fall { width:100%; height:128px; margin:10px 0 6px; border-radius:8px; image-rendering:pixelated; display:block; } #wave { width:100%; margin-top:10px; }
+  select { background:var(--btn); color:var(--txt); border:1px solid #5a5a5a; border-radius:12px; min-height:44px; padding:8px 12px; font:16px Roboto, system-ui, sans-serif; } select:focus-visible { outline:2px solid var(--accent); }
+  .key { display:grid; gap:4px; color:var(--dim); margin-bottom:10px; } .key span { display:flex; gap:8px; align-items:center; }
+  .sw { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; } .sw button { min-width:0; } .sw .all { margin-bottom:6px; } .sw [role=switch] { border:0; border-radius:8px; background:none; padding:4px 0; text-align:left; display:flex; gap:8px; align-items:center; line-height:1.2; font-size:14px; } .sw i { width:10px; height:10px; border-radius:50%; flex:none; background:var(--c); }
+  .sw u { margin-left:auto; flex:none; width:36px; height:20px; border-radius:10px; background:#3a3a3a; position:relative; } .sw u::after { content:""; position:absolute; left:2px; top:2px; width:16px; height:16px; border-radius:50%; background:#c9c9c9; transition:left .15s; } .sw [aria-checked=true] u { background:var(--accent); } .sw [aria-checked=true] u::after { left:18px; background:#fff; } .sw [aria-checked=false] { color:var(--dim); }
   .kpnow { display:flex; gap:12px; align-items:center; } .kpnow b { font-size:44px; line-height:1; flex:none; padding-bottom:4px; } #kpbars { display:block; width:100%; height:132px; margin-top:8px; touch-action:pan-y; } .facts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .facts div { border-top:1px solid var(--stroke); padding-top:6px; color:var(--dim); font-size:13px; } .facts b { display:block; color:var(--txt); font-size:16px; }
   a { color:#7db0ff; }
 </style>
 </head>
 <body>
-<main>
-  <section class="card stage" aria-label="Globe">
-    <div class="top"><h1>Hello Space</h1><span class="dim" id="clock"></span></div>
-    <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources. Arrow keys turn it, plus and minus zoom." tabindex="0"></canvas>
-    <div class="info" id="info" aria-live="polite"></div>
-    <div class="bar">
-      <button id="pause" aria-pressed="false">❚❚ Pause</button>
-      <button id="speed" aria-pressed="true">Satellites 60×</button>
-      <button id="out" aria-label="Zoom out">−</button>
-      <button id="in" aria-label="Zoom in">+</button>
-      <button id="home">Back to me</button>
-    </div>
-  </section>
-  <div class="side">
-  <section class="card panel" aria-label="Live status">
-    <h2 id="sum">Sources</h2>
-    <div id="dots"></div>
-    <div class="key"><span><i class="dot live"></i>Live now</span><span><i class="dot part"></i>Real data, but a copy or an archive</span><span><i class="dot none"></i>No data now, a sample is shown</span></div>
-  </section>
-  <section class="card panel" aria-label="Show on the globe">
-    <h2>Show on the globe</h2>
-    <div class="sw" id="sw"></div>
-  </section>
-  <section class="card panel" aria-label="Kp index">
-    <h2>Kp index: how disturbed is Earth's magnetic field?</h2>
-    <div class="kpnow"><b id="kpv">–</b><span id="kpt" class="dim">Reading</span></div>
-    <canvas id="kpbars" role="img" aria-label="Kp index per 3 hours, measured and forecast"></canvas>
-    <p class="dim" id="kpsay" aria-live="polite"></p>
-    <div class="facts" id="facts"></div>
-  </section>
-  <section class="card panel" aria-label="SETI">
-    <h2>Listening for life (SETI)</h2>
-    <label for="star">Star</label><select id="star"></select>
-    <canvas id="fall" role="img" aria-label="Radio picture of the chosen star"></canvas>
-    <p class="dim" id="starinfo"></p>
-    <p class="dim">The bright band is hydrogen gas in our own galaxy, not a message. An artificial signal would look like a very thin line, much finer than this small picture can show. No confirmed one has been found.</p>
-    <button id="wave">Show its path to me</button>
-  </section>
-  <section class="card panel" aria-label="Sources">
-    <h2>All sources</h2>
-    <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address.</p>
-    <div id="list" style="margin-top:12px"></div>
-    <h2>What moves on the globe</h2>
-    <div id="legend"></div>
-    <h2>Reading the globe</h2>
-    <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Pop-ups are real readings, shown where they were taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
-    <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
-  </section>
+<canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources. Arrow keys turn it, plus and minus zoom." tabindex="0"></canvas>
+<header>
+  <div id="dots"><h1>Hello Space</h1></div>
+  <div id="legend" aria-label="What the symbols mean"></div>
+</header>
+<footer>
+  <ol id="feed" aria-label="Newest readings"></ol>
+  <div class="info"><div id="info" aria-live="polite"></div><span class="dim" id="clock"></span></div>
+  <div class="bar">
+    <button class="big" data-pop="kpbox"><i id="kpdot"></i>Kp<span class="long"> index</span> <span id="kpname"></span></button>
+    <button class="big" data-pop="swbox">Show<span class="long"> on the globe</span></button>
+    <button class="big" data-pop="setibox">SETI</button>
+    <button class="big" data-pop="about">About</button>
+    <span class="brk"></span>
+    <button class="small" id="pause" aria-pressed="false" aria-label="Pause">❚❚</button>
+    <button class="small" id="speed" aria-pressed="true" aria-label="Satellites 60 times faster than real" title="Satellites 60 times faster than real">60×</button>
+    <button class="small" id="home" aria-label="Back to me" title="Back to me">⌖</button>
+    <button class="small" id="out" aria-label="Zoom out">−</button>
+    <button class="small" id="in" aria-label="Zoom in">+</button>
+    <section class="pop" id="kpbox" aria-label="Kp index" hidden>
+      <h2>Kp index: how disturbed is Earth's magnetic field?</h2>
+      <div class="kpnow"><b id="kpv">–</b><span id="kpt" class="dim">Reading</span></div>
+      <canvas id="kpbars" role="img" aria-label="Kp index per 3 hours, measured and forecast"></canvas>
+      <p class="dim" id="kpsay" aria-live="polite"></p>
+      <div class="facts" id="facts"></div>
+    </section>
+    <section class="pop" id="swbox" aria-label="Show on the globe" hidden>
+      <h2>Show on the globe</h2>
+      <div class="sw" id="sw"></div>
+    </section>
+    <section class="pop" id="setibox" aria-label="SETI" hidden>
+      <h2>Listening for life (SETI)</h2>
+      <label for="star">Star</label><select id="star"></select>
+      <canvas id="fall" role="img" aria-label="Radio picture of the chosen star"></canvas>
+      <p class="dim" id="starinfo"></p>
+      <p class="dim">The bright band is hydrogen gas in our own galaxy, not a message. An artificial signal would look like a very thin line, much finer than this small picture can show. No confirmed one has been found.</p>
+      <button id="wave">Show its path to me</button>
+    </section>
+    <section class="pop" id="about" aria-label="About" hidden>
+      <h2 id="sum">Sources</h2>
+      <div class="key"><span><i class="dot live"></i>Live now</span><span><i class="dot part"></i>Real data, but a copy or an archive</span><span><i class="dot none"></i>No data now, a sample is shown</span></div>
+      <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address.</p>
+      <div id="list" style="margin-top:12px"></div>
+      <h2>Reading the globe</h2>
+      <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Notifications in the right corner are real readings; the rings on the globe show where each one was taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
+      <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
+    </section>
   </div>
-</main>
+</footer>
 <script>
 "use strict";
 const LAND = /*LAND*/[];
@@ -260,7 +268,12 @@ const told = r => r.km < 150 ? "It is close to you." : `About ${(Math.round(r.km
 const landV = LAND.map(r => { const a = []; for (let k = 0; k < r.length; k += 2) a.push([vec(r[k + 1] / 10, r[k] / 10), Math.abs(r[k]) > 1798 || r[k + 1] < -898]); let area = 0; for (let k = 0; k < r.length; k += 2) { const j = (k + 2) % r.length; area += r[k] * r[j + 1] - r[j] * r[k + 1]; } return area < 0 ? a.reverse() : a; });
 function sun(t) { const d = t / 86400000 - 10957.5, q = (280.459 + .98564736 * d) * RAD, m = (357.529 + .98560028 * d) * RAD, l = q + (1.915 * Math.sin(m) + .02 * Math.sin(2 * m)) * RAD, e = 23.439 * RAD; return sky(Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / RAD, Math.asin(Math.sin(e) * Math.sin(l)) / RAD, t); }
 const sky = (ra, dec, t) => vec(dec, ra - gmst(t) / RAD);
-function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); R = Math.min(W, H) * .415 * zoom; cx = W / 2; cy = H / 2; }
+let head = 0; // room taken by the title and symbols
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1), slim = innerWidth <= 760; W = cv.clientWidth; H = cv.clientHeight; if (cv.width !== (W * d | 0) || cv.height !== (H * d | 0)) { cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0);
+  head = document.querySelector("header").getBoundingClientRect().bottom; document.body.style.setProperty("--head", head + "px");
+  const free = H - head, r = Math.max(90, slim ? Math.min(W * .47, (free - 230) * .47) : Math.min(W * .4, free * .455)); R = r * zoom; cx = W / 2; cy = slim ? head + Math.min(r * 1.2, free / 2) : head + free / 2 + 4;
+}
 function arc(a, b) { const w = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))), s = Math.sin(w) || 1, up = .06 + w * .16; return t => { const p = w < .001 ? a : [0, 1, 2].map(k => (a[k] * Math.sin((1 - t) * w) + b[k] * Math.sin(t * w)) / s); return view(p, 1 + up * Math.sin(Math.PI * t)); }; }
 function trace(f, n = 36) { g.beginPath(); let on = false; for (let k = 0; k <= n; k++) { const p = f(k / n); if (seen(p)) { on ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); on = true; } else on = false; } g.stroke(); }
 const FACES = [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]];
@@ -272,7 +285,7 @@ function cube(x, y, s, spin, hot) {
 }
 // ---------- every sensor has its own small animation. c = canvas, x y = place on the picture, p = the reading, i = its number ----------
 // ---------- what is shown on the globe: one switch each, remembered in this browser ----------
-const LAYERS = [["sats","Satellites","#ededed"],["links","Satellite links","#ffd27a"],["cables","Sea cables","#7cc8f0"],["lines","Data lines","#9a9a9a"],["cards","Pop-ups","#9a9a9a"],["wind","Wind","#d5efff"],["waves","Waves","#4c9bff"],["buoys","Buoys and tides","#4c9bff"],["rivers","Rivers and floods","#4c9bff"],["ships","Ships","#7fd4ff"],["quakes","Earthquakes","#ff7b72"],["events","Volcanoes and storms","#e08a6a"],["fires","Fires","#ff8a3a"],["weather","Weather","#3ecf9a"],["air","Air quality","#d9c27a"],["nature","Nature","#b3a1ff"],["aurora","Aurora","#5dffa0"],["sun","Sun and solar wind","#f5a524"],["launches","Rocket launches","#ffffff"],["rocks","Meteors, asteroids","#ffb27a"],["dsn","Deep space links","#7df0c0"],["stations","Listening stations","#ededed"],["seti","SETI stars","#ff9cc8"],["deep","Cosmic signals","#ea6aa6"]];
+const LAYERS = [["sats","Satellites","#ededed"],["links","Satellite links","#ffd27a"],["cables","Sea cables","#7cc8f0"],["lines","Data lines","#9a9a9a"],["cards","Notifications","#9a9a9a"],["wind","Wind","#d5efff"],["waves","Waves","#4c9bff"],["buoys","Buoys and tides","#4c9bff"],["rivers","Rivers and floods","#4c9bff"],["ships","Ships","#7fd4ff"],["quakes","Earthquakes","#ff7b72"],["events","Volcanoes and storms","#e08a6a"],["fires","Fires","#ff8a3a"],["weather","Weather","#3ecf9a"],["air","Air quality","#d9c27a"],["nature","Nature","#b3a1ff"],["aurora","Aurora","#5dffa0"],["sun","Sun and solar wind","#f5a524"],["launches","Rocket launches","#ffffff"],["rocks","Meteors, asteroids","#ffb27a"],["dsn","Deep space links","#7df0c0"],["stations","Listening stations","#ededed"],["seti","SETI stars","#ff9cc8"],["deep","Cosmic signals","#ea6aa6"]];
 const show = Object.fromEntries(LAYERS.map(l => [l[0], true])); try { const o = JSON.parse(localStorage.helloSpaceOff || "[]"); for (const k of o) if (k in show) show[k] = false; } catch {}
 const OF = { quake:"quakes", buoy:"buoys", tide:"buoys", river:"rivers", flood:"rivers", vane:"weather", warn:"weather", haze:"air", fire:"fires", volcano:"events", storm:"events", ice:"events", dish:"stations", life:"nature", ship:"ships", rocket:"launches", meteor:"rocks" };
 const FROM = { swpc:"sun", kp:"sun", scales:"sun", spots:"sun", aurora:"aurora", gfs:"wind", dsn:"dsn", listen:"seti", gcn:"deep", gwosc:"deep", asteroid:"rocks", celestrak:"sats" };
@@ -396,7 +409,6 @@ function draw(now) {
     s.pulses = s.pulses.filter(q => now - q.at < 3700);
     if ((show.lines || solo) && seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
   const full = {}; for (const s of byRarity) if (!solo || solo === s) drawPoints(s, full);
-  if ((solo || show.quakes || show.buoys) && S.some(s => s.pts.some(q => q.look === "quake" || q.look === "tide")) && (!solo || /usgs|emsc|geonet|coops/.test(solo.id))) { g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#9a9a9a"; g.textAlign = "right"; g.fillText(`Quakes and tides, last 24 h: ${new Date(Date.now() - 864e5 * (1 - dayAt())).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`, W - 12, H - 6); g.textAlign = "left"; }
   // you
   const m = view(u); if (m[2] > 0) { g.strokeStyle = "#000"; for (const [w, col] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); } }
   if (show.links) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
@@ -426,22 +438,26 @@ function drawTrips(now) {
 }
 // ---------- live readings, shown where they were taken ----------
 let cards = [];
+// New readings come in at the bottom of the list in the right corner and push the others up. The list holds four: the oldest one fades out.
 function newCard() {
-  if (!show.cards && !solo) return; const pool = (solo ? [solo] : S).filter(s => visible(s, s.pts[0]) && s.state === "live" && s.id !== "celestrak" && !cards.some(c => c.s === s && !solo)); if (!pool.length) return; const s = pool[Math.random() * pool.length | 0];
-  const near = s.pts.filter(p => visible(s, p) && view(vec(p.lat, p.lon))[2] > .25 && !cards.some(c => c.p === p)), p = near.length ? near[Math.random() * near.length | 0] : { lat:s.home[0], lon:s.home[1], text:s.text };
-  cards.push({ s, p, v:vec(p.lat, p.lon), h:vec(...s.home), at:performance.now() }); setTimeout(() => { if (!paused) flow(s, 3); }, 1300);
+  if (!show.cards && !solo) return; const told = [...$("feed").children].map(l => l.about), pool = (solo ? [solo] : S).filter(s => visible(s, s.pts[0]) && s.state === "live" && s.id !== "celestrak" && (solo || !told.some(c => c.s === s))); if (!pool.length) return; const s = pool[Math.random() * pool.length | 0];
+  const near = s.pts.filter(p => visible(s, p) && view(vec(p.lat, p.lon))[2] > .25 && !told.some(c => c.p.text === p.text)), p = near.length ? near[Math.random() * near.length | 0] : { lat:s.home[0], lon:s.home[1], text:s.text }; if (told.some(c => c.p.text === p.text)) return;
+  const c = { s, p, v:vec(p.lat, p.lon), h:vec(...s.home), at:performance.now() }; cards.push(c); tellNew(c); setTimeout(() => { if (!paused) flow(s, 3); }, 1300);
+}
+function tellNew(c) {
+  const f = $("feed"), l = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), t = document.createElement("span"); l.about = c; b.style.setProperty("--c", c.s.c); n.textContent = c.s.name.split(",")[0]; t.textContent = c.p.text; b.append(n, t); l.append(b);
+  b.onclick = () => { spin = [0, 0]; lon0 = c.p.lon; lat0 = Math.max(-60, Math.min(60, c.p.lat)); chosen = shown = null; c.at = performance.now(); if (!cards.includes(c)) cards.push(c); say(c.s.name, c.p.text); };
+  const on = [...f.children].filter(x => !x.going); f.append(l); const high = l.offsetHeight, ease = { duration:450, easing:"ease-out" };
+  if (!still) { for (const x of f.children) x.animate([{ transform:`translateY(${high}px)` }, { transform:"none" }], ease); l.animate([{ opacity:0 }, { opacity:1 }], ease); }
+  for (const x of on.slice(0, Math.max(0, on.length - 3))) { x.going = true; x.style.pointerEvents = "none"; if (still) x.remove(); else x.animate([{ opacity:1 }, { opacity:0 }], { ...ease, fill:"forwards" }).onfinish = () => x.remove(); }
 }
 function drawCards(now) {
-  cards = cards.filter(c => now - c.at < 5200 && (!solo || c.s === solo)); const you = view(vec(me.lat, me.lon)), boxes = you[2] > 0 ? [[you[0] - 14, you[1] - 23, 28]] : [];
-  for (const c of cards) { const k = (now - c.at) / 1000, p = view(c.v), h = view(c.h); if (p[2] <= 0) continue;
-    for (const d of [0, .5, 1]) { const q = k - d; if (q > 0 && q < 1.6) { g.beginPath(); g.arc(p[0], p[1], 3 + q * 16, 0, 7); g.strokeStyle = c.s.c; g.globalAlpha = 1 - q / 1.6; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; } }
-    if (k < 1.3) { const f = arc(c.v, c.h), z = f(k / 1.3); if (seen(z)) { g.beginPath(); g.arc(z[0], z[1], 3.4, 0, 7); g.fillStyle = c.s.c; g.fill(); } }
-    let s = c.p.text; g.font = "600 13px Roboto, system-ui, sans-serif"; const wide = Math.min(230, W * .56); if (g.measureText(s).width > wide - 16) { while (s && g.measureText(s + "…").width > wide - 16) s = s.slice(0, -1); s += "…"; }
-    g.font = "600 13px Roboto, system-ui, sans-serif"; const a = g.measureText(s).width; g.font = "13px Roboto, system-ui, sans-serif"; const name = c.s.name.split(",")[0], w = Math.max(a, g.measureText(name).width) + 16;
-    const x = Math.max(4, Math.min(W - w - 4, p[0] + 12)); let y = Math.max(4, p[1] - 52); for (const b of boxes) if (x < b[0] + b[2] && b[0] < x + w && Math.abs(y - b[1]) < 46) y = b[1] + 48; if (y > H - 46) continue; boxes.push([x, y, w]);
-    g.globalAlpha = Math.min(1, k * 4, (5.2 - k) * 2); g.fillStyle = "#111111ee"; g.strokeStyle = c.s.c; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, 42, 8); g.fill(); g.stroke(); g.fillStyle = c.s.c; g.fillText(name, x + 8, y + 16); g.fillStyle = "#ededed"; g.font = "600 13px Roboto, system-ui, sans-serif"; g.fillText(s, x + 8, y + 33); g.globalAlpha = 1; }
+  cards = cards.filter(c => now - c.at < 5200);
+  for (const c of cards) { const k = (now - c.at) / 1000, p = view(c.v); if (p[2] <= 0) continue;
+    for (const d of [0, .5, 1, 2, 3]) { const q = k - d; if (q > 0 && q < 1.6) { g.beginPath(); g.arc(p[0], p[1], 3 + q * 16, 0, 7); g.strokeStyle = c.s.c; g.globalAlpha = 1 - q / 1.6; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; } }
+    if (k < 1.3) { const f = arc(c.v, c.h), z = f(k / 1.3); if (seen(z)) { g.beginPath(); g.arc(z[0], z[1], 3.4, 0, 7); g.fillStyle = c.s.c; g.fill(); } } }
 }
-setInterval(() => { if (!paused && !document.hidden && cards.length < (W < 500 ? 2 : 3) && !trips.some(t => !t.quiet)) newCard(); }, 1700);
+setInterval(() => { if (!paused && !document.hidden) newCard(); }, 2600);
 // ---------- 3D models: NASA's own, cut down to a few hundred triangles each, plus two simple shapes made here ----------
 const box3 = (x0, x1, y0, y1, z0, z1, c, o) => [[x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0,x0,y0,z1,x1,y0,z1,x1,y1,z1,x0,y1,z1], [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]].flatMap(q => [q[0]+o,q[1]+o,q[2]+o,c,q[0]+o,q[2]+o,q[3]+o,c])];
 { const p = [box3(-20,20,-24,24,-20,20,0,0), box3(-100,-26,-20,20,-2,2,1,8), box3(26,100,-20,20,-2,2,1,16)]; MODEL.mini = [p.flatMap(q => q[0]), p.flatMap(q => q[1]), [[226,190,120],[96,130,214]]];
@@ -460,7 +476,7 @@ function put(k, x, y, size) { if (!PIC[k]) refresh(k, 0); const s = size * 160 /
 const modelOf = o => { const n = o.name; return /^ISS/.test(n) ? "iss" : n === "HST" ? "hst" : n === "TERRA" ? "terra" : n === "AQUA" ? "aqua" : / R\/B|AGENA|CENTAUR/.test(n) ? "rocket" : "mini"; };
 const BIG = { iss:34, hst:26, terra:24, aqua:24, rocket:15, mini:17 }, WHAT = { iss:"NASA model of the Space Station", hst:"NASA model of Hubble", terra:"NASA model of Terra", aqua:"NASA model of Aqua", rocket:"Simple shape: a spent rocket stage", mini:"General satellite model, not this one's real shape", goes:"NASA model of a GOES satellite", tdrs:"NASA model of a relay satellite" };
 let shown = null;
-function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x = 14 + s / 2, y = H - 30 - s / 2; g.fillStyle = "#0b0b0bdd"; g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.beginPath(); g.roundRect(8, H - s - 44, s + 12, s + 36, 14); g.fill(); g.stroke(); solid(g, shown === "mini" ? "sat" : shown, x, y - 8, s * .84, now / 1800); g.fillStyle = "#c9c9c9"; g.font = "13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(shown === "mini" ? "General model" : shown === "rocket" ? "Rocket stage" : "NASA model", x, H - 18); g.textAlign = "left"; }
+function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x = 14 + s / 2, B = $("info").getBoundingClientRect().top + 4, y = B - 30 - s / 2; g.fillStyle = "#0b0b0bdd"; g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.beginPath(); g.roundRect(8, B - s - 44, s + 12, s + 36, 14); g.fill(); g.stroke(); solid(g, shown === "mini" ? "sat" : shown, x, y - 8, s * .84, now / 1800); g.fillStyle = "#c9c9c9"; g.font = "13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(shown === "mini" ? "General model" : shown === "rocket" ? "Rocket stage" : "NASA model", x, B - 18); g.textAlign = "left"; }
 
 // ---------- Deep Space Network: which dish is talking to which spacecraft right now ----------
 const SITE = { gdscc:["Goldstone",35.24,-116.89], mdscc:["Madrid",40.24,-4.25], cdscc:["Canberra",-35.22,148.98] };
@@ -507,23 +523,23 @@ function say(a, b) { const h = document.createElement("b"); h.textContent = a; $
 function where() { chosen = null; shown = null; say(`You: ${Math.abs(me.lat).toFixed(2)}° ${me.lat >= 0 ? "N" : "S"}, ${Math.abs(me.lon).toFixed(2)}° ${me.lon >= 0 ? "E" : "W"}`, me.how); }
 function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; for (const s of S) s.route = route(vec(...s.home), vec(lat, lon)); if (turn) { lon0 = lon; lat0 = Math.max(-50, Math.min(50, lat * .6)); } where(); }
 
-// ---------- the same small animations, explained ----------
-const TELL = [["quake", G.quake, "Earthquake: rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3.6, demo:true }], ["buoy", G.water, "Wave buoy: swings as high and as often as the waves there.", { high:3, every:8 }], ["tide", G.water, "Tide gauge: fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
-  ["river", G.water, "River gauge: runs faster when more water passes.", { flow:60 }], ["vane", G.air, "Weather: turns with the wind. Blue is cold, red is hot.", { wind:25, warm:24 }], ["fire", G.air, "Fire seen from space, volcano and tropical storm. A bigger flame gives off more heat.", {}, ["volcano", "storm"]], ["dish", G.sat, "Listening station: radio waves coming down from satellites.", {}], ["life", G.life, "Sightings of nature: birds flap, plants sway, other animals hop.", { kind:"Aves" }],
-  ["ship", "#7fd4ff", "Ship under way, pointing where it sails.", {}], ["rocket", "#ffffff", "Launch pad with the next rocket planned there. Faster means within a day.", { t:Date.now() + 9e8 }], ["meteor", "#ffb27a", "Meteor that exploded in the air in the last two years.", { size:1 }], ["haze", "#d9c27a", "Fine dust in the air: pale is clean, then yellow, orange and red.", { dust:30 }], ["warn", "#ffb03a", "Severe weather warning in the United States, and flood warning in England.", { level:3 }, ["flood"]],
-  ["dots", "#d5efff", "Drifting lines are the wind now, about 80,000 times faster than real. Yellow is strong wind, over 47 km/h. Short blue bars at sea are waves, rolling their real way.", {}], ["glow", "#5dffa0", "Green curtains: where the aurora may be seen. Dots from the Sun: solar wind at its measured speed.", {}]].map(([look, c, text, p, more]) => {
-  const row = document.createElement("div"), cv = document.createElement("canvas"), t = document.createElement("span"); cv.width = 96; cv.height = 80; cv.setAttribute("aria-hidden", "true"); t.textContent = text; row.append(cv, t); $("legend").append(row); return { cv, c, look, p:{ lat:20, t:Date.now() - 12 * 36e5, ...p }, more }; });
-setInterval(() => { if (document.hidden || paused) return; const b = $("legend").getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return;
-  for (const l of TELL) { const c = l.cv.getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 48, 40); c.strokeStyle = l.c; c.lineWidth = 1.5;
-    if (l.look === "dots") for (let k = 0; k < 5; k++) { const x = (tick / 28 + k * 23) % 66 - 14; c.beginPath(); c.moveTo(x, 6 + k * 7); c.lineTo(x + 13, 4 + k * 7); c.stroke(); }
-    else if (l.look === "glow") for (let k = 0; k < 12; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; c.beginPath(); c.moveTo(3 + k * 3.8, 30 - Math.sin(k / 3.5) * 8); c.lineTo(3 + k * 3.8, 14 - Math.sin(k / 3.5) * 8 + 3 * Math.sin(tick / 420 + k)); c.stroke(); c.globalAlpha = 1; }
-    else { LOOK[l.look](c, l.more ? 7 : 24, l.look === "tide" ? 29 : 21, l.p, 0); (l.more || []).forEach((m, k) => LOOK[m](c, 21 + k * 16, 21, l.p, 0)); } } }, 60);
+// ---------- the same small animations with a short name, under the title. A tap tells more ----------
+const TELL = [["quake", "Quake", G.quake, "Rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3, demo:true }], ["buoy", "Waves", G.water, "A buoy, swinging as high and as often as the waves there.", { high:3, every:8 }], ["tide", "Tide", G.water, "Fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
+  ["river", "River", G.water, "Runs faster when more water passes.", { flow:60 }], ["flood", "Flood", G.water, "A flood warning in England.", { level:3 }], ["vane", "Weather", G.air, "Turns with the wind. Blue is cold, red is hot.", { wind:25, warm:24 }], ["dots", "Wind", "#d5efff", "The wind now, about 80,000 times faster than real. Yellow is strong wind, over 47 km/h. Short blue bars at sea are waves, rolling their real way.", {}], ["warn", "Warning", "#ffb03a", "A severe weather warning in the United States.", {}],
+  ["fire", "Fire", G.air, "Seen from space. A bigger flame gives off more heat.", {}], ["volcano", "Volcano", G.air, "An active volcano.", {}], ["storm", "Storm", G.air, "A tropical storm, turning the way it really does.", {}], ["haze", "Dust", "#d9c27a", "Fine dust in the air. Pale is clean, then yellow, orange and red.", { dust:30 }], ["glow", "Aurora", "#5dffa0", "Where the northern or southern lights may be seen.", {}],
+  ["ship", "Ship", "#7fd4ff", "Under way, pointing where it sails.", {}], ["rocket", "Launch", "#ffffff", "A launch pad with the next rocket planned there. Faster means within a day.", { t:Date.now() + 9e8 }], ["meteor", "Meteor", "#ffb27a", "It exploded in the air in the last two years.", { size:1 }], ["dish", "Station", G.sat, "A listening station: radio waves coming down from satellites.", {}], ["life", "Nature", G.life, "Animals and plants people just saw. Birds flap, plants sway, other animals hop.", { kind:"Aves" }]].map(([look, name, c, text, p]) => {
+  const b = document.createElement("button"), cv = document.createElement("canvas"); cv.width = 90; cv.height = 84; cv.setAttribute("aria-hidden", "true"); b.append(cv, name); b.title = text; b.onclick = () => { chosen = shown = null; say(name, text); }; $("legend").append(b); return { cv, c, look, p:{ lat:20, t:Date.now() - 12 * 36e5, ...p } }; });
+setInterval(() => { if (document.hidden || paused) return;
+  for (const l of TELL) { const c = l.cv.getContext("2d"); c.setTransform(2.5, 0, 0, 2.5, 0, 0); c.clearRect(0, 0, 36, 34); c.strokeStyle = l.c; c.lineWidth = 1.5;
+    if (l.look === "dots") for (let k = 0; k < 4; k++) { const x = (tick / 36 + k * 17) % 50 - 12; c.beginPath(); c.moveTo(x, 8 + k * 6); c.lineTo(x + 11, 6 + k * 6); c.stroke(); }
+    else if (l.look === "glow") for (let k = 0; k < 8; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; c.beginPath(); c.moveTo(5 + k * 3.8, 26 - Math.sin(k / 2.4) * 6); c.lineTo(5 + k * 3.8, 12 - Math.sin(k / 2.4) * 6 + 2 * Math.sin(tick / 420 + k)); c.stroke(); c.globalAlpha = 1; }
+    else LOOK[l.look](c, 18, { tide:26, rocket:29, meteor:22, fire:22, volcano:22 }[l.look] || 18, l.p, 0); } }, 60);
 
 // ---------- Kp index ----------
 const KPC = ["#5598e7", "#fab219", "#ec835a", "#e5484d"], kpWord = k => k >= 7 ? ["Strong storm", KPC[3]] : k >= 5 ? ["Magnetic storm", KPC[2]] : k >= 4 ? ["Active", KPC[1]] : ["Quiet", KPC[0]]; let kpPick = null;
 const span = t => `${new Date(t).toLocaleDateString([], { weekday:"long" })} ${new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false })}`;
 function showKp() {
-  if (space.kpAt) { const [w, c] = kpWord(space.kp); $("kpv").textContent = space.kp.toFixed(1); $("kpv").style.borderBottom = `4px solid ${c}`; $("kpt").textContent = `${w} now, on a scale of 0 to 9. Estimate of ${ago(space.kpAt)}. A magnetic storm starts at 5.`; }
+  if (space.kpAt) { const [w, c] = kpWord(space.kp); $("kpv").textContent = space.kp.toFixed(1); $("kpname").textContent = space.kp.toFixed(1); $("kpdot").style.background = c; $("kpv").style.borderBottom = `4px solid ${c}`; $("kpt").textContent = `${w} now, on a scale of 0 to 9. Estimate of ${ago(space.kpAt)}. A magnetic storm starts at 5.`; }
   const now = Date.now(), old = space.bars.filter(b => b.seen && b.t > now - 864e5 * 1.13), next = space.bars.filter(b => !b.seen && b.t > now && b.t < now + 864e5), top = a => a.length ? Math.max(...a.map(b => b.kp)).toFixed(1) : "–", R0 = space.scales;
   const F = [["Highest in 24 hours", top(old)], ["Highest expected, next 24 hours", top(next)]]; if (space.speed) F.push(["Solar wind", `${Math.round(space.speed)} km/s`], ["Magnetic field Bz", `${space.bz} nT`], ["Solar X-rays", space.xray || "–"]); if (R0) F.push(["Radio, radiation, magnetic storm", `R${R0[0]}  S${R0[1]}  G${R0[2]}`]);
   $("facts").replaceChildren(...F.map(([n, v]) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = v; d.append(b, n); return d; })); drawKp();
@@ -544,16 +560,17 @@ $("kpbars").onpointerleave = () => { kpPick = null; drawKp(); };
 // ---------- list and reading loop ----------
 const tone = s => s.state === "live" ? s.word ? "part" : "live" : s.state === "arch" ? "part" : s.state === "wait" ? "" : "none", TONE = { live:"live", part:"real data, not live", none:"no data now", "":"reading" };
 const choose = s => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
-const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
+const SHORT = { usgs:"USGS", geonet:"GeoNet", emsc:"EMSC", ndbc:"NDBC", coops:"CO-OPS", cmems:"CMEMS", water:"Rivers", ukflood:"UK flood", ships:"Ships", uswx:"NWS", dust:"Dust", meteo:"Meteo", knmi:"KNMI", firms:"FIRMS", eonet:"EONET", openaq:"OpenAQ", swpc:"SWPC", kp:"Kp", scales:"Scales", spots:"Sunspots", aurora:"Aurora", gfs:"GFS", donki:"DONKI", imag:"IMAG", satnogs:"SatNOGS", launch:"Launches", fireball:"Meteors", asteroid:"Asteroids", camras:"CAMRAS", dsn:"DSN", listen:"SETI", gcn:"GCN", gwosc:"GWOSC", inat:"iNat", cern:"CERN", celestrak:"CelesTrak" };
+const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i, SHORT[s.id]); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
 // The switches. Switching something also ends the view of a single source.
-const SW = LAYERS.map(([k, name, c]) => { const b = document.createElement("button"), i = document.createElement("i"); b.style.setProperty("--c", c); b.append(i, name); b.onclick = () => flip({ [k]:!show[k] }); return [k, b]; });
-function flip(o) { Object.assign(show, o); if (solo) { solo = null; where(); list(); } cards = []; trips = []; try { localStorage.helloSpaceOff = JSON.stringify(Object.keys(show).filter(k => !show[k])); } catch {} for (const [k, b] of SW) b.setAttribute("aria-pressed", show[k]); }
+const SW = LAYERS.map(([k, name, c]) => { const b = document.createElement("button"), i = document.createElement("i"); b.style.setProperty("--c", c); b.setAttribute("role", "switch"); b.append(i, name, document.createElement("u")); b.onclick = () => flip({ [k]:!show[k] }); return [k, b]; });
+function flip(o) { Object.assign(show, o); if (solo) { solo = null; where(); list(); } cards = []; trips = []; if (!show.cards || Object.values(o).includes(false)) for (const l of [...$("feed").children]) if (!show.cards || !visible(l.about.s, l.about.p)) l.remove(); try { localStorage.helloSpaceOff = JSON.stringify(Object.keys(show).filter(k => !show[k])); } catch {} for (const [k, b] of SW) b.setAttribute("aria-checked", show[k]); }
 $("sw").append(...[["All on", true], ["All off", false]].map(([n, v]) => { const b = document.createElement("button"); b.className = "all"; b.textContent = n; b.onclick = () => flip(Object.fromEntries(LAYERS.map(l => [l[0], v]))); return b; }), ...SW.map(x => x[1]));
 const WORD = { wait:"reading", live:"live", off:"sample", arch:"archive", fail:"sample" };
 function list() {
   $("list").replaceChildren(...S.map(s => { const b = document.createElement("button"); b.className = "src"; b.setAttribute("aria-pressed", solo === s); const i = document.createElement("i"), n = document.createElement("b"), e = document.createElement("em"), t = document.createElement("span");
     i.style.background = s.c; n.textContent = s.name; e.textContent = s.state === "live" && s.word || WORD[s.state]; e.className = s.state === "live" ? s.word ? "" : "live" : s.state === "wait" || s.state === "arch" ? "" : "sample"; t.textContent = s.text + (s.state === "off" || s.state === "arch" ? ` (${s.why})` : s.state === "fail" ? " (could not be read just now)" : "");
-    b.append(i, n, e, t); s.note = t.textContent; b.onclick = () => choose(s); return b; }));
+    b.append(i, n, e, t); s.note = t.textContent; b.onclick = () => { pop(null); choose(s); }; return b; }));
   const n = S.filter(s => s.state === "live" && !s.word).length; $("sum").textContent = `${S.length} sources, ${n} live now`; byRarity = [...S].sort((a, b) => a.pts.length - b.pts.length);
   for (const [s, b, i] of DOTS) { const k = "dot " + tone(s); if (i.className !== k) i.className = k; b.title = b.ariaLabel = `${s.name}: ${TONE[tone(s)]}`; b.setAttribute("aria-pressed", solo === s); }
 }
@@ -569,8 +586,12 @@ setInterval(() => { if (paused || document.hidden) return; for (const s of S) if
 setInterval(() => { if (paused || document.hidden) return; const a = solo ? [solo] : S.filter(s => s.state === "fail"); if (a.length) flow(a[Math.random() * a.length | 0], 3); }, 900);
 
 // ---------- controls ----------
-$("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "Satellites 60×" : "Real-time satellites"; };
-$("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶ Play" : "❚❚ Pause"; };
+$("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "60×" : "1×"; $("speed").title = $("speed").ariaLabel = fast ? "Satellites 60 times faster than real" : "Satellites at their real speed"; };
+$("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶" : "❚❚"; $("pause").ariaLabel = paused ? "Play" : "Pause"; };
+// The pop-ups: one at a time. The same button, the cross, Escape or a tap on the globe closes them.
+const POPS = [...document.querySelectorAll("[data-pop]")].map(b => { const p = $(b.dataset.pop), x = document.createElement("button"); x.className = "shut"; x.textContent = "✕"; x.ariaLabel = "Close"; x.onclick = () => { pop(null); b.focus(); }; p.prepend(x); b.setAttribute("aria-expanded", false); b.setAttribute("aria-controls", p.id); b.onclick = () => pop(p.hidden ? p : null); return [b, p]; });
+function pop(o) { for (const [b, p] of POPS) { p.hidden = p !== o; b.setAttribute("aria-expanded", p === o); } if (o) o.scrollTop = 0; if (o?.id === "kpbox") drawKp(); }
+addEventListener("keydown", e => { if (e.key !== "Escape") return; const o = POPS.find(q => !q[1].hidden); if (o) { pop(null); o[0].focus(); } });
 // The globe turns freely: sideways and over the poles, all the way round. Two fingers, or the buttons, zoom.
 const wrap = a => ((a + 540) % 360 + 360) % 360 - 180, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let drag = null, spin = [0, 0], pinch = 0; const fingers = new Map();
@@ -581,25 +602,27 @@ cv.onpointerdown = e => { spin = [0, 0]; fingers.set(e.pointerId, [e.clientX, e.
 cv.onpointermove = e => { if (!fingers.has(e.pointerId) || !drag) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) { drag.moved = 99; if (pinch) zoomTo(apart() / pinch); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(8, e.timeStamp - drag.at); drag.moved += Math.abs(dx) + Math.abs(dy); turn(dx, dy); spin = [dx / dt, dy / dt]; drag.x = e.clientX; drag.y = e.clientY; drag.at = e.timeStamp; };
 cv.onpointercancel = e => { fingers.delete(e.pointerId); if (!fingers.size) drag = null; };
-cv.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY / 200)); };
+cv.onwheel = e => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 20 : 1) / (e.ctrlKey ? 200 : 700))); };
 cv.onkeydown = e => { const k = { ArrowLeft:[40, 0], ArrowRight:[-40, 0], ArrowUp:[0, 40], ArrowDown:[0, -40] }[e.key]; if (k) turn(...k); else if (e.key === "+" || e.key === "=") zoomTo(zoom * 1.25); else if (e.key === "-") zoomTo(zoom / 1.25); else return; e.preventDefault(); };
 $("in").onclick = () => zoomTo(zoom * 1.3); $("out").onclick = () => zoomTo(zoom / 1.3); $("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
-cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; if (POPS.some(q => !q[1].hidden)) return pop(null); const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
   const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); say(...h[1][5]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
 
 // First guess for the cross: the device's time zone, read here and not sent anywhere.
 const TZ = { Amsterdam:0, London:1, Madrid:2, Rome:3, Berlin:0, Paris:0, Brussels:0, Oslo:4, Stockholm:4, Istanbul:5, Cairo:6, Lagos:7, Nairobi:8, Johannesburg:9, Dubai:10, Kolkata:13, Calcutta:13, Singapore:15, Jakarta:16, Shanghai:17, Tokyo:18, Sydney:19, Auckland:20, Honolulu:21, Anchorage:22, Los_Angeles:23, Denver:24, Chicago:25, New_York:26, Mexico_City:27, Bogota:28, Lima:29, Sao_Paulo:30, Reykjavik:31 };
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop(), guess = zone === "Calcutta" || zone === "Kolkata" ? { lat:22, lon:79 } : CITIES[TZ[zone]] || { lat:20, lon:-new Date().getTimezoneOffset() / 4 };
 $("star").replaceChildren(...SETI.hi.map((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; return o; })); $("star").value = star; showStar();
-$("star").onchange = e => { star = +e.target.value; showStar(); }; $("wave").onclick = () => { hearStar(); $("globe").scrollIntoView({ block:"start", behavior:"smooth" }); };
+$("star").onchange = e => { star = +e.target.value; showStar(); }; $("wave").onclick = () => { pop(null); hearStar(); };
 setInterval(() => { if (!paused && !document.hidden && show.seti && !trips.length && (!solo || solo.id === "listen")) { const keep = star; star = Math.random() * SETI.hi.length | 0; hearStar(true); star = keep; } }, 14000);
-size(); addEventListener("resize", () => { size(); drawKp(); }); flip({}); setMe(guess.lat, guess.lon, "Rough guess from your time zone."); list();
+size(); addEventListener("resize", () => { size(); drawKp(); }); new ResizeObserver(size).observe(document.querySelector("header")); flip({}); setMe(guess.lat, guess.lon, "Rough guess from your time zone."); list();
 // The page places the cross itself: the browser asks once if it may share the device's location. If not, the guess stays.
 navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only, gone when you close it.", !solo), () => {}, { maximumAge:600000, timeout:15000 });
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); $("clock").textContent = new Date().toLocaleTimeString([], { hour12:false }) ; requestAnimationFrame(frame); }
+const hm = t => new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
+function tell() { const t = new Date().toLocaleTimeString([], { hour12:false }) + ((show.quakes || show.buoys) ? `. Quakes and tides replay ${hm(Date.now() - 864e5 * (1 - dayAt()))}` : ""); if ($("clock").textContent !== t) $("clock").textContent = t; }
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); tell(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
-<script src="../hello-bar.js" defer></script>
+<script src="../hello-bar.js" data-no-room defer></script>
 </body>
 </html>
