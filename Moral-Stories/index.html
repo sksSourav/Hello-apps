@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Golden Mongoose storybook</title>
-<meta name="description" content="Eighteen Hindu mythology chapters for children, told as one illustrated story in eight languages. Every chapter ends with a lesson.">
+<meta name="description" content="Eighteen Hindu mythology chapters for children, told as one illustrated story in eight languages. Every chapter ends with a lesson and links to its source and to matching science.">
 <meta name="theme-color" content="#3b1526">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='84'>📖</text></svg>">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,14 +30,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .tell .moral{font-weight:600;border-inline-start:6px solid var(--c);padding-block:.1em;padding-inline-start:.8em;margin-top:1.1em}
 .tell .moral b{display:block;font-size:.8em;color:light-dark(var(--c),var(--gold))}
 .tell .src{font-size:15px;margin:1.2em 0 0;padding-top:.7em;border-top:3px dotted var(--c)}
+.back{display:inline-block;color:inherit;font-size:16px;padding:10px 0;text-decoration:none}.back:hover{text-decoration:underline}
+.ref{align-self:flex-end;max-width:min(100%,26em);margin-top:10px;padding:5px 14px;border-radius:14px;background:light-dark(#ffffffb0,#ffffff1c);font-size:15px;line-height:1.45;text-align:end}
+.ref b{font-weight:600;color:light-dark(var(--c),var(--gold))}.ref a,.sci a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:light-dark(var(--c),var(--gold))}
+.sci{margin:0 0 12px;max-width:41em;border:3px solid var(--c);border-radius:20px;padding:14px 20px 16px;background:light-dark(#ffffffa6,#ffffff14);font-size:17px}
+.sci h3{font-size:25px;color:light-dark(var(--c),var(--gold))}.sci p{margin:.35em 0 0}.sci ul{margin:.6em 0 0;padding:0;list-style:none;display:grid;gap:.7em}.sci li a{font-weight:600;display:inline-block;padding-block:3px}.sci li small{font-size:.85em;opacity:.85}.sci li span{display:block}
 .tell h2 small{font-size:.7em;color:light-dark(var(--c),var(--gold))}
 .langs{display:flex;flex-wrap:wrap;gap:5px;padding-top:16px}
 .langs button{min-height:44px;min-width:44px;padding:2px 9px;border-radius:22px;background:light-dark(#ffffffb0,#ffffff1c);font-size:15px;line-height:1.4}
 .langs button[aria-pressed=true]{background:var(--c);color:#fff;font-weight:600}
 .langs button[lang=ur]{font-family:"Noto Nastaliq Urdu",serif;line-height:2;font-size:14px}
-.back{display:inline-block;color:inherit;font-size:16px;padding:10px 0;text-decoration:none}.back:hover{text-decoration:underline}
 .go{align-self:start;min-height:52px;padding:6px 26px;border-radius:26px;background:var(--c);color:#fff;font-size:19px;font-weight:600;margin-top:8px}
 [lang=ur] :is(h1,h2,h3),:is(h1,h2,h3)[lang=ur]{font-family:"Noto Nastaliq Urdu",serif;font-weight:700;line-height:1.95}
+:is(.ref,.sci)[lang=ur]{font-family:"Noto Nastaliq Urdu",serif;line-height:2.2}.ref[lang=ur]{text-align:start;font-size:14px}.sci[lang=ur]{font-size:16px}.sci[lang=ur] h3{font-size:22px}.sci:is([lang=hi],[lang=sa]) h3{line-height:1.4}
 .tell[lang=ur]{font-family:"Noto Nastaliq Urdu",serif;line-height:2.25}
 .tell[lang=ur] :is(h1,h2){font-size:clamp(26px,2.8vw,38px)}.tell[lang=ur] p{font-size:clamp(16px,1.25vw,19px);margin-bottom:.4em}
 .tell:is([lang=hi],[lang=sa]){line-height:1.7}.tell:is([lang=hi],[lang=sa]) :is(h1,h2){line-height:1.3}
@@ -46,6 +51,7 @@ nav button{min-height:44px;min-width:44px;display:inline-flex;align-items:center
 nav #next{justify-self:end}nav button:disabled{opacity:.3;cursor:default}
 nav svg{width:26px;height:26px;flex:none}
 #list{background:#ffffff1f;border-radius:22px;padding:0 18px}
+#more{position:absolute;right:26px;bottom:72px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--bar);color:#fff3df;border:3px solid var(--gold)}#more[hidden]{display:none}
 #num{opacity:.8;font-weight:400}
 dialog{border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:light-dark(#fff3d6,#2a0f1e);color:var(--ink)}
 dialog header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,4vw);background:#e2374f;color:#fff}
@@ -67,6 +73,7 @@ dialog header h2{font-size:30px}dialog header button{width:44px;height:44px;flex
 </head>
 <body>
 <main id="book" tabindex="-1"></main>
+<button id="more" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 9 8 8 8-8"/></svg></button>
 <nav>
 <button id="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg><span></span></button>
 <button id="list"><span></span> <span id="num"></span></button>
@@ -79,29 +86,31 @@ dialog header h2{font-size:30px}dialog header button{width:44px;height:44px;flex
 <script>
 {
 const LANGS = [['sa', 'संस्कृतम्'], ['en', 'English'], ['hi', 'हिन्दी'], ['nl', 'Nederlands'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ur', 'اردو']];
-// The chapters in reading order: id, part of the book, light panel, dark panel, strong colour. Each one fills two pages.
+// The chapters in reading order: id, part of the book, light panel, dark panel, strong colour, order of the three pictures,
+// where the story comes from, and the two Wikipedia articles for the science box. Each chapter fills three pages.
 const COVER = ['cover', -1, '#ffe3a3', '#4a1226', '#c4243f'];
 const CHAPTERS = [
-['light', 0, '#ffe0a6', '#24104a', '#b0480f'],
-['vritra', 0, '#ffdcae', '#3d1a44', '#8a3f8c'],
-['grass', 0, '#e4f0b8', '#16402a', '#2a7d3e'],
-['ocean', 0, '#fbd9d0', '#2a1c5e', '#6b3a9a'],
-['ganesha', 0, '#ffdccf', '#5a2418', '#c04a28'],
-['dhruva', 1, '#d6dbfa', '#0f1748', '#3d3a92'],
-['fish', 1, '#cfe6f5', '#14304f', '#1f6694'],
-['bow', 2, '#ffd9c4', '#4a1020', '#a3243b'],
-['sun', 2, '#ffe2ae', '#5a1f12', '#cc3d1c'],
-['squirrel', 2, '#fbe3b0', '#123f49', '#17778a'],
-['mermaid', 2, '#c5ecea', '#0b3a58', '#0f6f86'],
-['lotus', 2, '#dcd6fb', '#2b1a5c', '#4b3fb0'],
-['home', 2, '#f5d3ea', '#341150', '#8c2f80'],
-['kaliya', 3, '#ffdcc8', '#241f5c', '#3f3a8c'],
-['bird', 3, '#e6eebb', '#34200f', '#5a7a1e'],
-['sudama', 3, '#d3efe2', '#0f4a50', '#17736f'],
-['mongoose', 3, '#ffdc8f', '#4d1433', '#a02a52'],
-['dog', 3, '#dbe5fb', '#1f3364', '#3a5cb0']];
-// One entry per page: hash name, picture, chapter index (-1 for the cover), half (0 or 1), chapter row
-const PAGES = [['cover', 'cover', -1, 0, COVER], ...CHAPTERS.flatMap((c, n) => [[c[0], c[0] + '-1', n, 0, c], [c[0] + '-2', c[0] + '-2', n, 1, c]])];
+['light', 0, '#ffe0a6', '#24104a', '#b0480f', '132', 'https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc225552.html', 'Observable_universe', 'Cosmic_microwave_background'],
+['vritra', 0, '#ffdcae', '#3d1a44', '#8a3f8c', '132', 'https://sacred-texts.com/hin/rigveda/rv01032.htm', 'Water_cycle', 'Lightning'],
+['grass', 0, '#e4f0b8', '#16402a', '#2a7d3e', '132', 'https://en.wikipedia.org/wiki/Kena_Upanishad', 'Photosynthesis', 'Conservation_of_energy'],
+['ocean', 0, '#fbd9d0', '#2a1c5e', '#6b3a9a', '132', 'https://sacred-texts.com/hin/vp/vp044.htm', 'Centrifugation', 'Primordial_soup'],
+['ganesha', 0, '#ffdccf', '#5a2418', '#c04a28', '312', 'https://www.wisdomlib.org/hinduism/book/shiva-purana-english/d/doc226137.html', 'Organ_transplantation', 'Xenotransplantation'],
+['dhruva', 1, '#d6dbfa', '#0f1748', '#3d3a92', '132', 'https://sacred-texts.com/hin/vp/vp046.htm', 'Pole_star', 'Diurnal_motion'],
+['fish', 1, '#cfe6f5', '#14304f', '#1f6694', '132', 'https://sacred-texts.com/hin/sbr/sbe12/sbe1234.htm', 'Seed_bank', 'Flood_forecasting'],
+['bow', 2, '#ffd9c4', '#4a1020', '#a3243b', '132', 'https://sacred-texts.com/hin/rama/ry067.htm', 'Elastic_energy', 'Fracture'],
+['sun', 2, '#ffe2ae', '#5a1f12', '#cc3d1c', '132', 'https://sacred-texts.com/hin/rama/ry341.htm', 'Self-efficacy', 'Escape_velocity'],
+['squirrel', 2, '#fbe3b0', '#123f49', '#17778a', '312', 'https://en.wikipedia.org/wiki/Ranganatha_Ramayanamu', 'Concrete', 'Adam%27s_Bridge'],
+['mermaid', 2, '#c5ecea', '#0b3a58', '#0f6f86', '132', 'https://en.wikipedia.org/wiki/Suvannamaccha', 'Active_listening', 'Artificial_reef'],
+['lotus', 2, '#dcd6fb', '#2b1a5c', '#4b3fb0', '312', 'https://www.hindu-blog.com/2008/09/the-story-of-hanuman-and-blue-lotus.html', 'Lotus_effect', 'Error_detection_and_correction'],
+['home', 2, '#f5d3ea', '#341150', '#8c2f80', '132', 'https://en.wikipedia.org/wiki/Diwali', 'Lunar_phase', 'Combustion'],
+['kaliya', 3, '#ffdcc8', '#241f5c', '#3f3a8c', '132', 'https://sacred-texts.com/hin/vp/vp124.htm', 'Water_pollution', 'Water_purification'],
+['bird', 3, '#e6eebb', '#34200f', '#5a7a1e', '312', 'https://sacred-texts.com/hin/m01/m01135.htm', 'Attention', 'Projectile_motion'],
+['sudama', 3, '#d3efe2', '#0f4a50', '#17736f', '312', 'https://en.wikipedia.org/wiki/Sudama', 'Altruism', 'Social_support'],
+['mongoose', 3, '#ffdc8f', '#4d1433', '#a02a52', '312', 'https://sacred-texts.com/hin/m14/m14090.htm', 'Marginal_utility', 'Percentage'],
+['dog', 3, '#dbe5fb', '#1f3364', '#3a5cb0', '312', 'https://sacred-texts.com/hin/m17/m17003.htm', 'Domestication_of_the_dog', 'Stellar_nucleosynthesis']];
+const WIKI = 'https://en.wikipedia.org/wiki/';
+// One entry per page: hash name, picture, chapter index (-1 for the cover), page within the chapter (0 to 2), chapter row
+const PAGES = [['cover', 'cover', -1, 0, COVER], ...CHAPTERS.flatMap((c, n) => [0, 1, 2].map(k => [c[0] + (k ? '-' + (k + 1) : ''), c[0] + '-' + c[5][k], n, k, c]))];
 const $ = s => document.querySelector(s), book = $('#book'), dlg = $('#index');
 const src = id => URL.createObjectURL(new Blob([ART[id]], { type: 'image/svg+xml' }));
 const pic = {}; for (const p of PAGES) pic[p[1]] = src(p[1]);
@@ -109,29 +118,38 @@ let lang = 'en', cur = 0;
 try { const s = localStorage.getItem('book-lang'); if (T[s]) lang = s; } catch {}
 const dir = () => lang === 'ur' ? 'rtl' : 'ltr';
 
-book.innerHTML = PAGES.map(([id, art, , , [, , l, d, c]], i) => `<section class="page${i ? '' : ' cover'}" id="p-${id}" style="--l:${l};--d:${d};--c:${c}"><div class="art"><img src="${pic[art]}" alt="" ${i > 1 ? 'loading="lazy"' : ''}></div><div class="words"><div class="langs" role="group">${LANGS.map(([k, n]) => `<button lang="${k}" data-lang="${k}">${n}</button>`).join('')}</div><div class="tell"></div></div></section>`).join('');
+book.innerHTML = PAGES.map(([id, art, , , [, , l, d, c]], i) => `<section class="page${i ? '' : ' cover'}" id="p-${id}" style="--l:${l};--d:${d};--c:${c}"><div class="art"><img src="${pic[art]}" alt="" ${i > 1 ? 'loading="lazy"' : ''}></div><div class="words"><div class="langs" role="group">${LANGS.map(([k, n]) => `<button lang="${k}" data-lang="${k}">${n}</button>`).join('')}</div>${i ? '<div class="ref"></div>' : ''}<div class="tell"></div></div></section>`).join('');
 
 function write() {
   const t = T[lang], u = t.ui;
-  PAGES.forEach(([id, , n, half, [story]], i) => {
+  PAGES.forEach(([id, , n, part, [story, , , , , , source, ...wiki]], i) => {
     const sec = $('#p-' + id), tell = sec.querySelector('.tell');
     tell.lang = lang; tell.dir = dir();
     if (!i) tell.innerHTML = `<a class="back" href="../" lang="en" dir="ltr">‹ Hello apps</a><h1>${u.title}</h1><p>${u.sub}</p><button class="go">${u.start}</button><p class="src">${u.note}</p>`;
     else {
-      const [h, a1, a2, b1, b2, moral, from] = t.s[story], num = n + 1;
-      tell.innerHTML = half ? `<p>${b1}</p><p>${b2}</p><p class="moral"><b>${u.moral}</b>${moral}</p><p class="src">${u.from} ${from}</p>` : `<h2><small>${num}</small> ${h}</h2><p>${a1}</p><p>${a2}</p>`;
+      const { title, pages, moral, from, science } = t.s[story], ref = sec.querySelector('.ref'), out = 'target="_blank" rel="noopener"';
+      ref.lang = lang; ref.dir = dir();
+      ref.innerHTML = `<b>${u.source}:</b> <a href="${source}" ${out}>${from}</a>`;
+      tell.innerHTML = (part ? '' : `<h2><small>${n + 1}</small> ${title}</h2>`) + pages[part].map(p => `<p>${p}</p>`).join('') + (part === 2 ? `<p class="moral"><b>${u.moral}</b>${moral}</p>` : '');
+      if (part === 2) {
+        sec.querySelector('.sci')?.remove();
+        tell.insertAdjacentHTML('afterend', `<aside class="sci" lang="${lang}" dir="${dir()}"><h3>${u.science}</h3><p>${u.intro}</p><ul>${science.map(([name, text], k) => `<li><a href="${WIKI + wiki[k]}" hreflang="en" ${out}>${name}</a>${lang === 'en' ? '' : ` <small>(${u.english})</small>`}<span>${text}</span></li>`).join('')}</ul></aside>`);
+      }
     }
-    sec.querySelector('img').alt = i ? t.s[story][0] : u.title;
+    sec.querySelector('img').alt = i ? t.s[story].title : u.title;
     const box = sec.querySelector('.langs'); box.setAttribute('aria-label', u.lang);
     box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   });
   $('#prev span').textContent = u.prev; $('#next span').textContent = u.next; $('#list span').textContent = u.contents;
-  $('#prev').ariaLabel = u.prev; $('#next').ariaLabel = u.next;
+  $('#prev').ariaLabel = u.prev; $('#next').ariaLabel = u.next; $('#more').ariaLabel = u.more; below();
   const h = $('#ihead'), toc = $('#toc'); h.textContent = u.contents; h.lang = toc.lang = lang; toc.dir = dir();
-  toc.innerHTML = u.groups.map((g, k) => `<h3>${g}</h3><div>${CHAPTERS.map(([id, q], n) => q === k ? `<button data-go="${n * 2 + 1}"><img src="${pic[id + '-1']}" alt="" loading="lazy"><span>${n + 1}. ${t.s[id][0]}</span></button>` : '').join('')}</div>`).join('');
+  toc.innerHTML = u.groups.map((g, k) => `<h3>${g}</h3><div>${CHAPTERS.map(([id, q], n) => q === k ? `<button data-go="${n * 3 + 1}"><img src="${pic[id + '-1']}" alt="" loading="lazy"><span>${n + 1}. ${t.s[id].title}</span></button>` : '').join('')}</div>`).join('');
 }
+// The part of the open page that scrolls: the text column on wide screens, the whole page on narrow ones. #more shows while text is left below.
+const scroller = () => { const s = $('#p-' + PAGES[cur][0]), w = s.querySelector('.words'); return getComputedStyle(w).overflowY === 'auto' ? w : s; };
+const below = () => { const s = scroller(); $('#more').hidden = s.scrollHeight - s.scrollTop - s.clientHeight < 40; };
 function mark(i) {
-  cur = i; $('#num').textContent = i ? `${i} / ${PAGES.length - 1}` : ''; $('#prev').disabled = !i; $('#next').disabled = i === PAGES.length - 1;
+  cur = i; $('#num').textContent = i ? `${i} / ${PAGES.length - 1}` : ''; $('#prev').disabled = !i; $('#next').disabled = i === PAGES.length - 1; below();
 }
 function go(i, jump) {
   i = Math.max(0, Math.min(PAGES.length - 1, i));
@@ -143,12 +161,15 @@ book.addEventListener('scroll', () => { clearTimeout(wait); wait = setTimeout(()
   const i = Math.round(book.scrollLeft / book.clientWidth); mark(i);
   const h = i ? PAGES[i][0] : ''; if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : '#cover');
 }, 140); });
+book.addEventListener('scroll', e => { if (e.target !== book) below(); }, true);
+document.fonts.ready.then(below);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lang) { lang = b.dataset.lang; try { localStorage.setItem('book-lang', lang); } catch {} write(); }
   else if (b.dataset.go) { dlg.close(); go(+b.dataset.go, 1); }
   else if (b.className === 'go' || b.id === 'next') go(cur + 1);
   else if (b.id === 'prev') go(cur - 1);
+  else if (b.id === 'more') { const s = scroller(); s.scrollBy({ top: s.clientHeight * .75, behavior: 'smooth' }); }
   else if (b.id === 'list') { dlg.showModal(); dlg.scrollTop = 0; }
   else if (b.id === 'shut') dlg.close();
 });
