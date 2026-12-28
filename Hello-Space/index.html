@@ -13,32 +13,32 @@
   html, body { height:100%; overflow:hidden; overscroll-behavior:none; } body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
   #globe { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; } #globe:active { cursor:grabbing; } #globe:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
   /* Everything else lies on the globe. The empty parts let touches through to it. */
-  header, footer { position:fixed; left:0; right:0; pointer-events:none; padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left)); } header { top:max(10px,env(safe-area-inset-top)); } footer { bottom:max(16px,env(safe-area-inset-bottom)); } header > *, footer button, footer a, .pop { pointer-events:auto; }
+  header, footer { position:fixed; left:0; right:0; pointer-events:none; padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left)); } header { top:max(10px,env(safe-area-inset-top)); } footer { bottom:max(16px,env(safe-area-inset-bottom)); } header > *, footer button, footer a, #legend, .pop { pointer-events:auto; }
   h1 { font-size:22px; line-height:28px; margin:0; } h2 { font-size:17px; margin:18px 0 6px; } .pop h2:first-of-type { margin-top:0; padding-right:44px; min-height:38px; }
   button { background:var(--btn); color:var(--txt); border:1px solid var(--stroke); border-radius:12px; min-height:44px; padding:8px 14px; font:inherit; cursor:pointer; }
   button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   button[aria-pressed=true], button[aria-expanded=true] { border-color:var(--accent); }
-  #dots { display:flex; flex-wrap:wrap; gap:4px; align-items:center; } #dots h1 { margin-right:6px; }
-  #dots button { min-height:26px; padding:0 6px; border-radius:8px; font-size:12px; display:flex; gap:5px; align-items:center; background:#111111d9; white-space:nowrap; flex:none; }
+  #dots { display:flex; gap:2px; align-items:center; font-size:12px; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:3px 14px; } #dots::-webkit-scrollbar { display:none; } #dots h1 { margin-right:8px; white-space:nowrap; flex:none; }
+  #dots button { min-height:24px; padding:0 4px; border:0; border-radius:5px; font-size:inherit; display:flex; gap:3px; align-items:center; background:#1a1a1ad9; white-space:nowrap; flex:none; } #dots button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); } #dots .dot { width:6px; height:6px; } #dots.tight h1 { font-size:18px; margin-right:4px; } #dots.tight button { padding:0 2px; gap:2px; }
   .dot { width:8px; height:8px; border-radius:50%; background:#5a5a5a; display:block; flex:none; } .dot.live { background:#3ddc84; animation:blink 1.6s ease-in-out infinite; } .dot.part { background:var(--amber); } .dot.none { background:var(--red); }
   @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } }
-  #legend { display:flex; flex-wrap:wrap; gap:0; margin-top:4px; } #legend button { min-height:30px; padding:0 6px 0 0; border:0; background:none; font-size:13px; color:#c9c9c9; display:flex; align-items:center; gap:2px; flex:none; } #legend canvas { width:30px; height:28px; }
+  .mid { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+  #legend { position:fixed; left:max(14px,env(safe-area-inset-left)); top:calc(var(--head) + 6px); background:#111111d9; border:1px solid var(--stroke); border-radius:12px; padding:5px 4px; } #legend button { min-height:0; height:20px; width:100%; padding:0 6px 0 0; border:0; border-radius:6px; background:none; font-size:11px; line-height:1; color:#c9c9c9; display:flex; align-items:center; gap:4px; } #legend button:hover { background:#2a2a2a; } #legend canvas { width:21px; height:20px; }
   .dim { color:var(--dim); margin:0; } .dim + .dim { margin-top:8px; }
   .info { width:fit-content; padding:4px 8px; margin-left:-8px; border-radius:10px; background:#000000a0; max-width:min(460px, calc(100vw - 370px)); min-height:42px; margin-bottom:8px; text-shadow:0 0 4px #000, 0 0 4px #000; } .info b { display:block; } #clock { font-size:13px; text-shadow:0 0 4px #000; }
   .bar { position:relative; display:flex; flex-wrap:wrap; gap:8px; max-width:calc(100vw - 280px); } .bar > button { background:#1c1c1ce6; white-space:nowrap; } .bar i { display:inline-block; margin-right:8px; width:10px; height:10px; border-radius:50%; background:#5a5a5a; }
   .pop { position:absolute; left:0; bottom:calc(100% + 8px); width:400px; max-height:calc(100dvh - var(--head) - 90px); overflow-y:auto; overscroll-behavior:contain; background:#111; border:1px solid var(--stroke); border-radius:18px; padding:14px; box-shadow:0 10px 40px #000c; z-index:2; }
   .pop h2 + * { clear:both; } .shut { position:sticky; top:0; float:right; width:44px; padding:0; margin:-6px -6px 0 0; z-index:1; }
-  #feed { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px); width:300px; list-style:none; margin:0; padding:0; } #feed li { padding-top:6px; pointer-events:auto; }
-  #feed button { display:block; width:100%; text-align:left; background:#111111e6; border-color:var(--stroke); border-left:3px solid var(--c); padding:5px 10px 6px; font-size:13px; line-height:1.3; } #feed b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; color:var(--dim); font-size:12px; } #feed span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
-  @media (max-width:760px), (max-height:560px) { /* little room: the sources and the symbols are one row each, to swipe */
-    #dots, #legend { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-left:-10px; margin-right:-10px; padding:3px 10px; } #dots { padding-top:0; } #dots::-webkit-scrollbar, #legend::-webkit-scrollbar { display:none; } #dots button { min-height:32px; } #legend button { min-height:36px; } h1 { font-size:20px; white-space:nowrap; flex:none; }
-    #feed { width:240px; } #feed span { display:block; white-space:nowrap; text-overflow:ellipsis; } .bar { gap:6px; } .bar > button { padding:6px 10px; } .long { display:none; }
+  #feed { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px); width:240px; list-style:none; margin:0; padding:0; } #feed li { padding-top:5px; pointer-events:auto; }
+  #feed button { display:block; width:100%; text-align:left; background:#111111e6; border-color:var(--stroke); border-left:3px solid var(--c); padding:4px 8px 5px; min-height:0; border-radius:9px; font-size:11px; line-height:1.3; } #feed b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; color:var(--dim); font-size:10px; } #feed span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+  @media (max-width:760px), (max-height:560px) { /* little room: the symbols in two columns, low on the left, and one line per notification */
+    h1 { font-size:18px; } #dots button { min-height:30px; padding:0 6px; } #feed { width:200px; } #feed span { display:block; white-space:nowrap; text-overflow:ellipsis; } .bar { gap:6px; } .bar > button { padding:6px 10px; } .long { display:none; }
+    #legend { display:grid; grid-template-rows:repeat(9,17px); grid-auto-flow:column; padding:3px 2px; } #legend button { height:17px; font-size:10px; gap:2px; padding-right:4px; } #legend canvas { width:18px; height:17px; }
   }
   @media (max-width:760px) {
-    header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } #feed { position:static; align-self:flex-end; width:min(240px,64vw); margin-bottom:8px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
+    header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } .mid { margin-bottom:6px; } #legend, #feed { position:static; flex:none; } #feed { width:auto; flex:0 1 215px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
     .bar { max-width:none; gap:5px; } .big { flex:1 1 20%; } .brk { flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } #home { margin-right:calc(100% - 140px); } .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
   }
-  @media (max-width:760px) and (max-height:700px), (max-height:420px) { #feed li:nth-last-child(n+4) { display:none; } } /* three instead of four, so that the globe stays free */
   .src { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:2px 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:10px 0; }
   .src i { width:10px; height:10px; border-radius:50%; margin-top:6px; } .src span { grid-column:2 / 4; color:var(--dim); overflow-wrap:anywhere; }
   .src em { font-style:normal; font-size:13px; color:var(--dim); } .src em.live { color:#4cc38a; } .src em.fail { color:#ff6b70; } .src em.sample { color:var(--amber); }
@@ -56,10 +56,9 @@
 <canvas id="globe" role="img" aria-label="Globe with your location as a red cross, satellites as 3D models and data flowing between you and the sources. Arrow keys turn it, plus and minus zoom." tabindex="0"></canvas>
 <header>
   <div id="dots"><h1>Hello Space</h1></div>
-  <div id="legend" aria-label="What the symbols mean"></div>
 </header>
 <footer>
-  <ol id="feed" aria-label="Newest readings"></ol>
+  <div class="mid"><div id="legend" aria-label="What the symbols mean"></div><ol id="feed" aria-label="Newest readings"></ol></div>
   <div class="info"><div id="info" aria-live="polite"></div><span class="dim" id="clock"></span></div>
   <div class="bar">
     <button class="big" data-pop="kpbox"><i id="kpdot"></i>Kp<span class="long"> index</span> <span id="kpname"></span></button>
@@ -271,6 +270,7 @@ const sky = (ra, dec, t) => vec(dec, ra - gmst(t) / RAD);
 let head = 0; // room taken by the title and symbols
 function size() {
   const d = Math.min(2, devicePixelRatio || 1), slim = innerWidth <= 760; W = cv.clientWidth; H = cv.clientHeight; if (cv.width !== (W * d | 0) || cv.height !== (H * d | 0)) { cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0);
+  const row = $("dots"); for (const [f, t] of slim || H <= 560 ? [[11, 0]] : [[12, 0], [11.5, 0], [11, 0], [10.5, 0], [11, 1], [10.5, 1], [10, 1], [9.5, 1], [9, 1]]) { row.style.fontSize = f + "px"; row.classList.toggle("tight", !!t); if (row.scrollWidth <= row.clientWidth) break; } // as large as fits on one row; a narrow window swipes it
   head = document.querySelector("header").getBoundingClientRect().bottom; document.body.style.setProperty("--head", head + "px");
   const free = H - head, r = Math.max(90, slim ? Math.min(W * .47, (free - 230) * .47) : Math.min(W * .4, free * .455)); R = r * zoom; cx = W / 2; cy = slim ? head + Math.min(r * 1.2, free / 2) : head + free / 2 + 4;
 }
@@ -476,7 +476,7 @@ function put(k, x, y, size) { if (!PIC[k]) refresh(k, 0); const s = size * 160 /
 const modelOf = o => { const n = o.name; return /^ISS/.test(n) ? "iss" : n === "HST" ? "hst" : n === "TERRA" ? "terra" : n === "AQUA" ? "aqua" : / R\/B|AGENA|CENTAUR/.test(n) ? "rocket" : "mini"; };
 const BIG = { iss:34, hst:26, terra:24, aqua:24, rocket:15, mini:17 }, WHAT = { iss:"NASA model of the Space Station", hst:"NASA model of Hubble", terra:"NASA model of Terra", aqua:"NASA model of Aqua", rocket:"Simple shape: a spent rocket stage", mini:"General satellite model, not this one's real shape", goes:"NASA model of a GOES satellite", tdrs:"NASA model of a relay satellite" };
 let shown = null;
-function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x = 14 + s / 2, B = $("info").getBoundingClientRect().top + 4, y = B - 30 - s / 2; g.fillStyle = "#0b0b0bdd"; g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.beginPath(); g.roundRect(8, B - s - 44, s + 12, s + 36, 14); g.fill(); g.stroke(); solid(g, shown === "mini" ? "sat" : shown, x, y - 8, s * .84, now / 1800); g.fillStyle = "#c9c9c9"; g.font = "13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(shown === "mini" ? "General model" : shown === "rocket" ? "Rocket stage" : "NASA model", x, B - 18); g.textAlign = "left"; }
+function inspect(now) { if (!shown) return; const s = Math.min(150, W * .34), x = 14 + s / 2, B = (innerWidth <= 760 ? $("legend") : $("info")).getBoundingClientRect().top + 4, y = B - 30 - s / 2; g.fillStyle = "#0b0b0bdd"; g.strokeStyle = "#2a2a2a"; g.lineWidth = 1; g.beginPath(); g.roundRect(8, B - s - 44, s + 12, s + 36, 14); g.fill(); g.stroke(); solid(g, shown === "mini" ? "sat" : shown, x, y - 8, s * .84, now / 1800); g.fillStyle = "#c9c9c9"; g.font = "13px Roboto, system-ui, sans-serif"; g.textAlign = "center"; g.fillText(shown === "mini" ? "General model" : shown === "rocket" ? "Rocket stage" : "NASA model", x, B - 18); g.textAlign = "left"; }
 
 // ---------- Deep Space Network: which dish is talking to which spacecraft right now ----------
 const SITE = { gdscc:["Goldstone",35.24,-116.89], mdscc:["Madrid",40.24,-4.25], cdscc:["Canberra",-35.22,148.98] };
@@ -560,7 +560,7 @@ $("kpbars").onpointerleave = () => { kpPick = null; drawKp(); };
 // ---------- list and reading loop ----------
 const tone = s => s.state === "live" ? s.word ? "part" : "live" : s.state === "arch" ? "part" : s.state === "wait" ? "" : "none", TONE = { live:"live", part:"real data, not live", none:"no data now", "":"reading" };
 const choose = s => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
-const SHORT = { usgs:"USGS", geonet:"GeoNet", emsc:"EMSC", ndbc:"NDBC", coops:"CO-OPS", cmems:"CMEMS", water:"Rivers", ukflood:"UK flood", ships:"Ships", uswx:"NWS", dust:"Dust", meteo:"Meteo", knmi:"KNMI", firms:"FIRMS", eonet:"EONET", openaq:"OpenAQ", swpc:"SWPC", kp:"Kp", scales:"Scales", spots:"Sunspots", aurora:"Aurora", gfs:"GFS", donki:"DONKI", imag:"IMAG", satnogs:"SatNOGS", launch:"Launches", fireball:"Meteors", asteroid:"Asteroids", camras:"CAMRAS", dsn:"DSN", listen:"SETI", gcn:"GCN", gwosc:"GWOSC", inat:"iNat", cern:"CERN", celestrak:"CelesTrak" };
+const SHORT = { usgs:"USGS", geonet:"GNS", emsc:"EMSC", ndbc:"NDBC", coops:"Tide", cmems:"Sea", water:"River", ukflood:"Flood", ships:"Ship", uswx:"NWS", dust:"Dust", meteo:"Met", knmi:"KNMI", firms:"Fire", eonet:"EONET", openaq:"AQ", swpc:"SWPC", kp:"Kp", scales:"Storm", spots:"Spots", aurora:"Aurora", gfs:"GFS", donki:"Flare", imag:"IMAG", satnogs:"SatN", launch:"Rocket", fireball:"Meteor", asteroid:"Rocks", camras:"CAM", dsn:"DSN", listen:"SETI", gcn:"GCN", gwosc:"GW", inat:"iNat", cern:"CERN", celestrak:"Orbit" };
 const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i, SHORT[s.id]); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
 // The switches. Switching something also ends the view of a single source.
 const SW = LAYERS.map(([k, name, c]) => { const b = document.createElement("button"), i = document.createElement("i"); b.style.setProperty("--c", c); b.setAttribute("role", "switch"); b.append(i, name, document.createElement("u")); b.onclick = () => flip({ [k]:!show[k] }); return [k, b]; });
@@ -602,6 +602,7 @@ cv.onpointerdown = e => { spin = [0, 0]; fingers.set(e.pointerId, [e.clientX, e.
 cv.onpointermove = e => { if (!fingers.has(e.pointerId) || !drag) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) { drag.moved = 99; if (pinch) zoomTo(apart() / pinch); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(8, e.timeStamp - drag.at); drag.moved += Math.abs(dx) + Math.abs(dy); turn(dx, dy); spin = [dx / dt, dy / dt]; drag.x = e.clientX; drag.y = e.clientY; drag.at = e.timeStamp; };
 cv.onpointercancel = e => { fingers.delete(e.pointerId); if (!fingers.size) drag = null; };
+$("dots").onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $("dots").scrollLeft += e.deltaY; };
 cv.onwheel = e => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 20 : 1) / (e.ctrlKey ? 200 : 700))); };
 cv.onkeydown = e => { const k = { ArrowLeft:[40, 0], ArrowRight:[-40, 0], ArrowUp:[0, 40], ArrowDown:[0, -40] }[e.key]; if (k) turn(...k); else if (e.key === "+" || e.key === "=") zoomTo(zoom * 1.25); else if (e.key === "-") zoomTo(zoom / 1.25); else return; e.preventDefault(); };
 $("in").onclick = () => zoomTo(zoom * 1.3); $("out").onclick = () => zoomTo(zoom / 1.3); $("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
