@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Hello Core Banking</title>
+<meta name="description" content="Five bank servers run in this page. Switch them off while people pay, and try to lose or create one cent. Open source.">
+<meta property="og:title" content="Switch off a bank. No cent may be lost.">
+<meta property="og:description" content="Five bank servers run in this page. Switch them off while people pay, and try to lose or create one cent. Open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skssourav.github.io/Hello-apps/Hello-Core-Banking/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M16 5 27 13 23 26H9L5 13z' fill='none' stroke='%233d8bff' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="../hello.css">
+<style>
+  main.wide { gap:18px; padding-bottom:56px; }
+  .lead { font-size:18px; max-width:44em; }
+  .bank { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:14px; }
+  .bank > * { display:flex; flex-direction:column; gap:14px; }
+  #say { font-size:20px; font-weight:700; line-height:1.3; min-height:2.6em; }
+  #say.stop { color:var(--amber); }
+  .ring { position:relative; width:100%; max-width:560px; margin:0 auto; aspect-ratio:1/.92; }
+  .ring svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .ring line { stroke:#2f2f2f; stroke-width:.5; }
+  .ring line.on { stroke:#2a5a9e; }
+  .ring circle { fill:#8dbbff; }
+  .server { position:absolute; width:27%; min-height:84px; transform:translate(-50%,-50%); padding:8px 4px; border-radius:16px; line-height:1.25; text-align:center; background:#161616; }
+  .server b, .server span { display:block; }
+  .server span { font-size:13px; color:var(--dim); }
+  .server i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--green); margin-right:6px; }
+  .server.leads { background:#0c2347; border-color:var(--accent); } .server.leads span { color:#a9ccff; }
+  .server.off { background:#000; } .server.off b { color:var(--dim); } .server.off i { background:#444; }
+  .server.cut { border-style:dashed; border-color:var(--amber); } .server.cut i { background:var(--amber); }
+  .server.bad { border-color:var(--red); } .server.bad i { background:var(--red); } .server.bad span { color:var(--red); }
+  .server[aria-pressed=true] { outline:2px solid var(--txt); outline-offset:2px; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; }
+  .acts button { flex:1 1 auto; min-height:48px; }
+  .nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .nums b { display:block; font-size:26px; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .nums span { color:var(--dim); font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td { padding:6px 0; border-top:1px solid var(--stroke); } tr:first-child td { border-top:0; } td:last-child { text-align:right; }
+  #last { min-height:172px; } #last td { font-size:15px; padding:4px 0; }
+  #last td:last-child { color:var(--dim); } #last .slow td:last-child { color:var(--amber); }
+  .answer { min-height:1.5em; margin-top:12px; }
+  .checks { list-style:none; padding:0; margin-top:12px; } .checks li::before { content:"✓"; color:var(--green); font-weight:700; margin-right:8px; } .checks li.no::before { content:"✗"; color:var(--red); }
+  .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .prize { background:#0c2347; border-color:#1f4a86; } .prize p { max-width:46em; } .prize p + p { margin-top:10px; }
+  .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .links a { display:inline-flex; align-items:center; min-height:48px; padding:0 18px; border-radius:12px; border:1px solid #3a5f96; color:var(--txt); text-decoration:none; font-weight:700; }
+  .links a.main { background:var(--accent); color:#000; border-color:var(--accent); }
+  input[type=range] { padding:0; border:0; background:none; height:32px; accent-color:var(--accent); }
+  progress { width:100%; height:10px; accent-color:var(--accent); }
+  @media (max-width:860px) { .bank, .two { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:560px) { .server { width:31%; min-height:78px; } .server b { font-size:15px; } .server span { font-size:13px; } h1 { font-size:27px; } }
+</style>
+</head>
+<body>
+<main class="wide">
+  <a class="back" href="../">‹ Hello apps</a>
+  <div>
+    <h1>Hello Core Banking</h1>
+    <p class="lead">Switch off this bank while people pay. No cent may be lost.</p>
+  </div>
+
+  <div class="bank" id="bank">
+    <section class="card" aria-label="The five servers">
+      <p id="say" role="status">Loading the bank…</p>
+      <progress id="load" max="1" value="0" aria-label="Loading"></progress>
+      <div class="ring" id="ring"><svg viewBox="0 0 100 92" aria-hidden="true"></svg></div>
+      <div class="acts" id="acts"></div>
+      <p class="dim" id="hint">Choose a server in the ring, then decide what happens to it.</p>
+    </section>
+    <div>
+      <section class="card nums" aria-label="Numbers">
+        <div><b id="paid">0</b><span>paid, with a receipt</span></div>
+        <div><b id="waiting">0</b><span>waiting</span></div>
+        <div><b id="total">0.00</b><span>sum of all accounts, always zero</span></div>
+      </section>
+      <section class="card">
+        <h2>Accounts</h2>
+        <table id="accounts"></table>
+        <p class="dim" style="margin-top:8px">The money was issued by one more account, which is below zero by the same amount.</p>
+      </section>
+      <section class="card">
+        <h2>Latest payments</h2>
+        <table id="last"></table>
+        <label for="rate">Payments per second: <span id="rateText">4</span><input type="range" id="rate" min="0" max="20" value="4"></label>
+      </section>
+    </div>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2>Try to cheat</h2>
+      <div class="acts" id="cheats">
+        <button data-how="more">Spend a million you don't have</button>
+        <button data-how="changed">Change the amount after signing</button>
+        <button data-how="stranger">Spend Anna's money as Ravi</button>
+        <button data-how="twice">Send one payment ten times</button>
+      </div>
+      <p class="answer" id="cheated" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Check the books</h2>
+      <p>A separate audit program reads the leader's whole ledger again. It checks every signature, every balance and every receipt that this page has got.</p>
+      <div class="acts" style="margin-top:12px"><button class="main" id="audit">Run the audit</button></div>
+      <div class="answer" id="audited" role="status"></div>
+    </section>
+  </div>
+
+  <section class="card prize">
+    <h2>Lose or create one cent</h2>
+    <p>That is our open challenge. Make the real software lose a payment that has a receipt, pay one order twice, or create money from nothing. The first person to show each new way gets their name in the README, and the mistake becomes a test forever.</p>
+    <p>You may use crashes, wrong clocks, broken disks, bad networks and customers who lie. There is no prize money.</p>
+    <div class="links">
+      <a class="main" href="https://github.com/sksSourav/core-banking/blob/main/CHALLENGE.md">Take the challenge</a>
+      <a href="https://github.com/sksSourav/core-banking">See the code</a>
+      <a href="https://github.com/sksSourav/core-banking/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">Find a small first task</a>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>What you see is real</h2>
+      <ul>
+        <li>Five copies of the real server program run inside this page, in Go code compiled for the browser. It is not an animation.</li>
+        <li>Only the disks and the network are pretended. The disks are memory, so everything is gone when you close the page.</li>
+        <li>Your visit sends nothing to a bank server. After loading, the demo works without the internet.</li>
+        <li>The money is for testing. <b>Do not use this software for real money.</b> Nobody outside the project has checked it.</li>
+        <li>An AI, Claude, wrote most of the code and its tests, directed by the maintainer. That is one more reason to look closely.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Why it does not lose money</h2>
+      <ul>
+        <li><b>One payment is two lines,</b> one minus and one plus, so all accounts always add up to zero.</li>
+        <li><b>A receipt means three servers have saved the payment.</b> Any two of five can fail.</li>
+        <li><b>With only two servers left, the bank stops.</b> A payment that waits is better than a wrong one.</li>
+        <li><b>Every order has its own number.</b> The phone may send it again and again, and it is paid once.</li>
+        <li><b>Each line holds a fingerprint of the line before.</b> A changed byte on a disk shows at the next start.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script>
+{
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const spots = [0, 1, 2, 3, 4].map((i) => { const a = (i * 72 - 90) * Math.PI / 180; return [50 + 34 * Math.cos(a), 49 + 36 * Math.sin(a)]; });
+  const svg = document.querySelector("#ring svg"), NS = "http://www.w3.org/2000/svg";
+  let state = null, chosen = 0, shown = 0, dead = false, lastDots = 0;
+
+  // The wires, one for each pair of servers.
+  const wires = [];
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) {
+    const l = document.createElementNS(NS, "line");
+    [["x1", spots[a][0]], ["y1", spots[a][1]], ["x2", spots[b][0]], ["y2", spots[b][1]]].forEach(([k, v]) => l.setAttribute(k, v));
+    svg.append(l); wires.push([a, b, l]);
+  }
+  const servers = spots.map(([x, y], i) => {
+    const e = make("button", null, "server off");
+    e.style.left = x + "%"; e.style.top = y / 92 * 100 + "%";
+    const name = make("b"); name.append(make("i"), "Server " + (i + 1));
+    e.append(name, make("span", "off"));
+    e.disabled = true;
+    e.onclick = () => { chosen = i + 1; draw(); };
+    $("ring").append(e);
+    return e;
+  });
+
+  // --- The bank runs in worker.js ---
+  const waiting = new Map();
+  let number = 0, worker;
+  const ask = (what) => new Promise((yes, no) => {
+    const id = ++number;
+    waiting.set(id, [yes, no]);
+    worker.postMessage({ id, ask: what });
+  });
+  const broken = (text) => { dead = true; $("load").hidden = true; $("say").className = "stop"; $("say").textContent = "The demo cannot run here: " + text + ". You can run it on your own computer; the code is below."; };
+  const begin = () => {
+    if (!window.Worker || !window.WebAssembly || !window.DecompressionStream) return broken("this browser is too old");
+    worker = new Worker("worker.js");
+    worker.onerror = (e) => broken(e.message || "a file is missing");
+    worker.onmessage = ({ data }) => {
+      if (data.loaded) {
+        if (data.total) $("load").value = data.loaded / data.total;
+        if (data.total && data.loaded >= data.total) $("say").textContent = "Starting five servers…";
+      } else if ("ready" in data) {
+        if (!data.ready) return broken(data.error);
+        $("load").hidden = true;
+        servers.forEach((s) => { s.disabled = false; });
+        look();
+      } else if (data.stopped) broken("the program stopped");
+      else {
+        const [yes, no] = waiting.get(data.id) || [];
+        waiting.delete(data.id);
+        if (yes) data.error ? no(new Error(data.error)) : yes(data.answer);
+      }
+    };
+  };
+  const look = async () => {
+    if (dead) return;
+    try { state = await ask({ do: "state" }); draw(); } catch (e) { return broken(e.message); }
+    setTimeout(look, 200);
+  };
+  const act = async (what) => {
+    try { await ask(what); $("hint").textContent = ""; } catch (e) { $("hint").textContent = /damaged/.test(e.message) ? `Server ${what.id} noticed it and does not start. It says: "${e.message}".` : `Server ${what.id}: ${e.message}`; }
+    state = await ask({ do: "state" }); draw();
+  };
+
+  // --- Drawing ---
+  let actsKey = "";
+  const draw = () => {
+    const s = state, lead = s.leader, up = s.servers.filter((x) => x.on && !x.cut && !x.failed).length;
+    if (!chosen) chosen = lead || 1;
+    s.servers.forEach((x, i) => {
+      const e = servers[i];
+      e.className = "server" + (x.failed ? " bad" : "") + (!x.on ? " off" : "") + (x.leads ? " leads" : "") + (x.on && x.cut ? " cut" : "");
+      e.setAttribute("aria-pressed", chosen === i + 1);
+      e.lastChild.textContent = x.busy ? "starting" : x.failed ? "damaged" : !x.on ? "off" : x.cut ? "no network" : x.leads ? "leader" : "copy";
+    });
+    const live = (i) => s.servers[i].on && !s.servers[i].cut;
+    for (const [a, b, l] of wires) l.setAttribute("class", live(a) && live(b) ? "on" : "");
+
+    const say = $("say");
+    say.className = up < 3 || !lead ? "stop" : "";
+    const text = s.full ? "The memory of this page is full. Reload it to begin a new bank."
+      : up < 3 ? `Stopped. Only ${up} of 5 servers can work together, and three are needed. Nobody loses money.`
+      : !lead ? "The leader is gone. The others are choosing a new one."
+      : up === 5 ? `All five servers work. Server ${lead} leads.`
+      : `Payments go on with ${up} servers. Server ${lead} leads.`;
+    if (say.textContent !== text) say.textContent = text;
+
+    $("paid").textContent = s.paid.toLocaleString("en");
+    $("waiting").textContent = s.waiting;
+    if (s.accounts) {
+      $("total").textContent = s.total;
+      $("accounts").replaceChildren(...s.accounts.map((a) => { const r = make("tr"); r.append(make("td", a.name), make("td", a.balance)); return r; }));
+    }
+    $("last").replaceChildren(...s.last.slice(-6).reverse().map((e) => {
+      const r = make("tr", null, e.ms > 300 ? "slow" : "");
+      r.append(make("td", `${e.from} to ${e.to}`), make("td", e.amount), make("td", e.ms < 1000 ? e.ms + " ms" : (e.ms / 1000).toFixed(1) + " s"));
+      return r;
+    }));
+    const newest = s.last.length ? s.last[s.last.length - 1].n : 0;
+    if (newest > shown && lead) dots(lead - 1, s);
+    shown = Math.max(shown, newest);
+    buttons();
+  };
+
+  // The leader sends each payment to the copies.
+  const dots = (from, s) => {
+    if (still.matches || document.hidden || performance.now() - lastDots < 180) return;
+    lastDots = performance.now();
+    s.servers.forEach((x, to) => {
+      if (to === from || !x.on || x.cut) return;
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("r", 1.1);
+      svg.append(c);
+      const [x1, y1] = spots[from], [x2, y2] = spots[to];
+      c.animate([{ transform: `translate(${x1}px,${y1}px)` }, { transform: `translate(${x2}px,${y2}px)` }], { duration: 420, easing: "ease-in-out" }).onfinish = () => c.remove();
+    });
+  };
+
+  const buttons = () => {
+    const x = state.servers[chosen - 1], n = chosen, lead = state.leader;
+    const list = [];
+    if (x.busy) list.push(["Starting…", null]);
+    else if (x.on) {
+      list.push([`Switch off server ${n}`, { do: "off", id: n }, true]);
+      list.push([x.cut ? "Connect its network" : "Cut its network", { do: "cut", id: n }]);
+    } else {
+      list.push([`Switch on server ${n}`, { do: "on", id: n }, !x.failed]);
+      if (x.failed) list.push(["Get a new copy from the others", { do: "rebuild", id: n }, true]);
+      else list.push(["Change one bit on its disk", { do: "damage", id: n }]);
+    }
+    if (lead && lead !== n) list.push(["Switch off the leader", { do: "off", id: lead }]);
+    const key = JSON.stringify(list);
+    if (key === actsKey) return;
+    actsKey = key;
+    const box = $("acts"), at = [...box.children].indexOf(document.activeElement);
+    box.replaceChildren(...list.map(([text, what, main]) => {
+      const b = make("button", text, main ? "main" : "");
+      if (what) b.onclick = async () => {
+        await act(what);
+        if (what.do === "damage" && !$("hint").textContent) $("hint").textContent = `One bit on the disk of server ${what.id} is wrong now. Switch it on and see if it notices.`;
+      }; else b.disabled = true;
+      return b;
+    }));
+    if (at >= 0) box.children[Math.min(at, box.children.length - 1)].focus();
+  };
+
+  $("rate").oninput = (e) => { $("rateText").textContent = e.target.value; if (state && !dead) ask({ do: "rate", rate: +e.target.value }); };
+  $("cheats").onclick = async (e) => {
+    const how = e.target.dataset.how;
+    if (!how || !state || dead) return;
+    $("cheated").textContent = "Asking the bank…";
+    try { $("cheated").textContent = await ask({ do: "cheat", how }); } catch (x) { $("cheated").textContent = x.message; }
+  };
+  $("audit").onclick = async () => {
+    if (!state || dead) return;
+    const box = $("audited");
+    box.replaceChildren(make("p", "Reading the ledger…"));
+    try {
+      const a = await ask({ do: "audit" });
+      const list = make("ul", null, "checks");
+      a.checks.forEach((c, i) => list.append(make("li", c, a.failed.includes(i + 1) ? "no" : "")));
+      box.replaceChildren(make("p", `${a.ok ? "All correct" : "Something is wrong"}: ${a.entries.toLocaleString("en")} lines and ${a.receipts.toLocaleString("en")} receipts on server ${a.server}, checked in ${a.ms} ms.`), list, ...a.findings.slice(0, 5).map((f) => make("p", f)));
+    } catch (x) { box.replaceChildren(make("p", x.message)); }
+  };
+  begin();
+}
+</script>
+</body>
+</html>
