@@ -8,6 +8,8 @@
 | Quantum games: the rules of quantum physics | 53 | [`quantum/README.md`](quantum/README.md) |
 | AI games: beat it, be it, teach it | 54 | [`ai/README.md`](ai/README.md) |
 
+Beside them, `hello-kha/` is a fighting game on a page of its own: it isn't in the catalog, and `tests/run.js` doesn't play it.
+
 Plain HTML and JavaScript, no build step, no account, no tracking. Best scores stay in the browser. Open `index.html` through any
 web server, for example `python3 -m http.server` in the folder above this one.
 
