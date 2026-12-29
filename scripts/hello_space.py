@@ -226,6 +226,17 @@ def homes():
     return {"boxes": out}
 
 
+def cameras():
+    """Public cameras: USGS volcano cameras with a picture from the last day, and the buoys that have a camera."""
+    day = time.time() - 86400
+    cams = json.loads(get("https://volcview.wr.usgs.gov/ashcam-api/webcamApi/webcams"))["webcams"]
+    volcano = [[round(c["latitude"], 3), round(c["longitude"], 3), c["webcamName"], c["webcamCode"]]
+               for c in cams if c["faaInd"] == "N" and (c.get("lastImageTimestamp") or 0) > day]
+    sea = [[c["lat"], c["lng"], c["name"].strip(), c["id"], c["img"]]
+           for c in json.loads(get("https://www.ndbc.noaa.gov/buoycams.php")) if c["img"]]
+    return {"volcano": volcano, "sea": sea}
+
+
 def alerts():
     """The newest NASA GCN circulars, and the sky position of the newest one that gives it in degrees."""
     ids = list(dict.fromkeys(re.findall(r'href="/circulars/(\d+)"', get("https://gcn.nasa.gov/circulars"))))[:12]
@@ -252,7 +263,7 @@ def main():
     except (IndexError, OSError, ValueError):
         data = {}
     fresh = 0
-    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires, "fireball": fireballs, "asteroid": asteroids, "dust": dust, "ukflood": floods, "flight": flights, "homes": homes}.items():
+    for name, read in {"ndbc": waves, "satnogs": stations, "gcn": alerts, "gfs": maps, "firms": fires, "fireball": fireballs, "asteroid": asteroids, "dust": dust, "ukflood": floods, "flight": flights, "homes": homes, "cams": cameras}.items():
         try:
             data[name] = {"at": int(time.time() * 1000), **read()}
             fresh += 1

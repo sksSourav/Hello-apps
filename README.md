@@ -24,7 +24,7 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/hello-download.js` | the Download block on every app page, with a platform picker | reads `download/files.json` (file names, sizes, SHA-256); files marked `here` are in `download/files/` (small APKs and all of Echo Test), the others are assets of the GitHub release named there (`apps-2026-12-21`). For a new version: add the file, update `files.json` and `download/files/SHA256SUMS.txt`, which covers all files |
 | `/download/` | the old download page, now a redirect to `/`; the files stay in it | `download/` |
 | `/hello-bar.js` | Home, Donate and the online box, bottom right on every page | for donations fill in `QR` and `LINK` at the top. The online number is a simulated part that drifts around 143 plus the real count, and the box says so |
-| `/hello-online.js` | counts open tabs over public Nostr relays (list at the top of the file) | `hello-online.js` |
+| `/hello-online.js` | counts open tabs over public Nostr relays (list at the top of the file) and tells Hello Space the time zone name of each, for the small crosses there | `hello-online.js` |
 | `/ai/` | the AI model that the Hello-Message Android app downloads: **don't remove it** | [`ai/README.md`](ai/README.md) |
 
 `hello-net.js` is the web chat. It is on the Hello-Message page only, not as a pop-up on other pages.

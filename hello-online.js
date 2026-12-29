@@ -1,8 +1,13 @@
 /* Hello Online: counts the tabs that have the Hello apps site open right now, for the online box in hello-bar.js.
  *
  * The site has no server. Every tab says "I'm here" once a minute on the public Nostr boards below, as an "ephemeral"
- * event that they pass along and are not expected to store. It carries nothing but a random key made on page load, so it
- * identifies nobody, though the boards see the visitor's IP address as any website does. It counts tabs, not people.
+ * event that they pass along and are not expected to store. It carries a random key made on page load and the name of the
+ * device's time zone, such as Europe/Amsterdam, so it identifies nobody, though the boards see the visitor's IP address as
+ * any website does. It counts tabs, not people.
+ *
+ * Hello Space shows the other tabs as small crosses, near the main city of their time zone. A browser where someone switched
+ * off Visitors there sends no time zone. The page hears of changes through the event "hello-online" on window; its detail is
+ * a list of [key, time zone].
  *
  * Use: count(callback) calls back with the number of open tabs, this one included, or 0 while no board is connected.
  */
@@ -75,18 +80,27 @@ async function makeEvent(content) {
   return JSON.stringify(["EVENT", e]);
 }
 
+const ZONE = /^here ([A-Za-z]+\/[A-Za-z0-9_+\/-]{1,40})$/;
+function hello() {
+  try { if (JSON.parse(localStorage.helloSpaceOff || "[]").includes("people")) return "here"; } catch {}
+  const s = "here " + Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return ZONE.test(s) ? s : "here";
+}
+
 export function count(callback) {
-  const others = new Map();          // key of another tab -> when it was last heard
+  const others = new Map();          // key of another tab -> [when it was last heard, its time zone]
   const boards = BOARDS.map((url) => ({ url, ws: null, tries: 0, retryAt: 0 }));
   const open = () => boards.filter((b) => b.ws && b.ws.readyState === 1);
-  let shown = -1, saidAt = 0, replyDue = false, bye = "", byeAt = 0;
+  let shown = -1, placed = "[]", saidAt = 0, replyDue = false, bye = "", byeAt = 0;
 
   function tell() {
     const n = open().length ? others.size + 1 : 0;
     if (n !== shown) callback(shown = n);
+    const places = n ? [...others].filter(([, o]) => o[1]).map(([k, o]) => [k, o[1]]) : [], said = JSON.stringify(places);
+    if (said !== placed) { placed = said; dispatchEvent(new CustomEvent("hello-online", { detail: places })); }
   }
   async function here(to) {
-    const e = await makeEvent("here");
+    const e = await makeEvent(hello());
     for (const b of to) if (b.ws && b.ws.readyState === 1) b.ws.send(e);
   }
   function dial(b) {
@@ -112,7 +126,9 @@ export function count(callback) {
       if (e.content === "left") { if (others.delete(e.pubkey)) tell(); return; }
       const isNew = !others.has(e.pubkey);
       if (isNew && others.size >= MAX) return;
-      others.set(e.pubkey, now());
+      const zone = (ZONE.exec(e.content) || [])[1] || "", moved = !isNew && others.get(e.pubkey)[1] !== zone;
+      others.set(e.pubkey, [now(), zone]);
+      if (moved) tell();
       if (!isNew) return;
       tell();
       // Let a newcomer see this tab at once. In a crowd the minute's rhythm is enough.
@@ -125,7 +141,7 @@ export function count(callback) {
   async function beat() {
     for (const b of boards) if (!b.ws && now() >= b.retryAt) dial(b);
     if (now() - saidAt > HERE - 2000 && open().length) { saidAt = now(); here(open()); }
-    for (const [k, t] of others) if (now() - t > GONE) others.delete(k);
+    for (const [k, [t]] of others) if (now() - t > GONE) others.delete(k);
     tell();
     if (now() - byeAt > 30e3) { byeAt = now(); bye = await makeEvent("left"); }   // signed ahead: a closing page has no time for it
   }
