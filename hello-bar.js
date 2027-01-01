@@ -4,8 +4,7 @@
  * QR is the address of the picture, for example "donate-qr.png" next to this file, and LINK is the payment page
  * behind it, for people who are on their phone and can't scan their own screen.
  *
- * The online box shows a simulated number that starts at 143 and drifts, plus the real number of open tabs counted by
- * hello-online.js. The line under it says so; keep that line for as long as part of the number is simulated.
+ * The online box shows how many browsers have a page of this site open right now, this one included, counted by hello-online.js.
  *
  * Use: <script src="hello-bar.js" defer></script>
  * It leaves room at the end of the page, so that it never hides the last lines. A page that fills the window and doesn't
@@ -16,7 +15,6 @@
   "use strict";
   const QR = "";
   const LINK = "";
-  const START = 143, LOW = 120, HIGH = 170;   // the simulated part
 
   if (window.helloBar) return;
   const me = document.currentScript;
@@ -46,11 +44,10 @@
   .online { padding:5px 12px 6px; border-radius:12px; background:#111; border:1px solid #2a2a2a; box-shadow:0 6px 24px #000a; text-align:right; }
   .online div { font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums; }
   .online div::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:#30a46c; }
-  .online small { display:block; font-size:12px; line-height:1.3; color:#9a9a9a; }
   @media (max-width:560px) {   /* smaller on phones, where it covers more of the page */
     .bar, .buttons { gap:6px; }
     .pill { height:42px; padding:0 12px; gap:6px; font-size:14px; }
-    .online { padding:3px 10px 4px; } .online div { font-size:13px; } .online small { font-size:11px; }
+    .online { padding:3px 10px 4px; } .online div { font-size:13px; }
   }
   dialog { width:min(340px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow-y:auto; padding:20px; background:#000; border:1px solid #2a2a2a; border-radius:18px; text-align:center; }
   dialog::backdrop { background:#000b; }
@@ -68,7 +65,7 @@
     <a class="pill home" href="${HOME}">${icon("M12 3 2.500 11.200l1.300 1.500L5 11.700V21h5.500v-6h3v6H19v-9.300l1.200 1 1.300-1.500z")}<span>Home</span></a>
     <button class="pill donate" type="button" aria-haspopup="dialog">${icon("M12 21.4 10.6 20C5.400 15.400 2 12.300 2 8.500A5.500 5.500 0 0 1 7.500 3c1.700 0 3.400.8 4.500 2.100A6 6 0 0 1 16.500 3 5.500 5.500 0 0 1 22 8.500c0 3.800-3.400 6.900-8.600 11.500z")}<span>Donate</span></button>
   </div>
-  <div class="online"><div><b>${START}</b> online</div><small>includes simulated visitors</small></div>
+  <div class="online" title="People who have this site open now"><div><b>…</b> online</div></div>
 </div>
 <dialog aria-labelledby="t"><h2 id="t">Support the Hello apps</h2><p></p><div class="row"><button class="close" type="button">Close</button></div></dialog>`;
   const $ = (s) => root.querySelector(s);
@@ -107,21 +104,7 @@
   box.addEventListener("keydown", (e) => e.stopPropagation());   // keep the page's own shortcuts out of it
 
   // ---------- online box ----------
-  // The simulated part is kept for this tab, so that it goes on from where it was on the next page.
-  const store = { get() { try { return +sessionStorage.getItem("hello.sim"); } catch { return 0; } }, set(v) { try { sessionStorage.setItem("hello.sim", v); } catch {} } };
-  let sim = store.get(), real = 0;
-  if (!(sim >= LOW && sim <= HIGH)) sim = START;
-  const show = () => { $(".online b").textContent = sim + real; };
-  const drift = () => {
-    // 1 to 3 up or down, with a light pull back to the middle
-    const up = Math.random() < 0.5 - (sim - START) / 80;
-    sim = Math.min(HIGH, Math.max(LOW, sim + (up ? 1 : -1) * (1 + Math.floor(Math.random() * 3))));
-    store.set(sim); show();
-    setTimeout(drift, 3000 + Math.random() * 4000);
-  };
-  show();
-  setTimeout(drift, 4000);
-  import(HOME + "hello-online.js").then((m) => m.count((n) => { real = n; show(); })).catch(() => {});   // without it, only the simulated part
+  import(HOME + "hello-online.js").then((m) => m.count((n) => { $(".online b").textContent = n || "…"; })).catch(() => {});
 
   document.body.append(host);
 })();

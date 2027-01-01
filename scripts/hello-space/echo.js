@@ -2,7 +2,7 @@
 // the likely paths over the running globe of page.html, whose cables and drawing helpers it shares. build.cjs puts this file into the page. It came from
 // HelloEchoTest/web/ of the private Hello-Android-Apps repo, without the traces and the choice of connection; the installed apps are built from there.
 const echo = (() => {
-const COL = { land:"#b3a1ff", sea:"#4cb8f5" }, LAST = 60000; // the answers go away a minute after the last one, or after your last tap on them
+const COL = { land:"#b3a1ff", sea:"#4cb8f5" }, LAST = 15000; // ms until the answers go away by themselves, after the last one or after your last tap on them
 const round = n => (n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString();
 const msText = n => n < 10 ? n.toFixed(1) : String(Math.round(n));
 
@@ -74,7 +74,7 @@ function label(text, p, boxes, bold) {
 const SLOW = 20; // replay speed: one real millisecond takes this many
 // Over everything that draw() in page.html has just drawn.
 function draw(now) {
-  if (!busy && now > until) return close();
+  if (!busy && now > until) { if (matchMedia("(hover: hover)").matches && $("echoes").matches(":hover")) stay(); else return fade(); }
   const got = T.filter(t => t.rtt != null), m = view(me.v, 1.003), q = run ? (now - run) / SLOW : Infinity;
   if (solo) { if (solo.rtt != null) ring(solo.rtt * 100); drawWay(best(solo), true); } else for (const t of got) drawWay(best(t), false);
   // the echoes: white dots go out, coloured dots come back, at one twentieth of the real speed
@@ -104,6 +104,7 @@ function shout(e, msg) { // sends the message itself, three times, and only coun
 async function burst() {
   if (busy && !on) { on = true; document.body.classList.add("echoing"); count(); for (const t of T) if (t.rtt != null) heard(t.name, t.rtt, t); } // closed too early
   if (busy) return; const msg = code(); busy = on = true; run = solo = null; document.body.classList.add("echoing"); $("echo").setAttribute("aria-busy", true); $("echoes").replaceChildren(); for (const t of T) { t.rtt = null; t.state = "wait"; t.ways = null; } count();
+  dispatchEvent(new Event("hello-echo-ask")); // the other visitors too, see page.html
   await Promise.all([shout(ECHO, msg).then(r => { if (r.back) heard(`${r.name}, code ${msg.slice(6)}`, r.rtt); }), (async () => { const todo = [...T]; await Promise.all(Array.from({ length:6 }, async () => { while (todo.length) await knock(todo.shift()); })); })()]);
   busy = false; $("echo").removeAttribute("aria-busy"); stay(); count(); if (on) play();
 }
@@ -116,9 +117,9 @@ function count() {
   let l = $("echoes").firstChild; if (!l) { l = document.createElement("li"); const b = document.createElement("button"), n = document.createElement("b"), x = document.createElement("i"); x.textContent = "✕"; b.append(n, x); b.title = "Close the echo test"; b.onclick = close; l.append(b); $("echoes").append(l); }
   const n = T.filter(t => t.rtt != null).length; l.querySelector("b").textContent = busy ? `Echo test, ${n} of ${T.length} answered` : n ? `Echo test, ${n} of ${T.length} cities` : "Echo test, no answer. Are you offline?";
 }
-function heard(name, ms, t) {
+function heard(name, ms, t, tap) {
   if (!on) return; const l = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), v = document.createElement("span"); n.textContent = name; v.textContent = `${msText(ms)} ms`; b.append(n, v); l.append(b); l.ms = ms; l.city = t;
-  b.disabled = !t; b.onclick = () => choose(solo === t ? null : t); const after = [...$("echoes").children].find(x => x.ms > ms); $("echoes").insertBefore(l, after || null); if (!still) l.animate([{ opacity:0, transform:"translateX(30px)" }, { opacity:1, transform:"none" }], { duration:450, easing:"ease-out" });
+  b.disabled = !t && !tap; b.onclick = tap ? () => { stay(); tap(); } : () => choose(solo === t ? null : t); const after = [...$("echoes").children].find(x => x.ms > ms); $("echoes").insertBefore(l, after || null); if (!still) l.animate([{ opacity:0, transform:"translateX(30px)" }, { opacity:1, transform:"none" }], { duration:450, easing:"ease-out" });
 }
 const spotV = w => { const s = w.pts.reduce((a, p) => [a[0] + p.v[0], a[1] + p.v[1], a[2] + p.v[2]], [0, 0, 0]), n = Math.hypot(...s) || 1; return s.map(x => x / n); };
 function choose(t) { // turns the globe to the path, as a tap on a notification does
@@ -127,10 +128,12 @@ function choose(t) { // turns the globe to the path, as a tap on a notification 
   spin = [0, 0]; lat0 = Math.max(-60, Math.min(60, Math.asin(v[1]) / RAD)); lon0 = Math.atan2(v[0], v[2]) / RAD; chosen = shown = null;
   say(`You to ${t.name}`, `${late} Likely path, an estimate: ${w.via.length ? "sea cable " + w.via.join(", ") : "over land"}, about ${round(w.km)} km.${fit}`); if (t.rtt != null && !busy) play();
 }
+let going = false; // as the other notifications go: fading
+function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (still) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
 function close() { const had = solo; on = false; solo = run = null; document.body.classList.remove("echoing"); $("echoes").replaceChildren(); if (had) where(); }
 const code = () => { const a = "ACDEFGHJKLMNPQRTUVWXY3479"; return "HELLO-" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => a[b % a.length]).join(""); };
 return {
-  get on() { return on; }, get busy() { return busy; }, draw, burst,
+  get on() { return on; }, get busy() { return busy; }, draw, burst, heard(name, ms, tap) { if (!busy) stay(); heard(name, ms, null, tap); },
   place(lat, lon) { me = { lat, lon, v:vec(lat, lon) }; for (const t of T) t.ways = null; },
   // A tap on a city. Gives false when there is none, so that the tap is for what the page shows there.
   tap(x, y) { const h = T.map(t => { const p = view(t.v); return [p[2] > 0 && (!solo || t === solo) ? Math.hypot(p[0] - x, p[1] - y) : 99, t]; }).sort((a, b) => a[0] - b[0])[0]; if (h[0] > 9) { if (solo) choose(null); return false; } choose(solo === h[1] ? null : h[1]); return true; },

@@ -108,12 +108,12 @@
     <section class="pop" id="about" aria-label="About" hidden>
       <h2 id="sum">Sources</h2>
       <div class="key"><span><i class="dot live"></i>Live now</span><span><i class="dot part"></i>Real data, but a copy or an archive</span><span><i class="dot none"></i>No data now, a sample is shown</span></div>
-      <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address. A camera picture or a radio station is only fetched when you tap it. The small crosses are other people who have this site open now. They see you the same way: only by your time zone, such as Amsterdam, never your place. Switch off Visitors to stop sharing your time zone.</p>
+      <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address. A camera picture or a radio station is only fetched when you tap it. The small crosses are other people who have this site open now. They see you the same way: only by your time zone, such as Amsterdam, never your place. Every few minutes the page also times an echo between visitors, and everyone here sees the result. It passes the public boards that carry the count, so it takes longer than a direct line would. Switch off Visitors to stop sharing your time zone and to stop these echoes.</p>
       <div id="list" style="margin-top:12px"></div>
       <h2>Reading the globe</h2>
       <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Notifications in the right corner are real readings; the rings on the globe show where each one was taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. A radio station plays when you tap it, and stops when you tap it again or tap an empty spot on the globe; its own server sees your internet address while it plays. Pinch, scroll or double-tap to zoom. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
       <h2>Echo test</h2>
-      <p class="dim">Press Echo test to send a new random code around the world. Cities answer in one notification, fastest first, and the globe draws the likely paths: white dots go out, green dots come back, 20 times slower than real. Tap a city to see its path. The list goes away after a minute, or when you tap its first line.</p>
+      <p class="dim">Press Echo test to send a new random code around the world. Cities answer in one notification, fastest first, and the globe draws the likely paths: white dots go out, green dots come back, 20 times slower than real. Tap a city to see its path. Other visitors who are here now are timed too. The list goes away by itself after about 15 seconds.</p>
       <p class="dim"><span class="tag m">Measured</span> The time each echo took, whether the code came back unchanged, and which cities answered.</p>
       <p class="dim"><span class="tag">Estimated</span> Every line on the globe. No page can see the cables its data uses. The page picks the shortest way along big known sea cables, then checks it: light in glass covers 200 km in a millisecond, so a path that is too long for the measured time is ruled out.</p>
       <p class="dim">Postman gets the random code and sends it back. Amazon's data centres get a small "are you there" request without the code. They all see your internet address, as any website does.</p>
@@ -235,7 +235,8 @@ const S = [
     read: async () => { const d = await get("https://services.swpc.noaa.gov/json/solar_regions.json"), day = d.reduce((m, x) => x.observed_date > m ? x.observed_date : m, ""); space.spots = d.filter(x => x.observed_date === day && x.number_spots > 0 && Math.abs(x.longitude) < 90).map(x => ({ lat:x.latitude, lon:x.longitude, area:x.area || 10 })); return { text:`${space.spots.length} sunspot group${space.spots.length === 1 ? "" : "s"} on our side of the Sun, ${day}`, pts:[] }; } },
   { id:"aurora", name:"NOAA aurora forecast", c:"#5dffa0", home:[40,-105.25], every:30, sample:"Aurora near both poles",
     read: async () => { const j = await get("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"), a = [0, 0]; let north = 90; space.glow = [];
-      for (const [o, l, v] of j.coordinates) { a[l > 0 ? 0 : 1] = Math.max(a[l > 0 ? 0 : 1], v); if (v >= 20 && l > 0) north = Math.min(north, l); if (v >= 5 && o % 3 === 0 && l % 2 === 0) space.glow.push([vec(l, o), v, o + l * 7]); }
+      for (const [o, l, v] of j.coordinates) { a[l > 0 ? 0 : 1] = Math.max(a[l > 0 ? 0 : 1], v); if (v >= 20 && l > 0) north = Math.min(north, l); if (v >= 4 && o % 2 === 0 && l % 2 === 0) space.glow.push({ v:vec(l, o), side:vec(l + 90, o), f:Math.min(1, v / 70), i:o * RAD, j:l * .12, at:o + l * 1000 }); } 
+      space.glow.sort((x, y) => x.at - y.at); const spot = new Map(space.glow.map(q => [q.at, q])); for (const q of space.glow) q.next = spot.get(q.at + 2) || spot.get(q.at - 358); // its neighbour to the east, also past Greenwich
       return { text:`Chance to see it: up to ${a[0]}% in the north, ${a[1]}% in the south${north < 90 ? `, down to ${north}° N` : ""}`, pts:[] }; } },
   { id:"gfs", name:"NOAA wind and wave model", c:"#9fd8ff", home:[38.97,-76.92], every:60, word:"copy", sample:"Strongest wind 24 m/s",
     read: async () => { const d = await relay("gfs"), b = (k, T) => new T(Uint8Array.from(atob(d[k]), c => c.charCodeAt(0)).buffer); field = { n:360 / d.step, step:d.step, u:b("u", Int8Array), v:b("v", Int8Array), high:b("high", Uint8Array), from:b("from", Uint8Array) };
@@ -421,10 +422,19 @@ function drawSwell() {
     const a = (F.from[i * F.n + j] * 1.5 + 180) * RAD, k = (tick / 3200 + (i * 7 + j * 3) % 10 / 10) % 1 * 5 - 2.5, co = Math.max(.2, Math.cos(la * RAD)), s = .5 + Math.min(2.4, h / 25), at = m => view(vec(la + (Math.cos(a) * k - Math.sin(a) * m) * small, lo + (Math.sin(a) * k + Math.cos(a) * m) * small / co)), x = at(-s), y = at(s), q = P[h < 20 ? 0 : h < 45 ? 1 : 2]; q.moveTo(x[0], x[1]); q.lineTo(y[0], y[1]); } }
   g.lineWidth = 1.3; g.strokeStyle = "#4c9bff70"; g.stroke(P[0]); g.strokeStyle = "#6fb3ffb0"; g.stroke(P[1]); g.lineWidth = 2; g.strokeStyle = "#b9dcff"; g.stroke(P[2]);
 }
-// Aurora: curtains where NOAA's forecast gives at least a 5% chance, taller and brighter with a higher chance.
+// Aurora: folding curtains where NOAA's forecast gives at least a 4% chance. Every piece is as tall and as bright as the forecast for that very place, which
+// follows the solar wind; Kp is one number for the whole Earth. Green is low, purple is high, and weak places stay green. Heights are enlarged, to be seen.
+const RAY = [["#2bff88", 0], ["#35ff9c", 0], ["#55b8e8", .1], ["#8f62ff", .2], ["#c94dff", .32]]; // colour from the ground up, and the strength from which it shows
 function drawAurora() {
-  const P = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]; for (const [v, chance, i] of space.glow) { const a = view(v, 1.004); if (a[2] < -.25) continue; const b = view(v, 1.012 + chance / 900 + .012 * Math.sin(tick / 420 + i * .35)); if (!seen(a) && !seen(b)) continue; const n = Math.min(3, chance / 14 | 0), q = P[n]; q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); }
-  g.save(); g.globalCompositeOperation = "lighter"; ["#2bff881c", "#37ff902e", "#5dffa048", "#c98cff50"].forEach((c, k) => { g.strokeStyle = c; g.lineWidth = Math.max(2.4, R * .021); g.stroke(P[k]); }); g.restore();
+  const n = RAY.length, P = Array.from({ length:(n + 1) * 3 }, () => new Path2D());
+  for (const q of space.glow) { // the foot and the top of every piece; the fold runs along the curtain
+    const e = .016 * Math.sin(tick / 1700 + q.i * 13 + q.j) + .006 * Math.sin(tick / 800 - q.i * 31), v = [0, 1, 2].map(k => q.v[k] + q.side[k] * e);
+    q.a = view(v, 1.004); q.b = view(v, 1.02 + .07 * q.f * (1 + .25 * Math.sin(tick / 700 + q.i * 37 + q.j)));
+  }
+  for (const q of space.glow) { const o = q.next; if (!o || q.a[2] < -.3 || q.a[0] < -80 || q.a[0] > W + 80 || q.a[1] < -80 || q.a[1] > H + 80) continue; const s = Math.min(2, q.f * 3 | 0);
+    if (q.a[2] > 0 && o.a[2] > 0) { const z = P[n * 3 + s]; if (z.end !== q) z.moveTo(q.a[0], q.a[1]); z.lineTo(o.a[0], o.a[1]); z.end = o; }
+    for (let k = 0; k < n && q.f >= RAY[k][1]; k++) { const h = (k + .5) / n, x = q.a[0] + (q.b[0] - q.a[0]) * h, y = q.a[1] + (q.b[1] - q.a[1]) * h, z = P[k * 3 + s]; if (q.a[2] < 0 && Math.hypot(x - cx, y - cy) < R) continue; if (z.end !== q) z.moveTo(x, y); z.end = o; z.lineTo(o.a[0] + (o.b[0] - o.a[0]) * h, o.a[1] + (o.b[1] - o.a[1]) * h); } }
+  g.save(); g.lineJoin = "bevel"; g.globalCompositeOperation = "lighter"; for (let k = 0; k <= n; k++) { g.strokeStyle = k < n ? RAY[k][0] : "#1fbf6a"; g.lineWidth = k < n ? Math.max(1.6, R * .014) : R * .034; for (let s = 0; s < 3; s++) { g.globalAlpha = k < n ? .12 + s * .1 : .04 + s * .03; g.stroke(P[k * 3 + s]); } } g.restore();
 }
 // Solar wind: dots leave the Sun at the measured speed and bend around Earth's magnetic field, which glows more with a higher Kp.
 function drawSolarWind(sp) {
@@ -494,7 +504,7 @@ function draw(now) {
     if ((show.lines || solo) && seen(hp)) { g.fillStyle = s.c; g.beginPath(); g.arc(hp[0], hp[1], 3, 0, 7); g.fill(); if (solo) { g.fillStyle = "#ededed"; g.textAlign = hp[0] > cx ? "right" : "left"; g.fillText(s.name, hp[0] + (hp[0] > cx ? -8 : 8), hp[1] - 8); g.textAlign = "left"; } } }
   const full = {}; for (const s of byRarity) if (!solo || solo === s) drawPoints(s, full);
   if (deep && show.places) drawNames();
-  drawPeople();
+  drawPeople(); drawLinks(now);
   // you
   const m = view(u); if (m[2] > 0) { g.strokeStyle = "#000"; for (const [w, col] of [[6, "#000000aa"], [3, "#ff3b40"]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(m[0] - 11, m[1]); g.lineTo(m[0] + 11, m[1]); g.moveTo(m[0], m[1] - 11); g.lineTo(m[0], m[1] + 11); g.stroke(); } }
   if (show.links) { const up = pos.map(q => { const w = ang(q.p.v, u); return [Math.atan2(Math.cos(w) - 6371 / (6371 + q.p.alt), Math.sin(w)) / RAD, q]; }).filter(a => a[0] > 10).sort((a, b) => b[0] - a[0]); above = up.length; g.lineWidth = 1.2; g.strokeStyle = "#ff8a8d"; g.setLineDash([3, 4]);
@@ -526,8 +536,23 @@ function drawTrips(now) {
 // hello-online.js passes on the time zone of every other open tab. A cross stands near the main city of that zone, never at the visitor's own place.
 const CROWD = { id:"people", name:"Visitors", c:"#ff6b70" }; let people = [], metAt = 0;
 addEventListener("hello-online", e => {
-  const known = new Set(people.map(p => p.key)); if (!metAt) metAt = Date.now(); people = []; for (const [key, zone] of e.detail.slice(0, 1500)) { const z = Object.hasOwn(ZONES, zone) && ZONES[zone]; if (!z) continue; const h = parseInt(key.slice(0, 8), 16), a = h % 360 * RAD, d = .25 + (h >>> 9) % 100 / 130, lat = z[0] + Math.sin(a) * d, lon = z[1] + Math.cos(a) * d / Math.max(.2, Math.cos(z[0] * RAD)), city = zone.split("/").pop().replace(/_/g, " ");
-    const p = { key, lat, lon, v:vec(lat, lon), look:"person", text:`Someone in the ${city} time zone has this site open` }; people.push(p); if (!known.has(key) && Date.now() - metAt > 8000 && show.cards && show.people && !paused && !document.hidden) { const c = { s:CROWD, p, v:p.v, h:p.v, at:performance.now() }; cards.push(c); tellNew(c); } } });
+  const known = new Set(people.map(p => p.key)); if (!metAt) metAt = Date.now(); people = []; for (const [key, zone] of e.detail.slice(0, 1500)) { const z = Object.hasOwn(ZONES, zone) && ZONES[zone]; if (!z) continue; const h = parseInt(key.slice(0, 8), 16), a = h % 360 * RAD, d = .25 + (h >>> 9) % 100 / 130, lat = z[0] + Math.sin(a) * d, lon = z[1] + Math.cos(a) * d / Math.max(.2, Math.cos(z[0] * RAD)), city = NOW[zone.split("/").pop()] || zone.split("/").pop().replace(/_/g, " ");
+    const p = { key, city, lat, lon, v:vec(lat, lon), look:"person", text:`Someone in the ${city} time zone has this site open` }; people.push(p); if (!known.has(key)) askAt = Math.min(askAt, Math.max(Date.now() + 3000, askedAt + 3e4) + Math.random() * 4000); if (!known.has(key) && Date.now() - metAt > 8000 && show.cards && show.people && !paused && !document.hidden) { const c = { s:CROWD, p, v:p.v, h:p.v, at:performance.now() }; cards.push(c); tellNew(c); } } });
+// Echoes between visitors, see hello-online.js. Everyone here sees them: a white dot goes out, a green one comes back. Your own start at your red cross.
+let hops = [], askAt = 0, askedAt = 0;
+const NOW = { Calcutta:"Kolkata", Saigon:"Ho Chi Minh City", Katmandu:"Kathmandu", Rangoon:"Yangon", Kiev:"Kyiv", Dacca:"Dhaka" }; // some browsers still use the old names
+const cityOf = p => p ? p.city : "you";
+addEventListener("hello-echo", e => {
+  const { from, to, ms, mine } = e.detail, a = from ? people.find(p => p.key === from) : null, b = to ? people.find(p => p.key === to) : null; if (from && !a || to && !b || !show.people) return;
+  hops = hops.filter(l => l.a !== a || l.b !== b); hops.push({ a, b, ms, at:performance.now() }); const p = b || a; if (echo.on && mine) return echo.heard(`Visitor, ${p.city}`, ms, () => { spin = [0, 0]; lon0 = p.lon; lat0 = Math.max(-60, Math.min(60, p.lat)); say(`You to a visitor, ${p.city} time zone`, `${ms} ms there and back, through a public board. The cross is near the main city of that zone, not at their place.`); });
+  if (show.cards && !paused && !document.hidden) tellNew({ s:CROWD, p:{ lat:p.lat, lon:p.lon, look:"person", text:`Echo from ${cityOf(a)} to ${cityOf(b)}: ${ms} ms` }, v:p.v, h:p.v, at:performance.now() });
+});
+setInterval(() => { if (document.hidden || paused || echo.on || !show.people || !people.length || Date.now() < askAt) return; askedAt = Date.now(); askAt = askedAt + 15e4 + Math.random() * 6e4; dispatchEvent(new Event("hello-echo-ask")); }, 2000);
+function drawLinks(now) {
+  hops = hops.filter(l => now - l.at < 12000); if (!show.people || solo) return;
+  for (const l of hops) { const k = (now - l.at) / 1000, f = arc(l.a ? l.a.v : vec(me.lat, me.lon), l.b ? l.b.v : vec(me.lat, me.lon)), q = k / 1.6 % 2; g.globalAlpha = Math.min(1, 12 - k) * .8; g.strokeStyle = "#ff9ea1"; g.lineWidth = 1.5; g.setLineDash([5, 4]); trace(f, 48); g.setLineDash([]); g.globalAlpha = 1;
+    const d = f(q < 1 ? q : 2 - q), m = f(.5); if (!still && seen(d)) { g.beginPath(); g.arc(d[0], d[1], 3.6, 0, 7); g.fillStyle = q < 1 ? "#fff" : "#4cc38a"; g.fill(); } if (seen(m)) { g.font = "12px Roboto, system-ui, sans-serif"; const t = `${l.ms} ms`, w = g.measureText(t).width; g.fillStyle = "#000000b8"; g.fillRect(m[0] - w / 2 - 4, m[1] - 20, w + 8, 16); g.fillStyle = "#ededed"; g.fillText(t, m[0] - w / 2, m[1] - 8); } }
+}
 function drawPeople() {
   if (!show.people || solo) return; for (const p of people) { const z = view(p.v, 1.002); if (z[2] < .02) continue; for (const [w, c] of [[4, "#000000b0"], [1.8, "#ff6b70"]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(z[0] - 5, z[1]); g.lineTo(z[0] + 5, z[1]); g.moveTo(z[0], z[1] - 5); g.lineTo(z[0], z[1] + 5); g.stroke(); } hits.push([z[0], z[1], null, null, null, ["Visitor", p.text + ". The cross is near the main city of that zone, not at their place.", null, p]]); }
 }
@@ -622,13 +647,13 @@ function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; echo.place(
 // ---------- the same small animations, explained behind the Symbols button ----------
 const TELL = [["quake", "Quake", G.quake, "Rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3, demo:true }], ["buoy", "Waves", G.water, "A buoy, swinging as high and as often as the waves there.", { high:3, every:8 }], ["tide", "Tide", G.water, "Fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
   ["river", "River", G.water, "Runs faster when more water passes.", { flow:60 }], ["flood", "Flood", G.water, "A flood warning in England.", { level:3 }], ["vane", "Weather", G.air, "Turns with the wind. Blue is cold, red is hot.", { wind:25, warm:24 }], ["dots", "Wind", "#d5efff", "The wind now, about 80,000 times faster than real. Yellow is strong wind, over 47 km/h. Short blue bars at sea are waves, rolling their real way.", {}], ["warn", "Warning", "#ffb03a", "A severe weather warning in the United States.", {}],
-  ["fire", "Fire", G.air, "Seen from space. A bigger flame gives off more heat.", {}], ["volcano", "Volcano", G.air, "An active volcano.", {}], ["storm", "Storm", G.air, "A tropical storm, turning the way it really does.", {}], ["haze", "Dust", "#d9c27a", "Fine dust in the air. Pale is clean, then yellow, orange and red.", { dust:30 }], ["glow", "Aurora", "#5dffa0", "Where the northern or southern lights may be seen.", {}],
+  ["fire", "Fire", G.air, "Seen from space. A bigger flame gives off more heat.", {}], ["volcano", "Volcano", G.air, "An active volcano.", {}], ["storm", "Storm", G.air, "A tropical storm, turning the way it really does.", {}], ["haze", "Dust", "#d9c27a", "Fine dust in the air. Pale is clean, then yellow, orange and red.", { dust:30 }], ["glow", "Aurora", "#5dffa0", "Northern or southern lights: green low, purple high. Taller and brighter where NOAA expects more, place by place.", {}],
   ["ship", "Ship", "#7fd4ff", "Under way, pointing where it sails.", {}], ["rocket", "Launch", "#ffffff", "A launch pad with the next rocket planned there. Faster means within a day.", { t:Date.now() + 9e8 }], ["meteor", "Meteor", "#ffb27a", "It exploded in the air in the last two years.", { size:1 }], ["house", "Home weather", "#9be15d", "A volunteer's weather station at home. Blue is cold, red is hot.", { warm:14 }], ["bolt", "Flight warning", "#d58cff", "A weather warning for aircraft: a bolt for thunderstorms, puffs for ash and dust, a shaking line for turbulence and ice.", { kind:"TS" }], ["radio", "Radio", "#ff7ad9", "A radio station. Tap one on the globe to listen.", {}], ["camera", "Camera", "#e8eef5", "A public camera on a road, volcano, buoy or satellite. Tap one to see its newest picture.", {}], ["person", "Visitor", "#ff6b70", "Someone else who has this site open now, near the main city of their time zone. The big red cross is you.", {}], ["dish", "Station", G.sat, "A listening station: radio waves coming down from satellites.", {}], ["life", "Nature", G.life, "Animals and plants people just saw. Birds flap, plants sway, other animals hop.", { kind:"Aves" }]].map(([look, name, c, text, p]) => {
   const b = document.createElement("div"), cv = document.createElement("canvas"), t = document.createElement("span"), n = document.createElement("b"); cv.width = 90; cv.height = 84; cv.setAttribute("aria-hidden", "true"); n.textContent = name; t.append(n, text); b.append(cv, t); $("legend").append(b); return { cv, c, look, p:{ lat:20, t:Date.now() - 12 * 36e5, ...p } }; });
 setInterval(() => { if (document.hidden || $("signs").hidden) return;
   for (const l of TELL) { const c = l.cv.getContext("2d"); c.setTransform(2.5, 0, 0, 2.5, 0, 0); c.clearRect(0, 0, 36, 34); c.strokeStyle = l.c; c.lineWidth = 1.5;
     if (l.look === "dots") for (let k = 0; k < 4; k++) { const x = (tick / 36 + k * 17) % 50 - 12; c.beginPath(); c.moveTo(x, 8 + k * 6); c.lineTo(x + 11, 6 + k * 6); c.stroke(); }
-    else if (l.look === "glow") for (let k = 0; k < 8; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; c.beginPath(); c.moveTo(5 + k * 3.8, 26 - Math.sin(k / 2.4) * 6); c.lineTo(5 + k * 3.8, 12 - Math.sin(k / 2.4) * 6 + 2 * Math.sin(tick / 420 + k)); c.stroke(); c.globalAlpha = 1; }
+    else if (l.look === "glow") for (let k = 0; k < 8; k++) { c.globalAlpha = .55 + .35 * Math.sin(tick / 420 + k); c.lineWidth = 3; const y0 = 28 - Math.sin(k / 2.4) * 6, y1 = 8 - Math.sin(k / 2.4) * 5 + 2 * Math.sin(tick / 420 + k); RAY.forEach(([col], j) => { c.strokeStyle = col; c.beginPath(); c.moveTo(5 + k * 3.8, y0 + (y1 - y0) * j / 5); c.lineTo(5 + k * 3.8, y0 + (y1 - y0) * (j + 1) / 5); c.stroke(); }); c.globalAlpha = 1; }
     else LOOK[l.look](c, 18, { tide:26, rocket:29, meteor:22, fire:22, volcano:22 }[l.look] || 18, l.p, 0); } }, 60);
 
 // ---------- Kp index ----------
@@ -715,7 +740,7 @@ setInterval(() => { if (paused || document.hidden) return; const a = solo ? [sol
 // the likely paths over the running globe of page.html, whose cables and drawing helpers it shares. build.cjs puts this file into the page. It came from
 // HelloEchoTest/web/ of the private Hello-Android-Apps repo, without the traces and the choice of connection; the installed apps are built from there.
 const echo = (() => {
-const COL = { land:"#b3a1ff", sea:"#4cb8f5" }, LAST = 60000; // the answers go away a minute after the last one, or after your last tap on them
+const COL = { land:"#b3a1ff", sea:"#4cb8f5" }, LAST = 15000; // ms until the answers go away by themselves, after the last one or after your last tap on them
 const round = n => (n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString();
 const msText = n => n < 10 ? n.toFixed(1) : String(Math.round(n));
 
@@ -787,7 +812,7 @@ function label(text, p, boxes, bold) {
 const SLOW = 20; // replay speed: one real millisecond takes this many
 // Over everything that draw() in page.html has just drawn.
 function draw(now) {
-  if (!busy && now > until) return close();
+  if (!busy && now > until) { if (matchMedia("(hover: hover)").matches && $("echoes").matches(":hover")) stay(); else return fade(); }
   const got = T.filter(t => t.rtt != null), m = view(me.v, 1.003), q = run ? (now - run) / SLOW : Infinity;
   if (solo) { if (solo.rtt != null) ring(solo.rtt * 100); drawWay(best(solo), true); } else for (const t of got) drawWay(best(t), false);
   // the echoes: white dots go out, coloured dots come back, at one twentieth of the real speed
@@ -817,6 +842,7 @@ function shout(e, msg) { // sends the message itself, three times, and only coun
 async function burst() {
   if (busy && !on) { on = true; document.body.classList.add("echoing"); count(); for (const t of T) if (t.rtt != null) heard(t.name, t.rtt, t); } // closed too early
   if (busy) return; const msg = code(); busy = on = true; run = solo = null; document.body.classList.add("echoing"); $("echo").setAttribute("aria-busy", true); $("echoes").replaceChildren(); for (const t of T) { t.rtt = null; t.state = "wait"; t.ways = null; } count();
+  dispatchEvent(new Event("hello-echo-ask")); // the other visitors too, see page.html
   await Promise.all([shout(ECHO, msg).then(r => { if (r.back) heard(`${r.name}, code ${msg.slice(6)}`, r.rtt); }), (async () => { const todo = [...T]; await Promise.all(Array.from({ length:6 }, async () => { while (todo.length) await knock(todo.shift()); })); })()]);
   busy = false; $("echo").removeAttribute("aria-busy"); stay(); count(); if (on) play();
 }
@@ -829,9 +855,9 @@ function count() {
   let l = $("echoes").firstChild; if (!l) { l = document.createElement("li"); const b = document.createElement("button"), n = document.createElement("b"), x = document.createElement("i"); x.textContent = "✕"; b.append(n, x); b.title = "Close the echo test"; b.onclick = close; l.append(b); $("echoes").append(l); }
   const n = T.filter(t => t.rtt != null).length; l.querySelector("b").textContent = busy ? `Echo test, ${n} of ${T.length} answered` : n ? `Echo test, ${n} of ${T.length} cities` : "Echo test, no answer. Are you offline?";
 }
-function heard(name, ms, t) {
+function heard(name, ms, t, tap) {
   if (!on) return; const l = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), v = document.createElement("span"); n.textContent = name; v.textContent = `${msText(ms)} ms`; b.append(n, v); l.append(b); l.ms = ms; l.city = t;
-  b.disabled = !t; b.onclick = () => choose(solo === t ? null : t); const after = [...$("echoes").children].find(x => x.ms > ms); $("echoes").insertBefore(l, after || null); if (!still) l.animate([{ opacity:0, transform:"translateX(30px)" }, { opacity:1, transform:"none" }], { duration:450, easing:"ease-out" });
+  b.disabled = !t && !tap; b.onclick = tap ? () => { stay(); tap(); } : () => choose(solo === t ? null : t); const after = [...$("echoes").children].find(x => x.ms > ms); $("echoes").insertBefore(l, after || null); if (!still) l.animate([{ opacity:0, transform:"translateX(30px)" }, { opacity:1, transform:"none" }], { duration:450, easing:"ease-out" });
 }
 const spotV = w => { const s = w.pts.reduce((a, p) => [a[0] + p.v[0], a[1] + p.v[1], a[2] + p.v[2]], [0, 0, 0]), n = Math.hypot(...s) || 1; return s.map(x => x / n); };
 function choose(t) { // turns the globe to the path, as a tap on a notification does
@@ -840,10 +866,12 @@ function choose(t) { // turns the globe to the path, as a tap on a notification 
   spin = [0, 0]; lat0 = Math.max(-60, Math.min(60, Math.asin(v[1]) / RAD)); lon0 = Math.atan2(v[0], v[2]) / RAD; chosen = shown = null;
   say(`You to ${t.name}`, `${late} Likely path, an estimate: ${w.via.length ? "sea cable " + w.via.join(", ") : "over land"}, about ${round(w.km)} km.${fit}`); if (t.rtt != null && !busy) play();
 }
+let going = false; // as the other notifications go: fading
+function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (still) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
 function close() { const had = solo; on = false; solo = run = null; document.body.classList.remove("echoing"); $("echoes").replaceChildren(); if (had) where(); }
 const code = () => { const a = "ACDEFGHJKLMNPQRTUVWXY3479"; return "HELLO-" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => a[b % a.length]).join(""); };
 return {
-  get on() { return on; }, get busy() { return busy; }, draw, burst,
+  get on() { return on; }, get busy() { return busy; }, draw, burst, heard(name, ms, tap) { if (!busy) stay(); heard(name, ms, null, tap); },
   place(lat, lon) { me = { lat, lon, v:vec(lat, lon) }; for (const t of T) t.ways = null; },
   // A tap on a city. Gives false when there is none, so that the tap is for what the page shows there.
   tap(x, y) { const h = T.map(t => { const p = view(t.v); return [p[2] > 0 && (!solo || t === solo) ? Math.hypot(p[0] - x, p[1] - y) : 99, t]; }).sort((a, b) => a[0] - b[0])[0]; if (h[0] > 9) { if (solo) choose(null); return false; } choose(solo === h[1] ? null : h[1]); return true; },
