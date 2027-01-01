@@ -26,27 +26,25 @@
   #legend div { display:grid; grid-template-columns:30px minmax(0,1fr); gap:0 10px; align-items:center; padding:5px 0; border-top:1px solid var(--stroke); font-size:13px; line-height:1.3; color:var(--dim); } #legend b { display:block; color:var(--txt); font-size:14px; } #legend canvas { width:30px; height:28px; }
   .dim { color:var(--dim); margin:0; } .dim + .dim { margin-top:8px; }
   .info { width:fit-content; padding:4px 8px; margin-left:-8px; border-radius:10px; background:#000000a0; max-width:min(460px, calc(100vw - 370px)); min-height:42px; margin-bottom:8px; text-shadow:0 0 4px #000, 0 0 4px #000; } .info b { display:block; } #clock { font-size:13px; text-shadow:0 0 4px #000; }
-  .bar { position:relative; display:flex; flex-wrap:wrap; gap:8px; max-width:calc(100vw - 280px); } .bar > button { background:#1c1c1ce6; white-space:nowrap; } .bar i { display:inline-block; margin-right:8px; width:10px; height:10px; border-radius:50%; background:#5a5a5a; }
+  .brk { display:none; } .bar { position:relative; display:flex; flex-wrap:wrap; gap:8px; max-width:calc(100vw - 280px); } .bar > button { background:#1c1c1ce6; white-space:nowrap; } .bar i { display:inline-block; margin-right:8px; width:10px; height:10px; border-radius:50%; background:#5a5a5a; }
   .pop { position:absolute; left:0; bottom:calc(100% + 8px); width:400px; max-height:calc(100dvh - var(--head) - var(--bar, 44px) - 46px); overflow-y:auto; overscroll-behavior:contain; background:#111; border:1px solid var(--stroke); border-radius:18px; padding:14px; box-shadow:0 10px 40px #000c; z-index:2; }
   .pop h2 + * { clear:both; } .shut { position:sticky; top:0; float:right; width:44px; padding:0; margin:-6px -6px 0 0; z-index:1; }
-  #feed { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px); width:240px; list-style:none; margin:0; padding:0; } #feed li { padding-top:5px; pointer-events:auto; }
-  #feed button { display:block; width:100%; text-align:left; background:#111111e6; border-color:var(--stroke); border-left:3px solid var(--c); padding:4px 8px 5px; min-height:0; border-radius:9px; font-size:11px; line-height:1.3; } #feed b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; color:var(--dim); font-size:10px; } #feed span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+  .feed { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px); width:240px; list-style:none; margin:0; padding:0; } .feed li { padding-top:5px; pointer-events:auto; }
+  .feed button { display:block; width:100%; text-align:left; background:#111111e6; border-color:var(--stroke); border-left:3px solid var(--c); padding:4px 8px 5px; min-height:0; border-radius:9px; font-size:11px; line-height:1.3; } .feed b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; color:var(--dim); font-size:10px; } #feed span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
   @media (max-width:760px), (max-height:560px) { /* little room: one line per notification */
-    h1 { font-size:18px; } #dots button { min-height:30px; padding:0 6px; } #feed { width:200px; } #feed span { display:block; white-space:nowrap; text-overflow:ellipsis; } .bar { gap:6px; } .bar > button { padding:6px 10px; } .long { display:none; }
+    h1 { font-size:18px; } #dots button { min-height:30px; padding:0 6px; } .feed { width:200px; } #feed span { display:block; white-space:nowrap; text-overflow:ellipsis; } .bar { gap:6px; } .bar > button { padding:6px 10px; } .long { display:none; }
   }
   @media (max-width:760px) {
-    header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } #feed { position:static; align-self:flex-end; width:min(215px,60vw); margin-bottom:6px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
-    .bar { max-width:none; gap:5px; } .bar > .big { flex:1 1 auto; padding:6px 2px; font-size:14px; } .brk { flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } #home { margin-right:calc(100% - 140px); } .bar > .app { flex:none; width:min(110px, calc((100vw - 231px) / 2)); position:relative; } .app .badge { position:absolute; right:-4px; top:-7px; } /* left of Home and Donate */ .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
+    header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } .feed { position:static; align-self:flex-end; width:min(215px,60vw); margin-bottom:6px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
+    .bar { max-width:none; gap:5px; } .bar > .big { flex:1 1 auto; padding:6px 2px; font-size:14px; } .brk { display:block; flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } .bar > .app { flex:none; width:min(110px, calc((100vw - 231px) / 2)); position:relative; } .app .badge { position:absolute; right:-4px; top:-7px; } /* left of Home and Donate */ .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
   }
   /* The chat is hello-net.js, which fills the height it is given. Above an on-screen keyboard (--kb high) it takes all the room there is. */
   #messagebox { --room:calc(100dvh - var(--head) - var(--bar, 44px) - 46px); --chat:min(600px, var(--room)); padding:0; max-height:none; overflow:hidden; } #messagebox .shut { position:absolute; top:6px; right:6px; margin:0; }
-  #echobox h2:first-of-type { min-height:0; margin-bottom:10px; } .echoing #feed { visibility:hidden; } .ebtns { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; } .ebtns button { padding:8px 12px; } .ebtns .main { flex:1 0 auto; background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; } .ebtns button:disabled { opacity:.55; cursor:default; } #e-info { min-height:42px; } #e-info b { display:block; } #echobox label { display:block; margin:12px 0 4px; } #echobox select { width:100%; }
-  .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:8px 0; } .row .dim { grid-column:1 / 3; font-size:13px; } .row[aria-pressed=true] { background:#1c1c1c; box-shadow:0 0 0 6px #1c1c1c; border-radius:4px; } .num { font-variant-numeric:tabular-nums; } .track { grid-column:1 / 3; height:4px; margin:5px 0 3px; background:#262626; border-radius:2px; } .track i { display:block; height:4px; border-radius:2px; background:var(--accent); }
-  .tag { font-size:12px; padding:1px 7px; border-radius:8px; border:1px solid; white-space:nowrap; font-weight:400; color:#f5a524; } .tag.m { color:#4cc38a; } .times { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; margin:8px 0; } .times b { text-align:right; font-variant-numeric:tabular-nums; } .say { border-left:3px solid var(--c,#4cc38a); padding-left:10px; margin:10px 0; } .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  #e-detail ol { list-style:none; margin:10px 0 0; padding:0; } #e-detail li { position:relative; padding:0 0 12px 24px; } #e-detail li::before { content:""; position:absolute; left:3px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--c,#ededed); } #e-detail li:not(:last-child)::after { content:""; position:absolute; left:7px; top:17px; bottom:-4px; border-left:2px dashed var(--c,#777); } #e-detail li .dim { display:block; } #e-detail li b { margin-right:6px; }
-  .colours { display:flex; flex-wrap:wrap; gap:4px 14px; margin:12px 0 0; color:var(--dim); font-size:13px; } .colours span::before { content:""; display:inline-block; width:18px; border-top:3px dashed var(--c); margin-right:6px; vertical-align:middle; } .colours .solid::before { border-top-style:solid; }
+  .echoing #feed { display:none; } body:not(.echoing) #echoes { display:none; } #echoes { max-height:calc(100dvh - var(--head) - 160px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; pointer-events:auto; } #echoes li { padding-top:3px; } #echoes li:first-child { position:sticky; top:0; z-index:1; }
+  #echoes button { --c:#4cc38a; display:flex; gap:8px; align-items:center; padding:2px 8px; font-size:12px; color:var(--txt); } #echoes li:first-child button { --c:var(--accent); background:#111; } #echoes b { flex:1; font-size:12px; color:inherit; } #echoes span { font-variant-numeric:tabular-nums; display:block; flex:none; } #echoes i { font-style:normal; } #echoes button[aria-pressed=true] { border-color:var(--accent); } #echo[aria-busy] { border-color:var(--accent); }
+  .tag { font-size:12px; padding:1px 7px; border-radius:8px; border:1px solid; white-space:nowrap; font-weight:400; color:#f5a524; } .tag.m { color:#4cc38a; }
   .badge { min-width:20px; margin-left:6px; padding:0 6px; border-radius:10px; background:var(--accent); color:#000; font-size:12px; line-height:20px; font-weight:700; display:inline-block; text-align:center; } .badge[hidden] { display:none; }
-  @media (max-width:760px) { #echobox { height:min(38dvh, calc(100dvh - 240px)); } #e-sumText { display:none; } #echobox .ebtns button { padding:8px 9px; } #echobox .ebtns { gap:6px; flex-wrap:nowrap; } #messagebox { --room:calc(100dvh - var(--head) - 180px); } }
+  @media (max-width:760px) { #echoes { max-height:min(168px, 24dvh); } #echoes button { min-height:26px; } #messagebox { --room:calc(100dvh - var(--head) - 180px); } }
   .typing #messagebox { position:fixed; left:10px; right:10px; width:auto; bottom:calc(var(--kb) + 8px); --chat:calc(100dvh - var(--kb) - 20px); z-index:3; }
   .src { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:2px 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:10px 0; }
   .src i { width:10px; height:10px; border-radius:50%; margin-top:6px; } .src span { grid-column:2 / 4; color:var(--dim); overflow-wrap:anywhere; }
@@ -67,20 +65,20 @@
   <div id="dots"><h1>Hello Space</h1></div>
 </header>
 <footer>
-  <ol id="feed" aria-label="Newest readings"></ol>
+  <ol id="feed" class="feed" aria-label="Newest readings"></ol>
+  <ol id="echoes" class="feed" aria-label="Echoes, fastest first"></ol>
   <div class="info"><div id="info" aria-live="polite"></div><span class="dim" id="clock"></span></div>
   <div class="bar">
     <button class="big" data-pop="kpbox"><i id="kpdot"></i>Kp<span class="long"> index</span> <span id="kpname"></span></button>
     <button class="big" data-pop="swbox">Show<span class="long"> on the globe</span></button>
     <button class="big" data-pop="signs">Symbols</button>
     <button class="big" data-pop="setibox">SETI</button>
-    <button class="big" data-pop="about">About</button>
+    <button class="big" id="echo">Echo test</button>
     <span class="brk"></span>
-    <button class="big app" id="echo" data-pop="echobox">Echo test</button>
     <button class="big app" id="message" data-pop="messagebox">Message<span class="badge" id="unread" hidden></span></button>
+    <button class="big app" data-pop="about">About</button>
     <span class="brk"></span>
     <button class="small" id="pause" aria-pressed="false" aria-label="Pause">❚❚</button>
-    <button class="small" id="speed" aria-pressed="true" aria-label="Satellites 60 times faster than real" title="Satellites 60 times faster than real">60×</button>
     <button class="small" id="home" aria-label="Back to me" title="Back to me">⌖</button>
     <section class="pop" id="kpbox" aria-label="Kp index" hidden>
       <h2>Kp index: how disturbed is Earth's magnetic field?</h2>
@@ -105,21 +103,6 @@
       <p class="dim">The bright band is hydrogen gas in our own galaxy, not a message. An artificial signal would look like a very thin line, much finer than this small picture can show. No confirmed one has been found.</p>
       <button id="wave">Show its path to me</button>
     </section>
-    <section class="pop" id="echobox" aria-label="Echo test" hidden>
-      <h2>Echo test</h2>
-      <div id="e-info" aria-live="polite"></div>
-      <div class="ebtns"><button class="main" id="e-go">New burst</button><button id="e-replay" disabled>Replay</button><button id="e-sea" aria-pressed="true">Sea cables</button></div>
-      <div id="e-detail" hidden></div>
-      <h2 id="e-sum">Cities that can answer</h2>
-      <p class="dim" id="e-sumText" style="margin-bottom:8px"></p>
-      <div id="e-list"></div>
-      <p style="margin:14px 0 0">Code in this burst <b class="num" id="e-code"></b></p>
-      <div id="e-caught" aria-live="polite"></div>
-      <label for="e-how">How you are connected</label>
-      <select id="e-how"><option value="home">Home line or Wi-Fi</option><option value="cell">Mobile data (cell tower)</option><option value="leo">Low satellite (Starlink)</option><option value="geo">High satellite</option></select>
-      <p class="dim" id="e-net" style="margin-top:6px"></p>
-      <div class="colours" aria-label="Colours"><span style="--c:#f5a524">Radio</span><span style="--c:#b3a1ff">Land fibre</span><span style="--c:#4cb8f5">Sea cable</span><span style="--c:#ff7db8">Satellite</span><span class="solid" style="--c:#8f9aa3">Farthest an echo can have gone</span></div>
-    </section>
     <section class="pop" id="messagebox" aria-label="Messages" hidden><div id="hello-messages" data-fit></div></section>
     <section class="pop" id="about" aria-label="About" hidden>
       <h2 id="sum">Sources</h2>
@@ -129,16 +112,16 @@
       <h2>Reading the globe</h2>
       <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Notifications in the right corner are real readings; the rings on the globe show where each one was taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. A radio station plays when you tap it, and stops when you tap it again or tap an empty spot on the globe; its own server sees your internet address while it plays. Pinch, scroll or double-tap to zoom. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
       <h2>Echo test</h2>
-      <p class="dim">Sends a new random code every time you open it and times the echo from cities around the world. While it is open, the globe shows only the echoes.</p>
+      <p class="dim">Press Echo test to send a new random code around the world. Cities answer in the place of the notifications, fastest first, and the globe draws the likely paths: white dots go out, green dots come back, 20 times slower than real. Tap a city to see its path. The list goes away after a minute, or when you tap its first line.</p>
       <p class="dim"><span class="tag m">Measured</span> The time each echo took, whether the code came back unchanged, and which cities answered.</p>
-      <p class="dim"><span class="tag">Estimated</span> Every line on the globe. No page can see the cables its data uses. The page picks the shortest way along big known sea cables, then checks it: light in glass covers 200 km in a millisecond, so a path that is too long for the measured time is ruled out. Towers and satellites are drawn near you as a picture, not at their true place.</p>
-      <p class="dim">Postman and websocket.org get the random code. Amazon's data centres get a small "are you there" request without the code. If you ask for a real trace, Globalping gets the name of the country your cross is in, and RIPE NCC gets the addresses of the machines on the way. All of them see your internet address, as any website does.</p>
+      <p class="dim"><span class="tag">Estimated</span> Every line on the globe. No page can see the cables its data uses. The page picks the shortest way along big known sea cables, then checks it: light in glass covers 200 km in a millisecond, so a path that is too long for the measured time is ruled out.</p>
+      <p class="dim">Postman and websocket.org get the random code. Amazon's data centres get a small "are you there" request without the code. They all see your internet address, as any website does.</p>
       <h2>Message</h2>
       <p class="dim">A chat with everyone who has it open, here or in the app. It connects when you first open it and stays connected until you leave this page. Without a key everyone here can read it. With a key, from a QR code or a code you both type, only people with the same key can. Nothing is stored: messages are gone when everyone has left.</p>
       <p class="dim">A small AI in your browser answers messages, with the conversation so far in mind, so some messages may come from an AI. It downloads once, 217 MB, by itself only where that should not cost you money.</p>
       <p class="dim">A web page can't use Bluetooth, Wi-Fi, ultrasound, NFC, infrared or the flashlight. To send messages without the internet, or to trace your own connection in the echo test, you need the apps on your device: <a href="../Hello-Message/#hello-download">Message app</a>, <a href="../Hello-Echo-Test/#hello-download">Echo test app</a>.</p>
       <h2>Thanks to</h2>
-      <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), openSenseMap (PDDL), Radio Browser (public domain), cameras by Fintraffic, Caltrans, Land Transport Authority of Singapore (data.gov.sg open data licence), USGS, NOAA and NASA/SDO, time zones: tz database, Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Echo test: city answers by AWS, traces by Globalping, places of machines by RIPE IPmap. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
+      <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), openSenseMap (PDDL), Radio Browser (public domain), cameras by Fintraffic, Caltrans, Land Transport Authority of Singapore (data.gov.sg open data licence), USGS, NOAA and NASA/SDO, time zones: tz database, Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Echo test: city answers by AWS, code sent back by Postman and websocket.org. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
     </section>
   </div>
 </footer>
@@ -307,7 +290,7 @@ for (let k = 0; k < 90; k++) sats.push(orbit(`Sample satellite ${k + 1}`, Date.n
 
 // ---------- drawing ----------
 const cv = $("globe"), g = cv.getContext("2d");
-let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, zoom = 1, solo = null, paused = false, fast = true, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
+let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, zoom = 1, solo = null, paused = false, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
 const vec = (lat, lon) => { const a = lat * RAD, o = lon * RAD; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 let cL, sL, cP, sP;
 function view(v, r = 1) { const x = v[0] * cL - v[2] * sL, z = v[2] * cL + v[0] * sL; return [cx + R * r * x, cy - R * r * (v[1] * cP - z * sP), r * (z * cP + v[1] * sP)]; }
@@ -360,7 +343,7 @@ function size() {
   const d = Math.min(2, devicePixelRatio || 1), slim = innerWidth <= 760; W = cv.clientWidth; H = cv.clientHeight; if (cv.width !== (W * d | 0) || cv.height !== (H * d | 0)) { cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0);
   const row = $("dots"); for (const [f, t] of slim || H <= 560 ? [[11, 0]] : [[12, 0], [11.5, 0], [11, 0], [10.5, 0], [11, 1], [10.5, 1], [10, 1], [9.5, 1], [9, 1], [8.7, 1]]) { row.style.fontSize = f + "px"; row.classList.toggle("tight", !!t); if (row.scrollWidth <= row.clientWidth) break; } // as large as fits on one row; a narrow window swipes it
   head = document.querySelector("header").getBoundingClientRect().bottom; document.body.style.setProperty("--head", head + "px"); document.body.style.setProperty("--bar", document.querySelector(".bar").offsetHeight + "px");
-  const free = H - head, side = echo.on && !slim ? 410 : 0 /* the echo window stands beside the globe, not on it */, r = Math.max(90, slim ? Math.min(W * .47, (free - 230) * .47) : Math.min((W - side) * (side ? .47 : .4), free * .455)); round = r; R = r * zoom; if (echo.on && slim) { round = Math.max(70, Math.min(r, ($("echobox").getBoundingClientRect().top - head) / 2 - 8)); R = round * zoom; } cx = (W + side) / 2; cy = slim ? head + (echo.on ? round + 8 : Math.min(r * 1.2, free / 2)) : head + free / 2 + 4;
+  const free = H - head, r = Math.max(90, slim ? Math.min(W * .47, (free - 230) * .47) : Math.min(W * .4, free * .455)); round = r; R = r * zoom; cx = W / 2; cy = slim ? head + Math.min(r * 1.2, free / 2) : head + free / 2 + 4;
 }
 function arc(a, b) { const w = Math.acos(Math.min(1, Math.max(-1, dot(a, b)))), s = Math.sin(w) || 1, up = .06 + w * .16; return t => { const p = w < .001 ? a : [0, 1, 2].map(k => (a[k] * Math.sin((1 - t) * w) + b[k] * Math.sin(t * w)) / s); return view(p, 1 + up * Math.sin(Math.PI * t)); }; }
 function trace(f, n = 36) { g.beginPath(); let on = false; for (let k = 0; k <= n; k++) { const p = f(k / n); if (seen(p)) { on ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); on = true; } else on = false; } g.stroke(); }
@@ -479,8 +462,8 @@ function draw(now) {
   mid = vec(lat0, lon0); reach = Math.asin(Math.min(1, Math.hypot(W / 2, Math.max(cy, H - cy)) / R)) + .01; const deep = zoom > 2 && (finer(), fine?.some && (zoom < 6 ? fine.some : fine));
   g.clearRect(0, 0, W, H); hits = [];
   g.fillStyle = "#6f6f6f"; for (let k = 0; k < 90; k++) g.fillRect((k * 7919 % 997) / 997 * W, (k * 6101 % 991) / 991 * H, k % 7 ? 1 : 2, k % 7 ? 1 : 2);
-  const calm = echo.on, pos = (calm ? [] : sats).map(o => { const p = place(o, simT); return { o, p, s:view(p.v, lift(p.alt)) }; }).filter(q => isFinite(q.s[0]));
-  if (!calm) { refresh(KINDS[turnNow++ % KINDS.length], now); drawStars(now); }
+  const pos = sats.map(o => { const p = place(o, simT); return { o, p, s:view(p.v, lift(p.alt)) }; }).filter(q => isFinite(q.s[0]));
+  refresh(KINDS[turnNow++ % KINDS.length], now); drawStars(now);
   const box = q => { const k = modelOf(q.o), z = BIG[k] * (q.o === chosen ? 1.5 : 1); if (q.o === chosen) { g.beginPath(); g.arc(q.s[0], q.s[1], z * .7, 0, 7); g.strokeStyle = "#f5a524"; g.lineWidth = 1.5; g.stroke(); } put(k, q.s[0], q.s[1], z); hits.push([q.s[0], q.s[1], q.o, q.p]); };
   if (show.sats) for (const q of pos) if (q.s[2] <= 0 && seen(q.s)) box(q);
   // sea, land, night
@@ -493,10 +476,9 @@ function draw(now) {
   if (deep && show.places) { g.strokeStyle = "#8fbfa470"; g.lineWidth = 1; g.beginPath(); for (const b of deep.borders) { if (!near(b.cap)) continue; let on = false; for (const v of b.v) { const z = view(v); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } } g.stroke(); }
   const su = sun(t), sv = view(su), dx = (sv[0] - cx) / R, dy = (sv[1] - cy) / R, an = Math.atan2(dy, dx);
   g.beginPath(); g.arc(cx, cy, R + 1, an + Math.PI / 2, an - Math.PI / 2); g.ellipse(cx, cy, Math.abs(sv[2]) * R, R + 1, an, -Math.PI / 2, Math.PI / 2, sv[2] > 0); g.closePath(); g.fillStyle = "#0000008c"; g.fill();
-  if (calm ? echo.sea : show.cables) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = calm ? "#7cc8f048" : "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
-  const mine = id => !calm && (!solo || solo.id === id); if (field && mine("gfs")) { if (show.waves || solo) drawSwell(); if (show.wind || solo) drawWind(); }
+  if (show.cables) for (const p of seaPaths) { g.beginPath(); let on = false; for (const v of p) { const z = view(v, 1.002); if (z[2] > 0) { on ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]); on = true; } else on = false; } g.strokeStyle = "#7cc8f0a8"; g.lineWidth = 1.1; g.stroke(); }
+  const mine = id => !solo || solo.id === id; if (field && mine("gfs")) { if (show.waves || solo) drawSwell(); if (show.wind || solo) drawWind(); }
   g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.strokeStyle = "#5b6b78"; g.lineWidth = 1.2; g.stroke();
-  if (calm) return echo.draw(now); // while the echo test is open, the globe is its own
   // the Sun, at the edge of the picture in its true direction
   const edge = (v, m) => { const p = view(v), h = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m]; };
   const rim = R * 1.17, sp = edge(su, rim); if (show.sun || solo) { g.beginPath(); g.arc(sp[0], sp[1], 12, 0, 7); g.fillStyle = "#f5a524"; g.fill(); for (const q of space.spots) { g.fillStyle = "#4a2500"; g.beginPath(); g.arc(sp[0] - Math.sin(q.lon * RAD) * Math.cos(q.lat * RAD) * 11, sp[1] - Math.sin(q.lat * RAD) * 11, .9 + Math.min(1.8, Math.sqrt(q.area) / 11), 0, 7); g.fill(); } g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -18 : 18), sp[1] + 5); g.textAlign = "left"; }
@@ -519,7 +501,7 @@ function draw(now) {
     for (const [, q] of up.slice(0, 6)) if (m[2] > 0 && seen(q.s)) { g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(q.s[0], q.s[1]); g.stroke(); }
     g.strokeStyle = "#ffd27a90"; for (const [lon, d] of [...RELAY, [-137, "Wallops"], [-75.2, "Wallops"]]) { const a = view(vec(0, lon), high), b = view(vec(...(DISH[d] || [37.9, -75.5]))); if (seen(a)) { if (seen(b)) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } g.setLineDash([]); put(d === "Wallops" ? "goes" : "tdrs", a[0], a[1], 38); g.setLineDash([3, 4]); hits.push([a[0], a[1], null, null, d === "Wallops" ? [`GOES-${lon < -100 ? 18 : 19}, weather satellite`, "35,786 km up. Its data comes down at Wallops, Virginia.", "goes"] : ["NASA relay satellite", `35,786 km up. It links the Space Station with ${d}. Place is approximate.`, "tdrs"]]); } } g.setLineDash([]); }
   if (show.sats) for (const q of pos) if (q.s[2] > 0) box(q);
-  drawDsn(now); drawCards(now); drawTrips(now); inspect(now);
+  drawDsn(now); drawCards(now); drawTrips(now); if (echo.on) echo.draw(now); inspect(now);
   if (chosen) { const q = pos.find(q => q.o === chosen); if (q) $("info").firstChild.nextSibling.textContent = `${Math.round(q.p.alt).toLocaleString()} km up, ${q.p.speed.toFixed(1)} km/s. ${WHAT[shown] || ""}`; }
 }
 // ---------- satellite links and signal paths ----------
@@ -558,6 +540,7 @@ function newCard() {
   const c = { s, p, v:vec(p.lat, p.lon), h:vec(...s.home), at:performance.now() }; cards.push(c); tellNew(c); setTimeout(() => { if (!paused) flow(s, 3); }, 1300);
 }
 function tellNew(c) {
+  if (echo.on) return; // the answers of the echo test have its place
   const f = $("feed"), l = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), t = document.createElement("span"); l.about = c; b.style.setProperty("--c", c.s.c); n.textContent = c.s.name.split(",")[0]; t.textContent = c.p.text; b.append(n, t); l.append(b);
   b.onclick = () => { spin = [0, 0]; lon0 = c.p.lon; lat0 = Math.max(-60, Math.min(60, c.p.lat)); chosen = shown = null; c.at = performance.now(); if (!cards.includes(c)) cards.push(c); sayPoint(c.s.name, c.p); };
   const on = [...f.children].filter(x => !x.going); f.append(l); const high = l.offsetHeight, ease = { duration:450, easing:"ease-out" };
@@ -634,7 +617,7 @@ function hearStar(quiet) {
 }
 function say(a, b) { const h = document.createElement("b"); h.textContent = a; $("info").replaceChildren(h, document.createTextNode(b)); }
 function where() { chosen = null; shown = null; say(`You: ${Math.abs(me.lat).toFixed(2)}° ${me.lat >= 0 ? "N" : "S"}, ${Math.abs(me.lon).toFixed(2)}° ${me.lon >= 0 ? "E" : "W"}`, me.how); }
-function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; echo.place(lat, lon); for (const s of S) s.route = route(vec(...s.home), vec(lat, lon)); if (turn && !echo.on) { lon0 = lon; lat0 = Math.max(-50, Math.min(50, lat * .6)); } where(); }
+function setMe(lat, lon, how, turn = true) { me = { lat, lon, how }; echo.place(lat, lon); for (const s of S) s.route = route(vec(...s.home), vec(lat, lon)); if (turn) { lon0 = lon; lat0 = Math.max(-50, Math.min(50, lat * .6)); } where(); }
 
 // ---------- the same small animations, explained behind the Symbols button ----------
 const TELL = [["quake", "Quake", G.quake, "Rings at the moment it happened in the last 24 hours. Stronger is wider.", { size:3, demo:true }], ["buoy", "Waves", G.water, "A buoy, swinging as high and as often as the waves there.", { high:3, every:8 }], ["tide", "Tide", G.water, "Fills and empties as the water did in the last 24 hours.", { day:Array.from({ length:240 }, (_, k) => Math.sin(k / 19)), low:-1, top:1 }],
@@ -693,7 +676,7 @@ function sayPoint(name, q) {
 }
 // ---------- list and reading loop ----------
 const tone = s => s.state === "live" ? s.word ? "part" : "live" : s.state === "arch" ? "part" : s.state === "wait" ? "" : "none", TONE = { live:"live", part:"real data, not live", none:"no data now", "":"reading" };
-const choose = s => { if (echo.on) pop(null); solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
+const choose = s => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
 const SHORT = { usgs:"USGS", geonet:"GNS", emsc:"EMSC", ndbc:"NDBC", coops:"Tide", cmems:"Sea", water:"River", ukflood:"Flood", ships:"Ship", uswx:"NWS", dust:"Dust", meteo:"Met", homes:"Home", flight:"Air", radio:"Radio", road:"Road", wild:"Volc", eyes:"Eye", knmi:"KNMI", firms:"Fire", eonet:"EO", openaq:"AQ", swpc:"SWPC", kp:"Kp", scales:"Storm", spots:"Spot", aurora:"Glow", gfs:"GFS", donki:"Flare", imag:"IMAG", satnogs:"SatN", launch:"Pad", fireball:"Meteor", asteroid:"Rock", camras:"CAM", dsn:"DSN", listen:"SETI", gcn:"GCN", gwosc:"GW", inat:"iNat", cern:"CERN", celestrak:"Orbit" };
 const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i, SHORT[s.id]); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
 // The switches. Switching something also ends the view of a single source.
@@ -722,11 +705,11 @@ setInterval(() => { if (paused || document.hidden) return; const a = solo ? [sol
 // ---------- echo test ----------
 /*ECHO*/
 // ---------- controls ----------
-$("speed").onclick = () => { fast = !fast; simT = Date.now(); $("speed").setAttribute("aria-pressed", fast); $("speed").textContent = fast ? "60×" : "1×"; $("speed").title = $("speed").ariaLabel = fast ? "Satellites 60 times faster than real" : "Satellites at their real speed"; };
+$("echo").onclick = () => { pop(null); echo.burst(); };
 $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶" : "❚❚"; $("pause").ariaLabel = paused ? "Play" : "Pause"; };
 // The pop-ups: one at a time. The same button, the cross, Escape or a tap on the globe closes them.
 const POPS = [...document.querySelectorAll("[data-pop]")].map(b => { const p = $(b.dataset.pop), x = document.createElement("button"); x.className = "shut"; x.textContent = "✕"; x.ariaLabel = "Close"; x.onclick = () => { pop(null); b.focus(); }; p.prepend(x); b.setAttribute("aria-expanded", false); b.setAttribute("aria-controls", p.id); b.onclick = () => pop(p.hidden ? p : null); return [b, p]; });
-function pop(o) { for (const [b, p] of POPS) { p.hidden = p !== o; b.setAttribute("aria-expanded", p === o); } if (o) o.scrollTop = 0; if (o?.id === "kpbox") drawKp(); echo.open(o?.id === "echobox"); chat(o?.id === "messagebox"); }
+function pop(o) { for (const [b, p] of POPS) { p.hidden = p !== o; b.setAttribute("aria-expanded", p === o); } if (o) o.scrollTop = 0; if (o?.id === "kpbox") drawKp(); chat(o?.id === "messagebox"); }
 addEventListener("keydown", e => { if (e.key !== "Escape") return; const o = POPS.find(q => !q[1].hidden); if (o) { pop(null); o[0].focus(); } });
 // The chat is hello-net.js, fetched when you first open it. It stays connected when you close its window, because messages exist only in open pages.
 let chatting = false, unread = 0;
@@ -754,7 +737,7 @@ cv.onwheel = e => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * (e.de
 cv.ondblclick = e => zoomTo(zoom * 2.2, e.clientX, e.clientY);
 cv.onkeydown = e => { const k = { ArrowLeft:[40, 0], ArrowRight:[-40, 0], ArrowUp:[0, 40], ArrowDown:[0, -40] }[e.key]; if (k) turn(...k); else if (e.key === "+" || e.key === "=") zoomTo(zoom * 1.4); else if (e.key === "-") zoomTo(zoom / 1.4); else return; e.preventDefault(); };
 $("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
-cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (echo.on) return echo.tap(x, y); if (POPS.some(q => !q[1].hidden)) return pop(null);
+cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (POPS.some(q => !q[1].hidden)) return pop(null); if (echo.on && echo.tap(x, y)) return;
   const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); sayPoint(h[1][5][0], h[1][5][3]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else { hush(); where(); } };
 
 // First guess for the cross: the main city of the device's time zone.
@@ -768,7 +751,7 @@ navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
 const hm = t => new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
 function tell() { const t = new Date().toLocaleTimeString([], { hour12:false }) + ((show.quakes || show.buoys) ? `. Quakes and tides replay ${hm(Date.now() - 864e5 * (1 - dayAt()))}` : ""); if ($("clock").textContent !== t) $("clock").textContent = t; }
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); tell(); requestAnimationFrame(frame); }
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = Date.now(); if (!document.hidden) draw(now); tell(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
 <script src="../hello-bar.js" data-no-room defer></script>
