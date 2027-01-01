@@ -27,8 +27,8 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/hello-online.js` | counts open tabs over public Nostr relays (list at the top of the file) and tells Hello Space the time zone name of each, for the small crosses there | `hello-online.js` |
 | `/ai/` | the AI model that the Hello-Message Android app downloads: **don't remove it** | [`ai/README.md`](ai/README.md) |
 
-`hello-net.js` is the web chat. It is on the Hello-Message page. Hello Space opens that page and the Hello Echo Test page in a window (an iframe), so keep both;
-there `hello-bar.js` puts the class `inside` on the page instead of adding the bar.
+`hello-net.js` is the web chat. It is on the Hello-Message page and behind the Message button of Hello Space.
+The echo test of Hello Space is `scripts/hello-space/echo.js`, a port of the Hello Echo Test page that draws on the globe of Hello Space.
 
 No advertisements: Open-Meteo's free weather (railway map, Hello Space) is for sites without them.
 

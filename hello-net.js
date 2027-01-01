@@ -14,6 +14,8 @@
  *
  * Use: <div id="hello-messages"></div> where it goes, and <script src="../hello-net.js" defer></script>
  * Without that div it is a pop-up with a button at the bottom right.
+ * <div id="hello-messages" data-fit> is for a window that the page opens and closes itself, as Hello Space does: the chat is as high as the page's
+ * --chat, the page sends "hello-net-open" and "hello-net-close" on window, and hears "hello-net-new" for every new message.
  */
 (() => {
   "use strict";
@@ -681,9 +683,9 @@
   .wrap.here { position:static; z-index:auto; }
   .here .panel { width:100%; height:min(620px, calc(100vh - 190px)); height:min(620px, calc(100dvh - 190px)); min-height:380px; box-shadow:none; }
   .here .open, .here .x { display:none; }
-  .inside .panel { min-height:240px; height:calc(100vh - 110px); height:calc(100dvh - 110px); }   /* in a window of Hello Space */
-  @media (max-width:900px) { .here:not(.inside) .panel { height:min(620px, calc(100vh - 290px)); height:min(620px, calc(100dvh - 290px)); } }   /* above the bar of hello-bar.js */
+  @media (max-width:900px) { .here .panel { height:min(620px, calc(100vh - 290px)); height:min(620px, calc(100dvh - 290px)); } }   /* above the bar of hello-bar.js */
   .here header { padding-block:12px; }
+  .wrap.fit .panel { height:var(--chat); min-height:0; border:0; } .fit header { padding-right:56px; }
   .note { margin:0; padding:0 14px 10px; background:var(--card); color:var(--dim); font-size:12px; }
 </style>
 <div class="wrap">
@@ -709,7 +711,7 @@
       const b = icon[id] = document.createElement("button");
       b.type = "button"; b.dataset.name = name;
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${path}"/><line class="gap" x1="3" y1="3" x2="21" y2="21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
-      b.onclick = () => tell(`${name} works in the Hello-Message app${["direct", "nfc", "ir"].includes(id) ? " for Android" : ""}, not on this website.`);
+      b.onclick = () => tell(`${name} works in the app${["direct", "nfc", "ir"].includes(id) ? " for Android" : ""}, not on this website.`);
       $(".icons").append(b);
       mark(id, "", "only in the app");
     }
@@ -743,7 +745,7 @@
       const mine = ++view;
       keys.textContent = "";
       make("h3", lock.on() ? "Encrypted" : "Not encrypted");
-      make("p", lock.on() ? "Only people with the same key can read what you write, here and in the Hello-Message app. This tab forgets the key when you close it."
+      make("p", lock.on() ? "Only people with the same key can read what you write, here and in the app. This tab forgets the key when you close it."
         : "Everyone on this site can read what you write. To encrypt, use the same key as the other person: from a QR code, or from a code that you both type.");
       press("Show QR code", "", async () => { const isNew = !lock.on(); if (isNew) await lock.fresh(); keysQr(isNew); });
       const scan = press("Scan QR code", "", keysScan);
@@ -765,7 +767,7 @@
     function keysQr(isNew) {
       view++;
       keys.innerHTML = qr(lock.card());
-      make("p", "In the Hello-Message app or on this site, tap the scan button on the other device. Do this in person: anyone who sees this code can read your messages." + (isNew ? " This tab now uses a new key." : ""));
+      make("p", "In the app or on this site, tap the scan button on the other device. Do this in person: anyone who sees this code can read your messages." + (isNew ? " This tab now uses a new key." : ""));
       press("Done", "main", () => keysOpen(false));
     }
     async function keysScan() {
@@ -786,8 +788,9 @@
       })();
     }
     if (place) {
-      wrap.classList.add("here"); wrap.classList.toggle("inside", self !== top); panel.hidden = false;
-      addEventListener("hello-net-closed", () => keysOpen(false));   // the window was closed: no camera or key stays open open.hidden = true;
+      wrap.classList.add("here"); wrap.classList.toggle("fit", "fit" in place.dataset); panel.hidden = false;
+      const shown = () => { bottom(); if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true }); };
+      if ("fit" in place.dataset) { addEventListener("hello-net-open", shown); addEventListener("hello-net-close", () => keysOpen(false)); setTimeout(shown); } open.hidden = true;
       panel.setAttribute("role", "region");
     }
     open.onclick = () => toggle(true);
@@ -853,7 +856,7 @@
         while (after && (after._t > m.t || (after._t === m.t && after._id > m.id))) after = after.previousElementSibling;
         if (after) after.after(li); else list.prepend(li);
         rows.set(m.id, { li, time }); blank();
-        if (!quiet && (!m.mine || isAi(m))) dispatchEvent(new Event("hello-net-new"));   // Hello Space counts them while its window is closed
+        if (!quiet && (!m.mine || isAi(m))) dispatchEvent(new Event("hello-net-new"));
         if (panel.hidden) { if (!quiet) { unread++; count(); } } else if (stick) bottom();
       },
       sent(m) { const r = rows.get(m.id); if (r) r.time.textContent = label(m); },
