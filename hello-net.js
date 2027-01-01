@@ -681,7 +681,8 @@
   .wrap.here { position:static; z-index:auto; }
   .here .panel { width:100%; height:min(620px, calc(100vh - 190px)); height:min(620px, calc(100dvh - 190px)); min-height:380px; box-shadow:none; }
   .here .open, .here .x { display:none; }
-  @media (max-width:900px) { .here .panel { height:min(620px, calc(100vh - 290px)); height:min(620px, calc(100dvh - 290px)); } }   /* above the bar of hello-bar.js */
+  .inside .panel { min-height:240px; height:calc(100vh - 110px); height:calc(100dvh - 110px); }   /* in a window of Hello Space */
+  @media (max-width:900px) { .here:not(.inside) .panel { height:min(620px, calc(100vh - 290px)); height:min(620px, calc(100dvh - 290px)); } }   /* above the bar of hello-bar.js */
   .here header { padding-block:12px; }
   .note { margin:0; padding:0 14px 10px; background:var(--card); color:var(--dim); font-size:12px; }
 </style>
@@ -785,13 +786,14 @@
       })();
     }
     if (place) {
-      wrap.classList.add("here"); panel.hidden = false; open.hidden = true;
+      wrap.classList.add("here"); wrap.classList.toggle("inside", self !== top); panel.hidden = false;
+      addEventListener("hello-net-closed", () => keysOpen(false));   // the window was closed: no camera or key stays open open.hidden = true;
       panel.setAttribute("role", "region");
     }
     open.onclick = () => toggle(true);
     $(".x").onclick = () => toggle(false);
     // Keep typing and Escape inside the pop-up away from the page's own shortcuts.
-    panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { if (!keys.hidden) keysOpen(false); else if (!place) toggle(false); } });
+    panel.addEventListener("keydown", (e) => { if (e.key === "Escape" && place && keys.hidden) return; e.stopPropagation(); if (e.key === "Escape") { if (!keys.hidden) keysOpen(false); else if (!place) toggle(false); } });
     $("form").onsubmit = async (e) => {
       e.preventDefault();
       const text = input.value;
@@ -851,6 +853,7 @@
         while (after && (after._t > m.t || (after._t === m.t && after._id > m.id))) after = after.previousElementSibling;
         if (after) after.after(li); else list.prepend(li);
         rows.set(m.id, { li, time }); blank();
+        if (!quiet && (!m.mine || isAi(m))) dispatchEvent(new Event("hello-net-new"));   // Hello Space counts them while its window is closed
         if (panel.hidden) { if (!quiet) { unread++; count(); } } else if (stick) bottom();
       },
       sent(m) { const r = rows.get(m.id); if (r) r.time.textContent = label(m); },

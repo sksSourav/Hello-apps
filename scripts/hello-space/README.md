@@ -10,4 +10,7 @@
 - `../hello_space.py`: copies the sources browsers can't read (NDBC buoys, SatNOGS stations, GCN circulars, FIRMS fires, JPL fireballs and passing asteroids, Sensor.Community fine dust, English flood warnings, weather warnings for aircraft, openSenseMap home weather stations, the lists of USGS volcano and NOAA buoy cameras, and NOAA's GFS wind and wave maps, which need `pip install numpy eccodes`). The workflow
   `hello-space-data.yml` runs it every few hours and puts `relay.json` on the `hello-space-data` branch, where the page reads it.
 
+The Echo test and Message buttons open `/Hello-Echo-Test/` and `/Hello-Message/` in a window: change those apps there, not here. The globe rests while
+Echo Test is open, because both share one thread and drawing would disturb the measured times.
+
 The visitor's location is never put in a request. INTERMAGNET is a link only, because its data is for non-commercial use.

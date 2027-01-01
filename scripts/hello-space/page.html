@@ -36,8 +36,13 @@
   }
   @media (max-width:760px) {
     header, footer { padding-left:10px; padding-right:10px; } footer { display:flex; flex-direction:column; } #feed { position:static; align-self:flex-end; width:min(215px,60vw); margin-bottom:6px; } .info { max-width:none; min-height:0; margin-left:0; } #clock { display:none; }
-    .bar { max-width:none; gap:5px; } .bar > .big { flex:1 1 auto; padding:6px 2px; font-size:14px; } .brk { flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } #home { margin-right:calc(100% - 140px); } .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
+    .bar { max-width:none; gap:5px; } .bar > .big { flex:1 1 auto; padding:6px 2px; font-size:14px; } .brk { flex-basis:100%; height:0; } .bar > .small { width:42px; padding:0; } #home { margin-right:calc(100% - 140px); } .bar > .app { flex:none; width:min(110px, calc((100vw - 231px) / 2)); position:relative; } .app .badge { position:absolute; right:-4px; top:-7px; } /* left of Home and Donate */ .pop { width:100%; max-height:min(52dvh, calc(100dvh - 240px)); } .bar i { margin-right:5px; }
   }
+  /* Echo Test and Message: their own pages, in a window over the globe. --vh is the part that an on-screen keyboard leaves free. */
+  .window { position:fixed; inset:0; margin:auto; width:min(1240px, calc(100vw - 32px)); height:min(900px, calc(var(--vh, 100dvh) - 32px)); max-width:none; max-height:none; padding:0; border:1px solid var(--stroke); border-radius:18px; background:#000; color:var(--txt); overflow:hidden; box-shadow:0 10px 40px #000c; } .window[open] { display:flex; flex-direction:column; } .window::backdrop { background:#000a; }
+  #messagebox { width:min(720px, calc(100vw - 32px)); } .window header { position:static; display:flex; align-items:center; gap:10px; padding:6px 6px 6px 16px; background:#111; border-bottom:1px solid var(--stroke); } .window h2 { margin:0; flex:1; } .window header button { width:44px; padding:0; } .window iframe { flex:1; width:100%; min-height:0; border:0; background:#000; display:block; }
+  .badge { min-width:20px; margin-left:6px; padding:0 6px; border-radius:10px; background:var(--accent); color:#000; font-size:12px; line-height:20px; font-weight:700; display:inline-block; text-align:center; } .badge[hidden] { display:none; }
+  @media (max-width:760px) { .window, #messagebox { inset:0 0 auto; width:100vw; height:var(--vh, 100dvh); border:0; border-radius:0; } .window header { padding-top:max(6px,env(safe-area-inset-top)); } }
   .src { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:2px 10px; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--stroke); border-radius:0; padding:10px 0; }
   .src i { width:10px; height:10px; border-radius:50%; margin-top:6px; } .src span { grid-column:2 / 4; color:var(--dim); overflow-wrap:anywhere; }
   .src em { font-style:normal; font-size:13px; color:var(--dim); } .src em.live { color:#4cc38a; } .src em.fail { color:#ff6b70; } .src em.sample { color:var(--amber); }
@@ -66,12 +71,12 @@
     <button class="big" data-pop="setibox">SETI</button>
     <button class="big" data-pop="about">About</button>
     <span class="brk"></span>
+    <button class="big app" id="echo" aria-haspopup="dialog">Echo test</button>
+    <button class="big app" id="message" aria-haspopup="dialog">Message<span class="badge" id="unread" hidden></span></button>
+    <span class="brk"></span>
     <button class="small" id="pause" aria-pressed="false" aria-label="Pause">❚❚</button>
     <button class="small" id="speed" aria-pressed="true" aria-label="Satellites 60 times faster than real" title="Satellites 60 times faster than real">60×</button>
     <button class="small" id="home" aria-label="Back to me" title="Back to me">⌖</button>
-    <button class="small" id="stop" hidden>♫■</button>
-    <button class="small" id="out" aria-label="Zoom out">−</button>
-    <button class="small" id="in" aria-label="Zoom in">+</button>
     <section class="pop" id="kpbox" aria-label="Kp index" hidden>
       <h2>Kp index: how disturbed is Earth's magnetic field?</h2>
       <div class="kpnow"><b id="kpv">–</b><span id="kpt" class="dim">Reading</span></div>
@@ -101,11 +106,13 @@
       <p class="dim">Tap a source to follow its data. Your location stays in this browser: no source is ever sent it. Like any website, a source does see your internet address. A camera picture or a radio station is only fetched when you tap it. The small crosses are other people who have this site open now. They see you the same way: only by your time zone, such as Amsterdam, never your place. Switch off Visitors to stop sharing your time zone.</p>
       <div id="list" style="margin-top:12px"></div>
       <h2>Reading the globe</h2>
-      <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Notifications in the right corner are real readings; the rings on the globe show where each one was taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. A radio station plays only after you tap Listen; its own server then sees your internet address. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
+      <p class="dim">White dots going out are requests from this page. Coloured dots coming in are answers. Notifications in the right corner are real readings; the rings on the globe show where each one was taken. A source marked “copy” is refreshed every few hours by this site, because browsers cannot read it directly. Thin blue lines are big sea cables, with simplified paths; the route your data takes is an estimate, because a page cannot see the real one. Red dotted lines go to satellites high above you; they show which are in view, not a connection. Orange lines join satellites that stay above one place with their ground station. Green lines are Deep Space Network dishes, pointed where they point now, hearing spacecraft; white dots go up to them. Pink stars were searched for signals by SETI. Tap a reading to see what it says. A radio station plays when you tap it, and stops when you tap it again or tap an empty spot on the globe; its own server sees your internet address while it plays. Pinch, scroll or double-tap to zoom. Echo test and Message open the apps of the same name here, and nothing of them is loaded before you do. Passing asteroids are real, but the page does not know their direction, so their place beside the globe is made up. The gravitational wave ripple is a replay, hugely enlarged; none is arriving now. A dashed line is a source that this page cannot read yet. Satellite heights are squeezed so that far ones fit; the dark side is where it is night now.</p>
       <p class="dim" id="credit" style="margin-top:10px">Data: USGS, EMSC (CC BY 4.0), NOAA, NASA, Open-Meteo (CC BY 4.0), KNMI, SatNOGS (CC BY-SA 4.0), GWOSC, iNaturalist, CERN, CelesTrak, Launch Library 2 (The Space Devs), Fintraffic / digitraffic.fi (CC BY 4.0), GeoNet (CC BY 3.0 NZ), Sensor.Community (ODbL), openSenseMap (PDDL), Radio Browser (public domain), cameras by Fintraffic, Caltrans, Land Transport Authority of Singapore (data.gov.sg open data licence), USGS, NOAA and NASA/SDO, time zones: tz database, Environment Agency flood data (Open Government Licence v3.0), NASA/JPL. Map: Natural Earth. 3D models: NASA, simplified. Radio data: Breakthrough Listen (Lebofsky et al. 2019), from the Green Bank Telescope.</p>
     </section>
   </div>
 </footer>
+<dialog class="window" id="echobox" aria-labelledby="echoname"><header><h2 id="echoname">Hello Echo Test</h2><button aria-label="Close">✕</button></header></dialog>
+<dialog class="window" id="messagebox" aria-labelledby="messagename"><header><h2 id="messagename">Hello-Message</h2><button aria-label="Close">✕</button></header></dialog>
 <script>
 "use strict";
 const LAND = /*LAND*/[];
@@ -422,7 +429,7 @@ function drawRocks() { space.rocks.slice(0, 5).forEach((q, i) => { const k = (ti
 let byRarity = []; // sources with few readings go first, so that a crowd never hides a rare one
 function drawPoints(s, full) {
   s.pts.forEach((q, i) => { if (!visible(s, q)) return; const p = view(q.v ??= vec(q.lat, q.lon)); if (p[2] < .04 || p[0] < -20 || p[0] > W + 20 || p[1] < -20 || p[1] > H + 20) return;
-    if (!solo) { const cell = `${p[0] / 16 | 0},${p[1] / 16 | 0}`; if (full[cell] || (show.homes && show.air && (q.look === "house" || q.look === "haze") && ((p[0] / 16 | 0) + (p[1] / 16 | 0)) % 2 === (q.look === "house" ? 0 : 1))) return; full[cell] = 1; } // keep crowded places readable, with homes and dust sharing the squares; choosing a source shows all
+    if (!solo) { const cell = `${p[0] / 16 | 0},${p[1] / 16 | 0}`; if (q.uuid && q.uuid === playing) full[cell] = 0; /* what you hear stays in sight, to stop it */ if (full[cell] || (show.homes && show.air && (q.look === "house" || q.look === "haze") && ((p[0] / 16 | 0) + (p[1] / 16 | 0)) % 2 === (q.look === "house" ? 0 : 1))) return; full[cell] = 1; } // keep crowded places readable, with homes and dust sharing the squares; choosing a source shows all
     if (q.track) { g.strokeStyle = "#ffffff90"; g.lineWidth = 1.3; g.setLineDash([3, 3]); g.beginPath(); for (const v of q.track) { const z = view(v); if (z[2] > 0) g.lineTo(z[0], z[1]); } g.stroke(); g.setLineDash([]); }
     g.strokeStyle = s.c; if (LOOK[q.look]) LOOK[q.look](g, p[0], p[1], q, i); else if (s.id !== "dsn") { g.lineWidth = 1.2; ring(g, p[0], p[1], 2.5, .7); }
     hits.push([p[0], p[1], null, null, null, [s.name, q.text, null, q]]); });
@@ -633,9 +640,18 @@ function drawKp() {
 $("kpbars").onpointermove = $("kpbars").onpointerdown = e => { const B = kpBars(), b = $("kpbars").getBoundingClientRect(), i = Math.floor((e.clientX - b.left - 16) / ((b.width - 16) / B.length)); kpPick = i >= 0 && i < B.length ? i : null; drawKp(); };
 $("kpbars").onpointerleave = () => { kpPick = null; drawKp(); };
 
-// ---------- radio: a tap on a station plays its own stream. Nothing plays by itself ----------
+// ---------- radio: a tap on a station plays its own stream, another tap on it or on an empty spot of the globe stops it. Nothing plays by itself ----------
 let playing = null; const sound = new Audio(); sound.preload = "none";
-function hush() { playing = null; sound.pause(); sound.removeAttribute("src"); $("stop").hidden = true; }
+let asked = 0; // counts the taps, so that a slow answer to an earlier one is ignored
+function hush() { if (!playing) return; asked++; playing = null; sound.pause(); sound.removeAttribute("src"); }
+async function tune(q) {
+  const tellRadio = t => say(q.station, `${q.text.replace(/\. Tap to listen$/, "").slice(q.station.length + 2)}. ${t}`.replace(/^\. /, ""));
+  if (playing === q.uuid) { hush(); return tellRadio("Stopped. Tap it again to listen."); }
+  const mine = ++asked, now = t => { if (mine === asked && $("info").firstChild?.textContent === q.station) tellRadio(t); }; playing = q.uuid; sound.src = q.url; tellRadio("Connecting…");
+  sound.onerror = () => { if (mine !== asked) return; now("This station does not answer now."); hush(); };
+  try { await sound.play(); now("Playing. Tap it again to stop."); get(`https://de1.api.radio-browser.info/json/url/${q.uuid}`).catch(() => {}); } // the directory asks for one count per listener
+  catch { sound.onerror?.(); }
+}
 // A camera's picture, straight from its owner. Not every owner's server answers every browser, so there is always a link too.
 function look(q) {
   let k = 0; const box = document.createElement("div"), img = new Image(), by = document.createElement("small"), a = document.createElement("a"), more = document.createElement("button"); box.className = "view"; img.referrerPolicy = "no-referrer"; img.alt = q.text; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open";
@@ -643,12 +659,8 @@ function look(q) {
   more.className = "play"; more.textContent = "Next view"; more.onclick = () => { k = (k + 1) % q.views.length; put(); }; put(); box.append(img, by, a); if (q.views.length > 1) box.append(more); $("info").append(box);
 }
 function sayPoint(name, q) {
-  say(name, q.text); if (q.views) return look(q); if (!q.url) return; const b = document.createElement("button"); b.className = "play"; const now = () => { b.textContent = playing === q.uuid ? "■ Stop" : "▶ Listen"; }; now(); say(q.station, q.text.replace(/\. Tap to listen$/, "").slice(q.station.length + 2)); $("info").append(b);
-  b.onclick = async () => { if (playing === q.uuid) { hush(); return now(); } playing = q.uuid; sound.src = q.url; now(); $("stop").hidden = false; $("stop").title = $("stop").ariaLabel = `Stop ${q.station}`;
-    try { await sound.play(); get(`https://de1.api.radio-browser.info/json/url/${q.uuid}`).catch(() => {}); } // the directory asks for one count per listener
-    catch { if (playing !== q.uuid) return; hush(); b.textContent = "▶ Listen"; b.after(" This station does not answer now."); } };
+  say(name, q.text); if (q.views) return look(q); if (q.url) tune(q);
 }
-$("stop").onclick = () => { hush(); const b = $("info").querySelector(".play"); if (b) b.textContent = "▶ Listen"; };
 // ---------- list and reading loop ----------
 const tone = s => s.state === "live" ? s.word ? "part" : "live" : s.state === "arch" ? "part" : s.state === "wait" ? "" : "none", TONE = { live:"live", part:"real data, not live", none:"no data now", "":"reading" };
 const choose = s => { solo = solo === s ? null : s; if (solo) { const h = s.home, d = ((h[1] - me.lon + 540) % 360) - 180; lon0 = me.lon + d / 2; lat0 = Math.max(-60, Math.min(60, (h[0] + me.lat) / 2)); chosen = shown = null; say(s.name, `${s.note}. ${told(s.route)}`); if (s.link) { const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = " Open the source"; $("info").append(a); } } else where(); list(); };
@@ -656,7 +668,7 @@ const SHORT = { usgs:"USGS", geonet:"GNS", emsc:"EMSC", ndbc:"NDBC", coops:"Tide
 const DOTS = S.map(s => { const b = document.createElement("button"), i = document.createElement("i"); b.append(i, SHORT[s.id]); b.onclick = () => choose(s); $("dots").append(b); return [s, b, i]; });
 // The switches. Switching something also ends the view of a single source.
 const SW = LAYERS.map(([k, name, c]) => { const b = document.createElement("button"), i = document.createElement("i"); b.style.setProperty("--c", c); b.setAttribute("role", "switch"); b.append(i, name, document.createElement("u")); b.onclick = () => flip({ [k]:!show[k] }); return [k, b]; });
-function flip(o) { Object.assign(show, o); if (solo) { solo = null; where(); list(); } cards = []; trips = []; if (!show.cards || Object.values(o).includes(false)) for (const l of [...$("feed").children]) if (!show.cards || !visible(l.about.s, l.about.p)) l.remove(); try { localStorage.helloSpaceOff = JSON.stringify(Object.keys(show).filter(k => !show[k])); } catch {} for (const [k, b] of SW) b.setAttribute("aria-checked", show[k]); }
+function flip(o) { Object.assign(show, o); if (!show.radio) hush(); if (solo) { solo = null; where(); list(); } cards = []; trips = []; if (!show.cards || Object.values(o).includes(false)) for (const l of [...$("feed").children]) if (!show.cards || !visible(l.about.s, l.about.p)) l.remove(); try { localStorage.helloSpaceOff = JSON.stringify(Object.keys(show).filter(k => !show[k])); } catch {} for (const [k, b] of SW) b.setAttribute("aria-checked", show[k]); }
 $("sw").append(...[["All on", true], ["All off", false]].map(([n, v]) => { const b = document.createElement("button"); b.className = "all"; b.textContent = n; b.onclick = () => flip(Object.fromEntries(LAYERS.map(l => [l[0], v]))); return b; }), ...SW.map(x => x[1]));
 const WORD = { wait:"reading", live:"live", off:"sample", arch:"archive", fail:"sample" };
 function list() {
@@ -673,7 +685,7 @@ async function read(s) {
   catch { s.next = Date.now() + Math.min(s.every, 3) * 60000; if (s.state !== "live") s.state = "fail"; }
   list();
 }
-setInterval(() => { if (paused || document.hidden) return; for (const s of S) if (s.read && Date.now() > (s.next || 0)) { read(s); break; } }, 700);
+setInterval(() => { if (paused || covered || document.hidden) return; for (const s of S) if (s.read && Date.now() > (s.next || 0)) { read(s); break; } }, 700);
 // Between readings, the last answer is replayed now and then so that the paths stay visible.
 setInterval(() => { if (paused || document.hidden) return; const a = solo ? [solo] : S.filter(s => s.state === "fail"); if (a.length) flow(a[Math.random() * a.length | 0], 3); }, 900);
 
@@ -684,7 +696,20 @@ $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pre
 const POPS = [...document.querySelectorAll("[data-pop]")].map(b => { const p = $(b.dataset.pop), x = document.createElement("button"); x.className = "shut"; x.textContent = "✕"; x.ariaLabel = "Close"; x.onclick = () => { pop(null); b.focus(); }; p.prepend(x); b.setAttribute("aria-expanded", false); b.setAttribute("aria-controls", p.id); b.onclick = () => pop(p.hidden ? p : null); return [b, p]; });
 function pop(o) { for (const [b, p] of POPS) { p.hidden = p !== o; b.setAttribute("aria-expanded", p === o); } if (o) o.scrollTop = 0; if (o?.id === "kpbox") drawKp(); }
 addEventListener("keydown", e => { if (e.key !== "Escape") return; const o = POPS.find(q => !q[1].hidden); if (o) { pop(null); o[0].focus(); } });
-// The globe turns freely: sideways and over the poles, all the way round. Two fingers, or the buttons, zoom.
+// The apps in a window. Each is its own page of this site, fetched when you open it. Closing Echo Test ends it, and opening it again sends a new
+// burst, as the app does. Message stays connected until you leave this page, because its messages exist only in open pages.
+let covered = false, unread = 0; // covered: this page rests, so that it doesn't disturb the timing of the echoes
+const showUnread = () => { $("unread").hidden = !unread; $("unread").textContent = unread > 99 ? "99+" : unread; $("message").ariaLabel = unread ? `Message, ${unread} new` : "Message"; };
+function app(name, title, url, opened, closed) {
+  const box = $(name + "box"); let f = null;
+  $(name).onclick = () => { pop(null); if (!f) { f = document.createElement("iframe"); f.title = title; f.src = url; f.allow = "geolocation; camera; clipboard-write"; f.onload = () => { const w = f?.contentWindow; if (!w) return; w.addEventListener("keydown", e => { if (e.key === "Escape") box.close(); }); w.addEventListener("hello-net-new", () => { if (!box.open) { unread++; showUnread(); } }); }; box.append(f); } box.showModal(); opened?.(); };
+  box.querySelector("button").onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); }; box.onkeydown = e => e.stopPropagation();
+  box.onclose = () => { if (closed(f)) { f.remove(); f = null; } };
+}
+app("echo", "Hello Echo Test", "../Hello-Echo-Test/", () => { covered = true; }, () => { covered = false; return true; });
+app("message", "Hello-Message", "../Hello-Message/", () => { unread = 0; showUnread(); }, f => { f.contentWindow.dispatchEvent(new Event("hello-net-closed")); return false; });
+const vv = window.visualViewport; if (vv) vv.onresize = () => { if (vv.scale < 1.01) document.body.style.setProperty("--vh", vv.height + "px"); };
+// The globe turns freely: sideways and over the poles, all the way round. Two fingers, scrolling or a double tap zoom.
 const wrap = a => ((a + 540) % 360 + 360) % 360 - 180, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let drag = null, spin = [0, 0], pinch = 0; const fingers = new Map();
 function turn(dx, dy) { lon0 = wrap(lon0 - dx / R * 57 * (Math.cos(lat0 * RAD) < 0 ? -1 : 1)); lat0 = wrap(lat0 + dy / R * 57); }
@@ -699,9 +724,9 @@ $("dots").onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) $("dots"
 cv.onwheel = e => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 20 : 1) / (e.ctrlKey ? 200 : 500)), e.clientX, e.clientY); };
 cv.ondblclick = e => zoomTo(zoom * 2.2, e.clientX, e.clientY);
 cv.onkeydown = e => { const k = { ArrowLeft:[40, 0], ArrowRight:[-40, 0], ArrowUp:[0, 40], ArrowDown:[0, -40] }[e.key]; if (k) turn(...k); else if (e.key === "+" || e.key === "=") zoomTo(zoom * 1.4); else if (e.key === "-") zoomTo(zoom / 1.4); else return; e.preventDefault(); };
-$("in").onclick = () => zoomTo(zoom * 1.6); $("out").onclick = () => zoomTo(zoom / 1.6); $("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
+$("home").onclick = () => { spin = [0, 0]; zoomTo(1); solo = null; setMe(me.lat, me.lon, me.how); list(); };
 cv.onpointerup = e => { fingers.delete(e.pointerId); if (fingers.size) { const [x, y] = [...fingers.values()][0]; Object.assign(drag, { x, y, at:e.timeStamp }); return; } const d = drag; drag = null; if (still || !d || e.timeStamp - d.at > 60) spin = [0, 0]; if (!d || d.moved > 8) return; spin = [0, 0]; if (POPS.some(q => !q[1].hidden)) return pop(null); const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); sayPoint(h[1][5][0], h[1][5][3]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else where(); };
+  const h = hits.map(h => [Math.hypot(h[0] - x, h[1] - y), h]).filter(h => h[0] < 18).sort((a, b) => a[0] - b[0])[0]; if (h && h[1][5]) { where(); sayPoint(h[1][5][0], h[1][5][3]); } else if (h && h[1][4]) { where(); shown = h[1][4][2]; say(h[1][4][0], `${h[1][4][1]} ${WHAT[shown]}.`); } else if (h) { say(h[1][2].name, "…"); chosen = h[1][2]; shown = modelOf(chosen); } else { hush(); where(); } };
 
 // First guess for the cross: the main city of the device's time zone.
 const zone = ZONES[Intl.DateTimeFormat().resolvedOptions().timeZone], guess = zone ? { lat:zone[0], lon:zone[1] } : { lat:20, lon:-new Date().getTimezoneOffset() / 4 };
@@ -714,7 +739,7 @@ navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
 const hm = t => new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
 function tell() { const t = new Date().toLocaleTimeString([], { hour12:false }) + ((show.quakes || show.buoys) ? `. Quakes and tides replay ${hm(Date.now() - 864e5 * (1 - dayAt()))}` : ""); if ($("clock").textContent !== t) $("clock").textContent = t; }
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden) draw(now); tell(); requestAnimationFrame(frame); }
+function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = fast ? simT + d * 60 : Date.now(); if (!document.hidden && !covered) draw(now); tell(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
 <script src="../hello-bar.js" data-no-room defer></script>

@@ -19,6 +19,8 @@
   const START = 143, LOW = 120, HIGH = 170;   // the simulated part
 
   if (window.helloBar) return;
+  // In a window of Hello Space, which has its own bar and close button: no second one, and no second count of the same visitor.
+  if (self !== top) { document.documentElement.classList.add("inside"); return; }
   const me = document.currentScript;
   const roomy = !(me && me.hasAttribute("data-no-room"));
   const HOME = new URL(".", (me && me.src) || location.href).href;
