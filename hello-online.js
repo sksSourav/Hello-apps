@@ -17,7 +17,7 @@
  * Use: count(callback) calls back with the number of browsers, this one included, or 0 while no board is connected.
  */
 const BOARDS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://nostr-pub.wellorder.net"];
-const TAG = "hello-apps-online-1";   // its own channel: the Hello-Message app is not on it
+const TAG = "hello-apps-online-1";   // its own channel, apart from the chat
 const ECHO = "hello-apps-echo-1";    // the echoes between visitors
 const KIND = 26317;                  // 20000-29999 = ephemeral: passed along, not stored
 const HERE = 60e3;                   // say it this often
@@ -121,13 +121,15 @@ export async function count(callback) {
   const answered = new Map(), shownResults = new Map();   // nonce -> when, so that the same event from the next board does nothing
   let test = null, answers = 0, minute = 0;
   const once = (map, k) => { if (map.has(k)) return false; map.set(k, now()); if (map.size > 300) map.delete(map.keys().next().value); return true; };
-  async function ask() {
+  let askedAt = 0;
+  async function ask(why) {
+    const all = why && why.detail && why.detail.all;   // the Echo test button: the others time each other as well, so that every pair is seen
     if (test || !open().length || hello() === "here") return;
     const to = [...others].filter(([, o]) => o[1]).map(([k]) => k).sort(() => Math.random() - 0.5).slice(0, 12);
     if (!to.length) return;
     const mine = test = { id: hex(crypto.getRandomValues(new Uint8Array(6))), at: 0, to, got: {} };
-    const e = await makeEvent(`ping ${mine.id} ${to.map((k) => k.slice(0, 12)).join(",")}`, ECHO);
-    mine.at = performance.now(); say(e);
+    const e = await makeEvent(`ping ${mine.id} ${to.map((k) => k.slice(0, 12)).join(",")}${all ? " all" : ""}`, ECHO);
+    askedAt = now(); mine.at = performance.now(); say(e);
     setTimeout(async () => {
       test = null;
       const list = Object.entries(mine.got).map(([k, ms]) => k.slice(0, 12) + ":" + ms);
@@ -135,7 +137,7 @@ export async function count(callback) {
     }, 5000);
   }
   async function echoed(e) {
-    const came = performance.now(), [what, id, rest] = e.content.split(" ");
+    const came = performance.now(), [what, id, rest, all] = e.content.split(" ");
     if (!/^[0-9a-f]{12}$/.test(id) || !rest) return;
     if (what === "ping") {
       if (!rest.split(",").includes(pubkey.slice(0, 12)) || hello() === "here" || !once(answered, id)) return;
@@ -143,6 +145,7 @@ export async function count(callback) {
       if (++answers > 30) return;
       // The sender takes off the time that signing takes here. The signature covers that number, so it is an estimate from the one before.
       say(await makeEvent(`pong ${id} ${Math.round(performance.now() - came + signTime)}`, ECHO));
+      if (all === "all" && now() - askedAt > 20e3) { askedAt = now(); setTimeout(ask, 200 + Math.random() * 1200); }   // without "all", so it ends there
     } else if (what === "pong") {
       if (!test || test.id !== id || !test.to.includes(e.pubkey) || e.pubkey in test.got) return;
       const ms = Math.max(1, Math.round(came - test.at - Math.min(500, Math.max(0, +rest || 0))));
@@ -154,7 +157,7 @@ export async function count(callback) {
       }
     }
   }
-  addEventListener("hello-echo-ask", ask);
+  addEventListener("hello-echo-ask", ask);   // detail { all: true }: everyone times everyone
 
   async function here(to) {
     const e = await makeEvent(hello());

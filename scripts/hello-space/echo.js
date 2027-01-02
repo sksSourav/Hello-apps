@@ -1,6 +1,5 @@
 // The echo test of Hello Space: times the echo of a random code from cities around the world, lists the answers in one notification and draws
-// the likely paths over the running globe of page.html, whose cables and drawing helpers it shares. build.cjs puts this file into the page. It came from
-// HelloEchoTest/web/ of the private Hello-Android-Apps repo, without the traces and the choice of connection; the installed apps are built from there.
+// the likely paths over the running globe of page.html, whose cables and drawing helpers it shares. build.cjs puts this file into the page.
 const echo = (() => {
 const COL = { land:"#b3a1ff", sea:"#4cb8f5" }, LAST = 15000; // ms until the answers go away by themselves, after the last one or after your last tap on them
 const round = n => (n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 100) * 100).toLocaleString();
@@ -104,7 +103,7 @@ function shout(e, msg) { // sends the message itself, three times, and only coun
 async function burst() {
   if (busy && !on) { on = true; document.body.classList.add("echoing"); count(); for (const t of T) if (t.rtt != null) heard(t.name, t.rtt, t); } // closed too early
   if (busy) return; const msg = code(); busy = on = true; run = solo = null; document.body.classList.add("echoing"); $("echo").setAttribute("aria-busy", true); $("echoes").replaceChildren(); for (const t of T) { t.rtt = null; t.state = "wait"; t.ways = null; } count();
-  dispatchEvent(new Event("hello-echo-ask")); // the other visitors too, see page.html
+  dispatchEvent(new CustomEvent("hello-echo-ask", { detail:{ all:true } })); // the other visitors too, see page.html
   await Promise.all([shout(ECHO, msg).then(r => { if (r.back) heard(`${r.name}, code ${msg.slice(6)}`, r.rtt); }), (async () => { const todo = [...T]; await Promise.all(Array.from({ length:6 }, async () => { while (todo.length) await knock(todo.shift()); })); })()]);
   busy = false; $("echo").removeAttribute("aria-busy"); stay(); count(); if (on) play();
 }

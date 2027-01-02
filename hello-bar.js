@@ -20,6 +20,7 @@
   const me = document.currentScript;
   const roomy = !(me && me.hasAttribute("data-no-room"));
   const HOME = new URL(".", (me && me.src) || location.href).href;
+  const inApp = new URLSearchParams(location.search).has("app");   // the Hello Space app shows one page: no way out to the others
   const atHome = location.href.split(/[?#]/)[0].replace(/index\.html$/, "") === HOME;
 
   const host = document.createElement("div");
@@ -71,7 +72,8 @@
   const $ = (s) => root.querySelector(s);
 
   // ---------- buttons ----------
-  if (atHome) $(".home").onclick = (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  if (inApp) $(".home").remove();
+  else if (atHome) $(".home").onclick = (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   window.helloBar = {
     add(label, path, onclick) {
       const b = document.createElement("button");

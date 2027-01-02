@@ -5,19 +5,9 @@
    "size": 98812,
    "sha256": "9532497d9be7f2d2a5ffc4ee9468d8342d75c00279d921250d5acf3fcc9449c9"
   },
-  "Hello-Echo-Test-1.6.apk": {
-   "size": 184722,
-   "sha256": "a18fe06b6683d23c62e052c43d9e701beeae6a5d2d2021a996294c82fab22543",
-   "here": true
-  },
   "Hello-Keyboard-1.5.apk": {
    "size": 95188,
    "sha256": "5a1a9cccd47c7496625f5dc7efd2286563eab3509469a8ddaf965893a0b5c12a"
-  },
-  "Hello-Message-1.6.apk": {
-   "size": 373930,
-   "sha256": "75dfa1a933d09f4fe04394ec47cd0ed34d8026cbb0b92eb388adf971606c85d0",
-   "here": true
   },
   "Hello-Railways-1.22.apk": {
    "size": 4089742,
@@ -70,68 +60,35 @@
    "size": 12158641,
    "sha256": "9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d"
   },
-  "HelloEchoTest-1.6.0-linux-arm64.tar.gz": {
-   "size": 2781252,
-   "sha256": "342c0c07eb695dda9cd361ddeab482220f9cf6fa95b7738e0572c60d8e456b8c",
+  "HelloSpace-1.0.0-linux-arm64.tar.gz": {
+   "size": 890480,
+   "sha256": "102723e413db32a8dd496784f7e52ff87e52992877fd0145b0653b577af1cc8b",
    "here": true
   },
-  "HelloEchoTest-1.6.0-linux-x64.tar.gz": {
-   "size": 3078916,
-   "sha256": "18cb7b05a239805515bc077010ecb57362aaff9cbc04d240e34ac435c0c8c966",
+  "HelloSpace-1.0.0-linux-x64.tar.gz": {
+   "size": 967284,
+   "sha256": "a3bec5e206dc3240530ce1c13d4eb86eb95e7735846f249d95c7bc0fadc3b709",
    "here": true
   },
-  "HelloEchoTest-1.6.0-macos-universal.dmg": {
-   "size": 6849193,
-   "sha256": "d205a6f10db8ac7ba3253b4269f51d1eb12bdb8ae7ea325f8df65be8b09df05e",
+  "HelloSpace-1.0.0-windows-arm64.msi": {
+   "size": 1421312,
+   "sha256": "c3ddc1f97fd1d4dd13f43de1a74bb97017beb0a163dc69f9d0849c9f276a69ec",
    "here": true
   },
-  "HelloEchoTest-1.6.0-windows-arm64.msi": {
-   "size": 3047424,
-   "sha256": "3b45d76716e60e72ffcd263bafd40feb87f8f30e8b253a4a77c9208fd4deeef3",
+  "HelloSpace-1.0.0-windows-arm64.zip": {
+   "size": 1329181,
+   "sha256": "54bdb673bed2c1e52ec086f79592e9f54fa376b7460354975622539f526971a4",
    "here": true
   },
-  "HelloEchoTest-1.6.0-windows-arm64.zip": {
-   "size": 2877847,
-   "sha256": "4f50fad8bd40822577496d3db87c88c711e18c05be8f58392baf45b07a91e6f8",
+  "HelloSpace-1.0.0-windows-x64.msi": {
+   "size": 1585664,
+   "sha256": "22069770c6b9397db158c16edcb2b831155dd2fc99af928dc8e4b19c81d8ea46",
    "here": true
   },
-  "HelloEchoTest-1.6.0-windows-x64.msi": {
-   "size": 3410944,
-   "sha256": "737aa0b1abab892376c1b46ecfc14ded0fed481dbc3d35bca24a866a7b8fa5c8",
+  "HelloSpace-1.0.0-windows-x64.zip": {
+   "size": 1490910,
+   "sha256": "54fd118f03bea3053b7f2d967067a2faf42e0ed35b87b9c4c2cbfb6a21818ac0",
    "here": true
-  },
-  "HelloEchoTest-1.6.0-windows-x64.zip": {
-   "size": 3231745,
-   "sha256": "7ee56f6092a686458c138ca12923be26d1f14e05c948280e8b65e3d6a141a2ec",
-   "here": true
-  },
-  "HelloMessage-1.6.0-linux-arm64.tar.gz": {
-   "size": 13025384,
-   "sha256": "1cc68e49e4e3a59188910ab5e5d7919bbb4f5545372b97dc2cec2e9b5560c44b"
-  },
-  "HelloMessage-1.6.0-linux-x64.tar.gz": {
-   "size": 14087764,
-   "sha256": "41820b1f1660ba8d7bc432f91789b5ca2eda5d3ee972b1e29d606e1d265957c5"
-  },
-  "HelloMessage-1.6.0-macos-universal.dmg": {
-   "size": 26934589,
-   "sha256": "8ae086235717db7f0128dafb1b83cfe4a596d611baf14b484e2e7db463f7f0ce"
-  },
-  "HelloMessage-1.6.0-windows-arm64.msi": {
-   "size": 12520448,
-   "sha256": "39c152c5e0444d5d30fe1571e3dd1793d6740a6303c1f700efebecc59559d6f6"
-  },
-  "HelloMessage-1.6.0-windows-arm64.zip": {
-   "size": 12010779,
-   "sha256": "9f8445149dd3665c3b23d58cba4769e7d1576deccd6548a1e10277dee25a2003"
-  },
-  "HelloMessage-1.6.0-windows-x64.msi": {
-   "size": 13516800,
-   "sha256": "9b48b50b7899e85781ca1a1a4d3f64829202818c9733c6265d50db43c3abdf2a"
-  },
-  "HelloMessage-1.6.0-windows-x64.zip": {
-   "size": 12989050,
-   "sha256": "afa58bc4d9732b84b9d428c49b5ad8d3110c52afa9dd3169078d7614aaec4485"
   },
   "HelloWiFi-2.1.0-linux-arm64.tar.gz": {
    "size": 11958935,
@@ -177,41 +134,25 @@
    "size": 13500439,
    "sha256": "8d92680df65fedaf3abe4cd85d79a3b099155df89e9c8c83b232d5be8343c93b"
   },
-  "hello-echo-1.6.0-linux-arm64.deb": {
-   "size": 2834128,
-   "sha256": "eff81fe4d14c3e95247b99bef03b03a7d79e436a7b90bf2b4fe65ba6aacada46",
+  "hello-space-1.0.0-linux-arm64.deb": {
+   "size": 905958,
+   "sha256": "b78eec2b566aa67882c158576c3fa56170a1ed91b4d9c0b981318cc4656fdf20",
    "here": true
   },
-  "hello-echo-1.6.0-linux-arm64.rpm": {
-   "size": 2905002,
-   "sha256": "bedf319fd5797eec5fc2daa505c27582b76527aee3e071a660c80eccad839a4b",
+  "hello-space-1.0.0-linux-arm64.rpm": {
+   "size": 929779,
+   "sha256": "77c8165d34655460789be77590b0d52ac54b51f2815fe046c2f4a621ce31ff23",
    "here": true
   },
-  "hello-echo-1.6.0-linux-x64.deb": {
-   "size": 3120510,
-   "sha256": "ff9556ed062d88a8c2b5618989e89ded6efc413ff50d1214dc2b2dd861c40895",
+  "hello-space-1.0.0-linux-x64.deb": {
+   "size": 979384,
+   "sha256": "e45cbaf83a5808b5a1d423b14da810391ac2bba2a88c4677e8069ddd7adb5160",
    "here": true
   },
-  "hello-echo-1.6.0-linux-x64.rpm": {
-   "size": 3199542,
-   "sha256": "0f145e41384000e066e0424e0fe67026a628fc37c2fb42097785318c4b9000bb",
+  "hello-space-1.0.0-linux-x64.rpm": {
+   "size": 1003951,
+   "sha256": "f79d6c8f5e532a5b9c54d61ca7a3066d6cecf771659171e38b465a063121af8f",
    "here": true
-  },
-  "hello-message-1.6.0-linux-arm64.deb": {
-   "size": 13227736,
-   "sha256": "e77cc69bc88bd1b54841c7fcb6cc4fcb5df563024ea0897e37fee0dd1284e36e"
-  },
-  "hello-message-1.6.0-linux-arm64.rpm": {
-   "size": 13545802,
-   "sha256": "a46e1f5484cd48b57c540df59c956257b864559e19308ec545f41e1273bff86b"
-  },
-  "hello-message-1.6.0-linux-x64.deb": {
-   "size": 14264100,
-   "sha256": "821941b7339f698607926173cd88c0c6612fb26229de91cb3ff948b34f999131"
-  },
-  "hello-message-1.6.0-linux-x64.rpm": {
-   "size": 14628123,
-   "sha256": "8ad25110cfe36edfe9cc64b9dacf54783ef9b5b1a1478361060f348a68090fef"
   },
   "hello-wifi-2.1.0-linux-arm64.deb": {
    "size": 12137948,

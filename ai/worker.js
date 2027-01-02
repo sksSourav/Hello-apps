@@ -3,7 +3,7 @@
  * Out: {part:0..1} while downloading | {ready:true} | {reply:"text", n:1} | {error:"why"} */
 "use strict";
 // The model in parts, because GitHub takes no file over 100 MB; a broken download goes on at the part where it stopped.
-// The Hello-Message app downloads the same files, so a new model gets new names.
+// Installed copies of the old Hello-Message app download the same files, so a new model gets new names.
 const PARTS = [
   ["smollm2-360m.0.slm", "6afa3d7e7d4886ecbbde6ee58cd4625f4560c45b29f1c88b962bd8fca8f4488c"],
   ["smollm2-360m.1.slm", "1d4cc10c5742e9ce54b5af036f3c1144324ade554edcbf9fbdbcf032296f1d2f"],

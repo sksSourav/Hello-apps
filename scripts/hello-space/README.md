@@ -10,9 +10,9 @@
 - `../hello_space.py`: copies the sources browsers can't read (NDBC buoys, SatNOGS stations, GCN circulars, FIRMS fires, JPL fireballs and passing asteroids, Sensor.Community fine dust, English flood warnings, weather warnings for aircraft, openSenseMap home weather stations, the lists of USGS volcano and NOAA buoy cameras, and NOAA's GFS wind and wave maps, which need `pip install numpy eccodes`). The workflow
   `hello-space-data.yml` runs it every few hours and puts `relay.json` on the `hello-space-data` branch, where the page reads it.
 
-- `echo.js`: the echo test, ported from the Hello Echo Test page. It draws over this page's running globe, uses its sea cables and lists the answers where
+- `echo.js`: the echo test. It draws over this page's running globe, uses its sea cables and lists the answers where
   the notifications are
 
-The Message button loads `/hello-net.js`, the same chat as on the Hello-Message page.
+The Message button loads `/hello-net.js`.
 
 The visitor's location is never put in a request. INTERMAGNET is a link only, because its data is for non-commercial use.

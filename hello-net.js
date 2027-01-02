@@ -9,7 +9,7 @@
  * the conversation so far in mind. Its messages travel like all others. The chat doesn't label them one by one: the line
  * under the text box says that some messages may come from an AI, and the AI says so when asked.
  *
- * With a key set, messages are encrypted before they leave the tab, in the format of the Hello-Message app. The key
+ * With a key set, messages are encrypted before they leave the tab, in the format of the old Hello-Message app. The key
  * comes from a QR code or a shared code and is kept for this tab only, so that it survives going to another page.
  *
  * Use: <div id="hello-messages"></div> where it goes, and <script src="../hello-net.js" defer></script>
@@ -115,7 +115,7 @@
   const clean = (s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ufeff]+/g, " ").trim();
   const fresh = (t) => t > now() - MAX_AGE && t < now() + MAX_AHEAD;
 
-  // ---------- encryption, the same as in the Hello-Message app ----------
+  // ---------- encryption, the same as in the old Hello-Message app ----------
   // An encrypted message has x = base64 of the app's envelope and a salt of "enc:" and 30 random digits. That salt is
   // longer than older versions accept, so they drop what they could only show as gibberish. Envelope: flags (1 byte),
   // id (12, also the nonce), AES-256-GCM of the time in seconds (4) and the text. Flags and id are authenticated.
@@ -613,19 +613,10 @@
   }
 
   // ---------- the chat ----------
-  // The icons of the Hello-Message app, in its order. A browser reaches only the first three.
   const ICONS = [
     ["ai", "Bot", "M11,2h2v3h5a2,2 0 0,1 2,2v11a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2V7a2,2 0 0,1 2,-2h5zM8,9v3h2.5v-3zM13.5,9v3h2.5v-3zM8,15v2h8v-2zM1,10h2v5h-2zM21,10h2v5h-2z"],
     ["lock", "Encryption", "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17a2,2 0 1,1 0,-4a2,2 0 1,1 0,4zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1z"],
     ["web", "Web", "M12,2a10,10 0 1,0 0,20a10,10 0 1,0 0,-20zM18.92,8h-2.95c-0.32,-1.25 -0.78,-2.45 -1.38,-3.56 1.84,0.63 3.37,1.91 4.33,3.56zM12,4.04c0.83,1.2 1.48,2.53 1.91,3.96h-3.82c0.43,-1.43 1.08,-2.76 1.91,-3.96zM4.26,14C4.1,13.36 4,12.69 4,12s0.1,-1.36 0.26,-2h3.38c-0.08,0.66 -0.14,1.32 -0.14,2 0,0.68 0.06,1.34 0.14,2zM5.08,16h2.95c0.32,1.25 0.78,2.45 1.38,3.56 -1.84,-0.63 -3.37,-1.9 -4.33,-3.56zM8.03,8H5.08c0.96,-1.66 2.49,-2.93 4.33,-3.56C8.81,5.55 8.35,6.75 8.03,8zM12,19.96c-0.83,-1.2 -1.48,-2.53 -1.91,-3.96h3.82c-0.43,1.43 -1.08,2.76 -1.91,3.96zM14.34,14H9.66c-0.09,-0.66 -0.16,-1.32 -0.16,-2 0,-0.68 0.07,-1.35 0.16,-2h4.68c0.09,0.65 0.16,1.32 0.16,2 0,0.68 -0.07,1.34 -0.16,2zM14.59,19.56c0.6,-1.11 1.06,-2.31 1.38,-3.56h2.95c-0.96,1.65 -2.49,2.93 -4.33,3.56zM16.36,14c0.08,-0.66 0.14,-1.32 0.14,-2 0,-0.68 -0.06,-1.34 -0.14,-2h3.38c0.16,0.64 0.26,1.31 0.26,2s-0.1,1.36 -0.26,2z"],
-    ["wifi", "Wi-Fi", "M1,9l2,2c4.97,-4.97 13.03,-4.97 18,0l2,-2C16.93,2.93 7.08,2.93 1,9zM9,17l3,3 3,-3c-1.65,-1.66 -4.34,-1.66 -6,0zM5,13l2,2c2.76,-2.76 7.24,-2.76 10,0l2,-2C15.14,9.14 8.87,9.14 5,13z"],
-    ["direct", "Wi-Fi Direct", "M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z"],
-    ["bt", "Bluetooth", "M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29zM13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z"],
-    ["sound", "Ultrasound", "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"],
-    ["nfc", "NFC", "M20,2L4,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2zM20,20L4,20L4,4h16v16zM18,6h-5c-1.1,0 -2,0.9 -2,2v2.28c-0.6,0.35 -1,0.98 -1,1.72 0,1.1 0.9,2 2,2s2,-0.9 2,-2c0,-0.74 -0.4,-1.38 -1,-1.72L13,8h3v8L8,16L8,8h2L10,6L6,6v12h12L18,6z"],
-    ["torch", "Flashlight", "M6,2h12v3H6zM6,6.5h12V8l-3,4v10H9V12L6,8z"],
-    ["ir", "Infrared", "M15,9H9c-0.55,0 -1,0.45 -1,1v12c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1V10c0,-0.55 -0.45,-1 -1,-1zM12,15c-0.83,0 -1.5,-0.67 -1.5,-1.5S11.17,12 12,12s1.5,0.67 1.5,1.5S12.83,15 12,15zM7.05,6.05l1.41,1.41C9.37,6.56 10.62,6 12,6s2.63,0.56 3.54,1.46l1.41,-1.41C15.68,4.78 13.93,4 12,4S8.32,4.78 7.05,6.05zM12,0C8.98,0 6.24,1.23 4.26,3.21l1.41,1.41C7.29,3 9.54,2 12,2s4.71,1 6.33,2.62l1.41,-1.41C17.76,1.23 15.02,0 12,0z"],
-    ["camera", "Camera", "M12,8.8a3.2,3.2 0,1 0,0 6.4a3.2,3.2 0,1 0,0 -6.4zM9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2L9,2zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"],
   ];
   const LOCK_OPEN = "M7,6c0,-2.76 2.24,-5 5,-5s5,2.24 5,5v2h1c1.1,0 2,0.9 2,2v10c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V10c0,-1.1 0.9,-2 2,-2h9.1V6c0,-1.71 -1.39,-3.1 -3.1,-3.1S8.9,4.29 8.9,6zM6,10v10h12V10zM12,13a2,2 0 1,1 0,4a2,2 0 1,1 0,-4z";
 
@@ -711,9 +702,8 @@
       const b = icon[id] = document.createElement("button");
       b.type = "button"; b.dataset.name = name;
       b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${path}"/><line class="gap" x1="3" y1="3" x2="21" y2="21"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
-      b.onclick = () => tell(`${name} works in the app${["direct", "nfc", "ir"].includes(id) ? " for Android" : ""}, not on this website.`);
       $(".icons").append(b);
-      mark(id, "", "only in the app");
+      mark(id, "", "");
     }
     function mark(id, look, state) { const b = icon[id]; b.className = look; b.title = `${b.dataset.name}: ${state}`; b.setAttribute("aria-label", b.title); }
     icon.ai.onclick = () => tell(ai.tap());
@@ -745,7 +735,7 @@
       const mine = ++view;
       keys.textContent = "";
       make("h3", lock.on() ? "Encrypted" : "Not encrypted");
-      make("p", lock.on() ? "Only people with the same key can read what you write, here and in the app. This tab forgets the key when you close it."
+      make("p", lock.on() ? "Only people with the same key can read what you write. This tab forgets the key when you close it."
         : "Everyone on this site can read what you write. To encrypt, use the same key as the other person: from a QR code, or from a code that you both type.");
       press("Show QR code", "", async () => { const isNew = !lock.on(); if (isNew) await lock.fresh(); keysQr(isNew); });
       const scan = press("Scan QR code", "", keysScan);
@@ -767,7 +757,7 @@
     function keysQr(isNew) {
       view++;
       keys.innerHTML = qr(lock.card());
-      make("p", "In the app or on this site, tap the scan button on the other device. Do this in person: anyone who sees this code can read your messages." + (isNew ? " This tab now uses a new key." : ""));
+      make("p", "Tap the lock on the other device, then Scan QR code. Do this in person: anyone who sees this code can read your messages." + (isNew ? " This tab now uses a new key." : ""));
       press("Done", "main", () => keysOpen(false));
     }
     async function keysScan() {

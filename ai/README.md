@@ -1,6 +1,6 @@
 # The AI chat partner in Messages
 
-**Messages is off on the website since December 2026. Keep this folder: the Hello-Message Android app downloads its model from here.**
+**Used by the chat of Hello Space. Installed copies of the old Hello-Message app download the model from here as well.**
 
 `hello-net.js` starts `worker.js`, which runs SmolLM2 360M in the visitor's own browser. Nothing typed goes to an AI service.
 
@@ -21,4 +21,4 @@ that some messages may come from an AI, and the AI says that it is one when aske
 
 The model is [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) by Hugging Face Smol Models Research,
 Apache-2.0, with its weights reduced to 4 bits. It is small: it makes simple small talk and often gets facts wrong.
-The Hello-Message Android app runs the same engine and downloads the same files from this site.
+The old Hello-Message app runs the same engine and downloads the same files from this site.

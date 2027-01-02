@@ -8,7 +8,6 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-AI-Learning/` | AI course: 49 chapters in seven parts, plus a glossary | `Hello-AI-Learning/index.html`, with its animations in `play.js` and `play.css`. Tests: [`scripts/ai-course-tests/`](scripts/ai-course-tests/README.md) |
 | `/Hello-IRCTC-railways/` | railway map | the single-file build from https://sksSourav.github.io/Hello-SKS-Apps/ (the railway repo, renamed from Hello-IRCTC-railways); downloaded at build time, `Hello-IRCTC-railways/index.html` here is only a redirect fallback. The build adds the bar and a Download button, and moves the map's own corner controls up. Its backup weather (NOAA GFS) and station forecasts (MET Norway) are `railways-gfs.json` and `railways-met.json` on the `hello-space-data` branch, made by `scripts/railway_weather.py` in the same job as Hello Space's data |
 | `/Hello-Space/` | live globe with satellites, sea cables and open science data | `Hello-Space/index.html`, built from `scripts/hello-space/`; what browsers can't read themselves comes from the `hello-space-data` branch, refreshed by `.github/workflows/hello-space-data.yml` |
-| `/Hello-Echo-Test/` | times the echo of a random code from cities around the world and draws the likely path | `Hello-Echo-Test/index.html`, a single self-contained page built from `HelloEchoTest/web/` of the private Hello-Android-Apps repo (`node web/build.cjs <this repo>/Hello-Echo-Test`); change it there, not here. Below it are the downloads of the apps |
 | `/Hello-Nsebse/` | NSE/BSE top movers with next-day ranges | `Hello-Nsebse/index.html` + `data.json` made by `scripts/nsebse.py` (port of the Android app's maths; runs on GitHub Actions after each market day, browsers can't read the bhavcopy files themselves). Installed copies of the old iPhone and desktop apps still read `data.json`, so keep its address |
 | `/Hello-Swiss-Meter/` | demo of the dial with pretend readings; it uses no sensors | copied from the private Hello-Android-Apps repo by `scripts/sync-web-editions.sh`; change it there, not here |
 | `/Hello-Remote/`, `/Hello-Keyboard/`, `/Hello-WiFi/`, `/Hello-Debloat/`, `/Hello-TV/` | screenshots, a description and the downloads | the page here. The screenshots were made on an Android emulator and on Linux on 2026-12-26, with a test network and sample data; the Remote widget comes from a phone |
@@ -19,16 +18,16 @@ Source of https://sksSourav.github.io/Hello-apps/ — a landing page, a page for
 | `/Hello-Mini-Games/`, `/Hello-Quantum-Games/`, `/Hello-AI-Games/` | the old addresses of the games | only send people on to Hello Games |
 | `/Hello-Quantum/` | 26 quantum experiments as moving 3D models | the pages here; what is real and what is simplified: [`Hello-Quantum/README.md`](Hello-Quantum/README.md) |
 | `/Moral-Stories/` | The Golden Mongoose, an illustrated storybook for children: 18 chapters in 8 languages | the page here; `art.js` draws every picture as SVG, `text/<language>.js` holds the words, `audio/<language>/` the recordings. The voices are made by a computer (Piper); the Hindi and Sanskrit voice is CC BY-NC-SA 4.0, so not for commercial use. The translations were written by an AI and no native speaker has checked them |
-| `/Hello-Message/` | the web chat (`hello-net.js`) and downloads | the page here |
-| `/hello.css` | the look of the WiFi, TV, Remote, Keyboard, Debloat and Message pages | `hello.css` |
-| `/hello-download.js` | the Download block on every app page, with a platform picker | reads `download/files.json` (file names, sizes, SHA-256); files marked `here` are in `download/files/` (small APKs and all of Echo Test), the others are assets of the GitHub release named there (`apps-2026-12-21`). For a new version: add the file, update `files.json` and `download/files/SHA256SUMS.txt`, which covers all files |
+| `/hello.css` | the look of the WiFi, TV, Remote, Keyboard, and Debloat pages | `hello.css` |
+| `/hello-download.js` | the Download block on every app page, with a platform picker | reads `download/files.json` (file names, sizes, SHA-256); files marked `here` are in `download/files/` (small APKs and all of Hello Space), the others are assets of the GitHub release named there (`apps-2026-12-21`). For a new version: add the file, update `files.json` and `download/files/SHA256SUMS.txt`, which covers all files |
 | `/download/` | the old download page, now a redirect to `/`; the files stay in it | `download/` |
 | `/hello-bar.js` | Home, Donate and the online box, bottom right on every page | for donations fill in `QR` and `LINK` at the top. The online number is the real count of browsers that have the site open, from `hello-online.js` |
 | `/hello-online.js` | counts the browsers that have the site open over public Nostr relays (list at the top of the file), tells Hello Space the time zone name of each, for the small crosses there, and times echoes between them | `hello-online.js` |
-| `/ai/` | the AI model that the Hello-Message Android app downloads: **don't remove it** | [`ai/README.md`](ai/README.md) |
+| `/Hello-Echo-Test/`, `/Hello-Message/` | the old addresses of two apps that are part of Hello Space since January 2027 | only send people on to Hello Space |
+| `/ai/` | the AI model of the chat: **don't remove it**, installed copies of the old Hello-Message app read it too | [`ai/README.md`](ai/README.md) |
 
-`hello-net.js` is the web chat. It is on the Hello-Message page and behind the Message button of Hello Space.
-The echo test of Hello Space is `scripts/hello-space/echo.js`, a port of the Hello Echo Test page that draws on the globe of Hello Space.
+`hello-net.js` is the web chat. It is behind the Message button of Hello Space.
+The echo test of Hello Space is `scripts/hello-space/echo.js`. The Hello Space apps for phones and computers (source: private Hello-Android-Apps repo) show the live page with `?app=…`, so a change here reaches them at once; `&soft` makes it draw without the graphics chip.
 
 No advertisements: Open-Meteo's free weather (railway map, Hello Space) is for sites without them.
 
