@@ -292,6 +292,8 @@ for (let k = 0; k < 90; k++) sats.push(orbit(`Sample satellite ${k + 1}`, Date.n
 
 // ---------- drawing ----------
 const SOFT = new URLSearchParams(location.search).has("soft"), SHARP = () => Math.min(SOFT ? 1.5 : 2, devicePixelRatio || 1); if (SOFT) document.body.classList.add("soft"); // without the graphics chip: fewer points, fewer pictures per second, nothing that slides
+// There the globe and the aurora are pictures of their own, under and over the canvas, so that they need not be copied into it every time.
+function layer(c, where) { if (SOFT) { c.style.cssText = "position:fixed; left:0; top:0; pointer-events:none"; c.hidden = true; $("globe")[where](c); } return c; }
 const cv = $("globe"), CPU = { willReadFrequently:SOFT }; /* some phones' graphics chips crash on a busy canvas: their app asks for drawing without it */ let g = cv.getContext("2d", CPU); // g is lent to other canvases for a moment: the still globe and the aurora
 let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, zoom = 1, solo = null, paused = false, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
 const vec = (lat, lon) => { const a = lat * RAD, o = lon * RAD; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -426,9 +428,10 @@ function drawSwell() {
 // Aurora: folding curtains where NOAA's forecast gives at least a 4% chance. Every piece is as tall and as bright as the forecast for that very place, which
 // follows the solar wind; Kp is one number for the whole Earth. Green is low, purple is high, and weak places stay green. Heights are enlarged, to be seen.
 const RAY = [["#2bff88", 0], ["#35ff9c", 0], ["#55b8e8", .1], ["#8f62ff", .2], ["#c94dff", .32]]; // colour from the ground up, and the strength from which it shows
-const VEIL = SOFT ? 2.5 : 1.5, veil = document.createElement("canvas"); let veilAs = "", veilBox = null;
+const VEIL = SOFT ? 2.5 : 1.5, veil = layer(document.createElement("canvas"), "after"); let veilAs = "", veilBox = null;
 function drawAurora() {
-  const as = [tick / (SOFT ? 100 : 33) | 0, lon0, lat0, R, cx, cy, W, H].join(); if (as !== veilAs) { veilAs = as; const w = Math.ceil(W / VEIL), h = Math.ceil(H / VEIL); if (veil.width !== w || veil.height !== h) { veil.width = w; veil.height = h; } const back = g; g = veil.getContext("2d", CPU); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / VEIL, 0, 0, 1 / VEIL, 0, 0); veilBox = weave(); g = back; }
+  const as = [tick / (SOFT ? 100 : 33) | 0, lon0, lat0, R, cx, cy, W, H].join(); if (as !== veilAs) { veilAs = as; const w = Math.ceil(W / VEIL), h = Math.ceil(H / VEIL); if (veil.width !== w || veil.height !== h) { veil.width = w; veil.height = h; } const back = g; g = veil.getContext("2d", CPU); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / VEIL, 0, 0, 1 / VEIL, 0, 0); veilBox = weave(); g = back; if (SOFT) { veil.style.width = w * VEIL + "px"; veil.style.height = h * VEIL + "px"; } }
+  if (SOFT) { veil.hidden = false; return; }
   g.save(); g.globalCompositeOperation = "lighter"; for (const [x0, y0, x1, y1] of veilBox) { const x = Math.max(0, (x0 - R * .03) / VEIL | 0), y = Math.max(0, (y0 - R * .03) / VEIL | 0), w = Math.min(veil.width, Math.ceil((x1 + R * .03) / VEIL)) - x, h = Math.min(veil.height, Math.ceil((y1 + R * .03) / VEIL)) - y; if (w > 0 && h > 0) g.drawImage(veil, x, y, w, h, x * VEIL, y * VEIL, w * VEIL, h * VEIL); } g.restore();
 }
 function weave() {
@@ -474,7 +477,7 @@ function fillLand(p) {
     for (;;) { runs.splice(runs.indexOf(run), 1); for (const z of run.pts) g.lineTo(z[0], z[1]); let next = first, best = 9; for (const q of [first, ...runs]) { let d = ((run.to - q.from) % 6.283185307 + 6.283185307) % 6.283185307; if (d > 6.2) d = 0; /* rounding, not a whole turn */ if (d < best) { best = d; next = q; } } g.arc(cx, cy, R, run.to, run.to - best, true); if (next === first) break; run = next; } g.closePath(); }
   g.fill();
 }
-const base = document.createElement("canvas"), dusk = document.createElement("canvas"); let groundAs = "", wasAs = "";
+const base = layer(document.createElement("canvas"), "before"), dusk = document.createElement("canvas"); let groundAs = "", wasAs = "";
 // Day, twilight and night, worked out for every point of a small picture that is then stretched over the globe.
 function shade(L) {
   const x0 = Math.max(0, cx - R), x1 = Math.min(W, cx + R), y0 = Math.max(0, cy - R), y1 = Math.min(H, cy + R), s = Math.max(x1 - x0, y1 - y0) / 160; if (s <= 0) return; const w = Math.ceil((x1 - x0) / s) + 1, h = Math.ceil((y1 - y0) / s) + 1; dusk.width = w; dusk.height = h;
@@ -507,15 +510,15 @@ function draw(now) {
   if (show.sats) for (const q of pos) if (q.s[2] <= 0 && seen(q.s)) box(q);
   // The globe itself only changes when you turn it, zoom it, or the Sun moves on: it is kept as a picture in between.
   const as = [lon0, lat0, R, cx, cy, W, H, cv.width, show.cables, show.places, t / 20000 | 0, deep ? deep.land.length : 0].join(); const k = cv.width / W, r = R * 1.13, x = Math.max(0, cx - r) * k | 0, y = Math.max(0, cy - r) * k | 0, w = Math.min(cv.width, Math.ceil((cx + r) * k)) - x, h = Math.min(cv.height, Math.ceil((cy + r) * k)) - y;
-  if (as !== wasAs) { wasAs = as; paintGlobe(deep, light); } // on the move: straight into the picture
-  else { if (as !== groundAs) { groundAs = as; if (base.width !== cv.width || base.height !== cv.height) { base.width = cv.width; base.height = cv.height; } const back = g; g = base.getContext("2d", CPU); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); paintGlobe(deep, light); g = back; } g.drawImage(base, x, y, w, h, x / k, y / k, w / k, h / k); }
+  if (as !== wasAs) { wasAs = as; paintGlobe(deep, light); if (SOFT) base.hidden = true; } // on the move: straight into the picture
+  else { if (as !== groundAs) { groundAs = as; if (base.width !== cv.width || base.height !== cv.height) { base.width = cv.width; base.height = cv.height; } const back = g; g = base.getContext("2d", CPU); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); paintGlobe(deep, light); g = back; if (SOFT) { base.style.width = W + "px"; base.style.height = H + "px"; } } if (SOFT) base.hidden = false; else g.drawImage(base, x, y, w, h, x / k, y / k, w / k, h / k); }
   g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
   const mine = id => !solo || solo.id === id; if (field && mine("gfs")) { if (show.waves || solo) drawSwell(); if (show.wind || solo) drawWind(); }
   g.restore();
   // the Sun, at the edge of the picture in its true direction
   const edge = (v, m) => { const p = view(v), h = Math.hypot(p[0] - cx, p[1] - cy) || 1; return [cx + (p[0] - cx) / h * m, cy + (p[1] - cy) / h * m]; };
   const rim = R * 1.17, sp = edge(su, rim); if (show.sun || solo) { g.beginPath(); g.arc(sp[0], sp[1], 12, 0, 7); g.fillStyle = "#f5a524"; g.fill(); for (const q of space.spots) { g.fillStyle = "#4a2500"; g.beginPath(); g.arc(sp[0] - Math.sin(q.lon * RAD) * Math.cos(q.lat * RAD) * 11, sp[1] - Math.sin(q.lat * RAD) * 11, .9 + Math.min(1.8, Math.sqrt(q.area) / 11), 0, 7); g.fill(); } g.font = "13px Roboto, system-ui, sans-serif"; g.fillStyle = "#c9c9c9"; g.textAlign = sp[0] > cx ? "right" : "left"; g.fillText("Sun", sp[0] + (sp[0] > cx ? -18 : 18), sp[1] + 5); g.textAlign = "left"; }
-  if (mine("aurora") && (show.aurora || solo)) drawAurora(); if (space.speed && (solo ? FROM[solo.id] === "sun" : show.sun)) drawSolarWind(sp); if (space.waves && mine("gwosc") && (show.deep || solo)) drawRipple(); if (mine("asteroid") && (show.rocks || solo)) drawRocks();
+  if (mine("aurora") && (show.aurora || solo)) drawAurora(); else if (SOFT) veil.hidden = true; if (space.speed && (solo ? FROM[solo.id] === "sun" : show.sun)) drawSolarWind(sp); if (space.waves && mine("gwosc") && (show.deep || solo)) drawRipple(); if (mine("asteroid") && (show.rocks || solo)) drawRocks();
   // sources
   const u = vec(me.lat, me.lon);
   for (const s of S) { if (solo && solo !== s) continue; if (!solo && (show[layerOf(s, s.pts[0])] ?? show.lines) === false) continue; const h = vec(...s.home), f = t => view(along(s.route, t), 1.004), dead = s.state !== "live" && s.state !== "wait" && !s.data, hp = view(h);
@@ -627,7 +630,7 @@ function solid(q, k, x, y, size, spin, tilt = .45, L = LAMP) {
 const PIC = {}, ASK = new Map(), SIZE = { iss:51, hst:39, terra:36, aqua:36, rocket:23, goes:38, tdrs:38, vgr:34, dish:26 }; let turnNow = 0, sunNow = LAMP;
 function refresh(id, now) { const [k, way = 0] = id.split(":"), d = SHARP() * 1.34, n = Math.ceil((SIZE[k] || 26) * d), p = PIC[id] ??= document.createElement("canvas"); if (p.width !== n) p.width = p.height = n; const q = p.getContext("2d", CPU); q.clearRect(0, 0, n, n); solid(q, k, n / 2, n / 2, n * .75, k === "dish" ? .6 : now / 2600 + way * 1.7, k === "dish" ? .3 : .45 - way * .25, sunNow); }
 function put(id, x, y, size) { if (!PIC[id]) refresh(id, 0); ASK.set(id, 1); const s = size * 4 / 3; g.drawImage(PIC[id], x - s / 2, y - s / 2, s, s); }
-function renew(now) { const big = []; for (const id of ASK.keys()) if (/^(mini|rocket)/.test(id)) refresh(id, now); else if (id !== "dish" || turnNow % 240 === 0) big.push(id); ASK.clear(); turnNow++; for (let i = 0; i < Math.min(2, big.length); i++) refresh(big[(turnNow * 2 + i) % big.length], now); }
+function renew(now) { const big = []; for (const id of ASK.keys()) if (!SOFT && /^(mini|rocket)/.test(id)) refresh(id, now); else if (id !== "dish" || turnNow % 240 === 0) big.push(id); ASK.clear(); turnNow++; for (let i = 0; i < Math.min(2, big.length); i++) refresh(big[(turnNow * 2 + i) % big.length], now); }
 const modelOf = o => { const n = o.name; return /^ISS/.test(n) ? "iss" : n === "HST" ? "hst" : n === "TERRA" ? "terra" : n === "AQUA" ? "aqua" : / R\/B|AGENA|CENTAUR/.test(n) ? "rocket" : "mini"; };
 const BIG = { iss:34, hst:26, terra:24, aqua:24, rocket:15, mini:17 }, WHAT = { iss:"NASA model of the Space Station", hst:"NASA model of Hubble", terra:"NASA model of Terra", aqua:"NASA model of Aqua", rocket:"Simple shape: a spent rocket stage", mini:"General satellite model, not this one's real shape", goes:"NASA model of a GOES satellite", tdrs:"NASA model of a relay satellite" };
 let shown = null;
