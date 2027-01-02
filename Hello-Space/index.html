@@ -21,7 +21,7 @@
   #dots { display:flex; gap:2px; align-items:center; font-size:12px; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:3px 14px; } #dots::-webkit-scrollbar { display:none; }
   #dots button { min-height:24px; padding:0 4px; border:0; border-radius:5px; font-size:inherit; display:flex; gap:3px; align-items:center; background:#1a1a1ad9; white-space:nowrap; flex:none; } #dots button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); } #dots .dot { width:6px; height:6px; }
   .dot { width:8px; height:8px; border-radius:50%; background:#5a5a5a; display:block; flex:none; } .dot.live { background:#3ddc84; animation:blink 1.6s ease-in-out infinite; } .dot.part { background:var(--amber); } .dot.none { background:var(--red); }
-  @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } }
+  @keyframes blink { 50% { opacity:.25; box-shadow:none; } 0%,100% { box-shadow:0 0 8px #3ddc84a0; } } @media (prefers-reduced-motion:reduce) { .dot.live { animation:none; } } .soft .dot.live { animation:none; }
   .bar > [hidden] { display:none; } .view img { display:block; max-width:100%; max-height:min(300px,34dvh); margin:6px 0 4px; border-radius:8px; } .view img[hidden] { display:none; } .view small { font-size:12px; color:var(--dim); } .view a { font-size:13px; } #info .play { min-height:34px; padding:4px 12px; margin:4px 0 0; display:block; }
   #legend div { display:grid; grid-template-columns:30px minmax(0,1fr); gap:0 10px; align-items:center; padding:5px 0; border-top:1px solid var(--stroke); font-size:13px; line-height:1.3; color:var(--dim); } #legend b { display:block; color:var(--txt); font-size:14px; } #legend canvas { width:30px; height:28px; }
   .dim { color:var(--dim); margin:0; } .dim + .dim { margin-top:8px; }
@@ -291,7 +291,8 @@ function place(o, t) {
 for (let k = 0; k < 90; k++) sats.push(orbit(`Sample satellite ${k + 1}`, Date.now(), k % 9 === 0 ? 2.0057 : k % 11 === 0 ? 1.0027 : 14.2 + (k * 7 % 13) / 10, .001, k % 11 === 0 ? 0.1 : [51.6, 97.6, 53, 82.5, 70][k % 5], k * 137.5 % 360, 0, k * 73 % 360));
 
 // ---------- drawing ----------
-const cv = $("globe"), CPU = { willReadFrequently:new URLSearchParams(location.search).has("soft") }; /* some phones' graphics chips crash on a busy canvas: their app asks for drawing without it */ let g = cv.getContext("2d", CPU); // g is lent to other canvases for a moment: the still globe and the aurora
+const SOFT = new URLSearchParams(location.search).has("soft"), SHARP = () => Math.min(SOFT ? 1.5 : 2, devicePixelRatio || 1); if (SOFT) document.body.classList.add("soft"); // without the graphics chip: fewer points, fewer pictures per second, nothing that slides
+const cv = $("globe"), CPU = { willReadFrequently:SOFT }; /* some phones' graphics chips crash on a busy canvas: their app asks for drawing without it */ let g = cv.getContext("2d", CPU); // g is lent to other canvases for a moment: the still globe and the aurora
 let W = 0, H = 0, R = 0, cx = 0, cy = 0, lon0 = 10, lat0 = 25, me = { lat:0, lon:0, how:"" }, above = 0, zoom = 1, solo = null, paused = false, chosen = null, simT = Date.now(), last = performance.now(), hits = [];
 const vec = (lat, lon) => { const a = lat * RAD, o = lon * RAD; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 let cL, sL, cP, sP;
@@ -342,7 +343,7 @@ const sky = (ra, dec, t) => vec(dec, ra - gmst(t) / RAD);
 let head = 0; // room taken by the title and the sources
 let round = 0; // the radius of the whole globe
 function size() {
-  const d = Math.min(2, devicePixelRatio || 1), slim = innerWidth <= 760; W = cv.clientWidth; H = cv.clientHeight; if (cv.width !== (W * d | 0) || cv.height !== (H * d | 0)) { cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0);
+  const d = SHARP(), slim = innerWidth <= 760; W = cv.clientWidth; H = cv.clientHeight; if (cv.width !== (W * d | 0) || cv.height !== (H * d | 0)) { cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0);
   head = document.querySelector("header").getBoundingClientRect().bottom; document.body.style.setProperty("--head", head + "px"); document.body.style.setProperty("--bar", document.querySelector(".bar").offsetHeight + "px");
   const free = H - head, r = Math.max(90, slim ? Math.min(W * .47, (free - 230) * .47) : Math.min(W * .4, free * .455)); round = r; R = r * zoom; cx = W / 2; cy = slim ? head + Math.min(r * 1.2, free / 2) : head + free / 2 + 4;
 }
@@ -409,7 +410,7 @@ const under = (x, y) => { const X = (x - cx) / R, Y = (cy - y) / R, q = 1 - X * 
 const inSight = () => { if (zoom > 1.5) for (let k = 0; k < 20; k++) { const q = under(Math.random() * W, Math.random() * H); if (q && Math.abs(q[0]) < 84) return q; } for (;;) { const z = Math.random() * 2 - 1, o = Math.random() * 360 - 180, la = Math.asin(z) / RAD; if (Math.abs(la) < 84 && view(vec(la, o))[2] > 0) return [la, o]; } };
 let windTick = 0;
 function drawWind() {
-  const n = Math.min(520, R * R / 75 | 0), dt = Math.min(.1, (tick - windTick) / 1000), slow = Math.max(1, zoom) ** -.8; windTick = tick; while (dots.length < n) { const [la, lo] = inSight(); dots.push({ la, lo, end:tick + Math.random() * 4200, tr:[] }); } dots.length = n;
+  const n = Math.min(SOFT ? 200 : 520, R * R / 75 | 0), dt = Math.min(.1, (tick - windTick) / 1000), slow = Math.max(1, zoom) ** -.8; windTick = tick; while (dots.length < n) { const [la, lo] = inSight(); dots.push({ la, lo, end:tick + Math.random() * 4200, tr:[] }); } dots.length = n;
   const P = Array.from({ length:9 }, () => new Path2D());
   for (const d of dots) { if (tick > d.end || Math.abs(d.la) > 86) { [d.la, d.lo] = inSight(); d.end = tick + 1800 + Math.random() * 3400; d.tr = []; }
     const [u, v] = windAt(d.la, d.lo), w = Math.hypot(u, v); if (dt > 0) { d.la += v * .7 * dt * slow; d.lo += u * .7 * dt * slow / Math.max(.12, Math.cos(d.la * RAD)); if (!d.at || tick - d.at > 70 || tick < d.at) { d.tr.push(vec(d.la, d.lo)); d.at = tick; if (d.tr.length > 16) d.tr.shift(); } }
@@ -425,10 +426,10 @@ function drawSwell() {
 // Aurora: folding curtains where NOAA's forecast gives at least a 4% chance. Every piece is as tall and as bright as the forecast for that very place, which
 // follows the solar wind; Kp is one number for the whole Earth. Green is low, purple is high, and weak places stay green. Heights are enlarged, to be seen.
 const RAY = [["#2bff88", 0], ["#35ff9c", 0], ["#55b8e8", .1], ["#8f62ff", .2], ["#c94dff", .32]]; // colour from the ground up, and the strength from which it shows
-const veil = document.createElement("canvas"); let veilAs = "", veilBox = null;
+const VEIL = SOFT ? 2.5 : 1.5, veil = document.createElement("canvas"); let veilAs = "", veilBox = null;
 function drawAurora() {
-  const as = [tick / 33 | 0, lon0, lat0, R, cx, cy, W, H].join(); if (as !== veilAs) { veilAs = as; const w = Math.ceil(W / 1.5), h = Math.ceil(H / 1.5); if (veil.width !== w || veil.height !== h) { veil.width = w; veil.height = h; } const back = g; g = veil.getContext("2d", CPU); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / 1.5, 0, 0, 1 / 1.5, 0, 0); veilBox = weave(); g = back; }
-  g.save(); g.globalCompositeOperation = "lighter"; for (const [x0, y0, x1, y1] of veilBox) { const x = Math.max(0, (x0 - R * .03) / 1.5 | 0), y = Math.max(0, (y0 - R * .03) / 1.5 | 0), w = Math.min(veil.width, Math.ceil((x1 + R * .03) / 1.5)) - x, h = Math.min(veil.height, Math.ceil((y1 + R * .03) / 1.5)) - y; if (w > 0 && h > 0) g.drawImage(veil, x, y, w, h, x * 1.5, y * 1.5, w * 1.5, h * 1.5); } g.restore();
+  const as = [tick / (SOFT ? 100 : 33) | 0, lon0, lat0, R, cx, cy, W, H].join(); if (as !== veilAs) { veilAs = as; const w = Math.ceil(W / VEIL), h = Math.ceil(H / VEIL); if (veil.width !== w || veil.height !== h) { veil.width = w; veil.height = h; } const back = g; g = veil.getContext("2d", CPU); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / VEIL, 0, 0, 1 / VEIL, 0, 0); veilBox = weave(); g = back; }
+  g.save(); g.globalCompositeOperation = "lighter"; for (const [x0, y0, x1, y1] of veilBox) { const x = Math.max(0, (x0 - R * .03) / VEIL | 0), y = Math.max(0, (y0 - R * .03) / VEIL | 0), w = Math.min(veil.width, Math.ceil((x1 + R * .03) / VEIL)) - x, h = Math.min(veil.height, Math.ceil((y1 + R * .03) / VEIL)) - y; if (w > 0 && h > 0) g.drawImage(veil, x, y, w, h, x * VEIL, y * VEIL, w * VEIL, h * VEIL); } g.restore();
 }
 function weave() {
   const n = RAY.length, P = Array.from({ length:(n + 1) * 3 }, () => new Path2D());
@@ -594,8 +595,8 @@ function tellNew(c) {
   const f = $("feed"), l = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), t = document.createElement("span"); l.about = c; b.style.setProperty("--c", c.s.c); n.textContent = c.s.name.split(",")[0]; t.textContent = c.p.text; b.append(n, t); l.append(b);
   b.onclick = () => { spin = [0, 0]; lon0 = c.p.lon; lat0 = Math.max(-60, Math.min(60, c.p.lat)); chosen = shown = null; c.at = performance.now(); if (!cards.includes(c)) cards.push(c); sayPoint(c.s.name, c.p); };
   const on = [...f.children].filter(x => !x.going); f.append(l); const high = l.offsetHeight, ease = { duration:450, easing:"ease-out" };
-  if (!still) { for (const x of f.children) x.animate([{ transform:`translateY(${high}px)` }, { transform:"none" }], ease); l.animate([{ opacity:0 }, { opacity:1 }], ease); }
-  for (const x of on.slice(0, Math.max(0, on.length - 3))) { x.going = true; x.style.pointerEvents = "none"; if (still) x.remove(); else x.animate([{ opacity:1 }, { opacity:0 }], { ...ease, fill:"forwards" }).onfinish = () => x.remove(); }
+  if (!flat) { for (const x of f.children) x.animate([{ transform:`translateY(${high}px)` }, { transform:"none" }], ease); l.animate([{ opacity:0 }, { opacity:1 }], ease); }
+  for (const x of on.slice(0, Math.max(0, on.length - 3))) { x.going = true; x.style.pointerEvents = "none"; if (flat) x.remove(); else x.animate([{ opacity:1 }, { opacity:0 }], { ...ease, fill:"forwards" }).onfinish = () => x.remove(); }
 }
 function drawCards(now) {
   cards = cards.filter(c => now - c.at < 5200);
@@ -624,7 +625,7 @@ function solid(q, k, x, y, size, spin, tilt = .45, L = LAMP) {
 }
 // Each model is drawn into a picture of just the size it is shown at, which its satellites share. Small ones are redrawn every frame, big ones in turns, and only what is in sight.
 const PIC = {}, ASK = new Map(), SIZE = { iss:51, hst:39, terra:36, aqua:36, rocket:23, goes:38, tdrs:38, vgr:34, dish:26 }; let turnNow = 0, sunNow = LAMP;
-function refresh(id, now) { const [k, way = 0] = id.split(":"), d = Math.min(2, devicePixelRatio || 1) * 1.34, n = Math.ceil((SIZE[k] || 26) * d), p = PIC[id] ??= document.createElement("canvas"); if (p.width !== n) p.width = p.height = n; const q = p.getContext("2d", CPU); q.clearRect(0, 0, n, n); solid(q, k, n / 2, n / 2, n * .75, k === "dish" ? .6 : now / 2600 + way * 1.7, k === "dish" ? .3 : .45 - way * .25, sunNow); }
+function refresh(id, now) { const [k, way = 0] = id.split(":"), d = SHARP() * 1.34, n = Math.ceil((SIZE[k] || 26) * d), p = PIC[id] ??= document.createElement("canvas"); if (p.width !== n) p.width = p.height = n; const q = p.getContext("2d", CPU); q.clearRect(0, 0, n, n); solid(q, k, n / 2, n / 2, n * .75, k === "dish" ? .6 : now / 2600 + way * 1.7, k === "dish" ? .3 : .45 - way * .25, sunNow); }
 function put(id, x, y, size) { if (!PIC[id]) refresh(id, 0); ASK.set(id, 1); const s = size * 4 / 3; g.drawImage(PIC[id], x - s / 2, y - s / 2, s, s); }
 function renew(now) { const big = []; for (const id of ASK.keys()) if (/^(mini|rocket)/.test(id)) refresh(id, now); else if (id !== "dish" || turnNow % 240 === 0) big.push(id); ASK.clear(); turnNow++; for (let i = 0; i < Math.min(2, big.length); i++) refresh(big[(turnNow * 2 + i) % big.length], now); }
 const modelOf = o => { const n = o.name; return /^ISS/.test(n) ? "iss" : n === "HST" ? "hst" : n === "TERRA" ? "terra" : n === "AQUA" ? "aqua" : / R\/B|AGENA|CENTAUR/.test(n) ? "rocket" : "mini"; };
@@ -700,7 +701,7 @@ function showKp() {
 }
 const kpBars = () => space.bars.filter(b => b.t > Date.now() - 3.2 * 864e5).slice(0, 48);
 function drawKp() {
-  const c = $("kpbars"), d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, q = c.getContext("2d"), B = kpBars(); if (!w || !B.length) return; c.width = w * d; c.height = h * d; q.setTransform(d, 0, 0, d, 0, 0);
+  const c = $("kpbars"), d = SHARP(), w = c.clientWidth, h = c.clientHeight, q = c.getContext("2d"), B = kpBars(); if (!w || !B.length) return; c.width = w * d; c.height = h * d; q.setTransform(d, 0, 0, d, 0, 0);
   const L = 16, T = 6, base = h - 20, y = k => base - k / 9 * (base - T), step = (w - L) / B.length; q.font = "12px Roboto, system-ui, sans-serif"; q.lineWidth = 1;
   for (const k of [0, 5, 9]) { q.strokeStyle = k === 5 ? "#6a6a6a" : "#2a2a2a"; q.beginPath(); q.moveTo(L, y(k) + .5); q.lineTo(w, y(k) + .5); q.stroke(); q.fillStyle = "#9a9a9a"; q.fillText(k, 2, y(k) + (k === 9 ? 9 : 4)); }
   B.forEach((b, i) => { const x = L + i * step + 1, bw = Math.max(2, step - 2), t = Math.min(y(b.kp), base - 2); q.fillStyle = q.strokeStyle = kpWord(b.kp)[1]; q.beginPath(); q.roundRect(x, t, bw, base - t, [Math.min(3, bw / 2), Math.min(3, bw / 2), 0, 0]); q.globalAlpha = kpPick === i ? 1 : b.seen ? .92 : .3; q.fill(); q.globalAlpha = 1; if (kpPick === i) { q.strokeStyle = "#fff"; q.stroke(); }
@@ -899,7 +900,7 @@ function choose(t) { // turns the globe to the path, as a tap on a notification 
   say(`You to ${t.name}`, `${late} Likely path, an estimate: ${w.via.length ? "sea cable " + w.via.join(", ") : "over land"}, about ${round(w.km)} km.${fit}`); if (t.rtt != null && !busy) play();
 }
 let going = false; // as the other notifications go: fading
-function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (still) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
+function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (flat) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
 function close() { const had = solo; on = false; solo = run = null; document.body.classList.remove("echoing"); $("echoes").replaceChildren(); if (had) where(); }
 const code = () => { const a = "ACDEFGHJKLMNPQRTUVWXY3479"; return "HELLO-" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => a[b % a.length]).join(""); };
 return {
@@ -915,6 +916,7 @@ $("echo").onclick = () => { pop(null); echo.burst(); };
 $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", paused); $("pause").textContent = paused ? "▶" : "❚❚"; $("pause").ariaLabel = paused ? "Play" : "Pause"; };
 // The pop-ups: one at a time. The same button, the cross, Escape or a tap on the globe closes them.
 const POPS = [...document.querySelectorAll("[data-pop]")].map(b => { const p = $(b.dataset.pop), x = document.createElement("button"); x.className = "shut"; x.textContent = "✕"; x.ariaLabel = "Close"; x.onclick = () => { pop(null); b.focus(); }; p.prepend(x); b.setAttribute("aria-expanded", false); b.setAttribute("aria-controls", p.id); b.onclick = () => pop(p.hidden ? p : null); return [b, p]; });
+if (new URLSearchParams(location.search).has("radios")) $("message").onclick = () => { pop(null); location.href = "hello-space:message"; }; // the Android app has its own chat, with Bluetooth, ultrasound and its other radios
 function pop(o) { for (const [b, p] of POPS) { p.hidden = p !== o; b.setAttribute("aria-expanded", p === o); } if (o) o.scrollTop = 0; if (o?.id === "kpbox") drawKp(); chat(o?.id === "messagebox"); }
 addEventListener("keydown", e => { if (e.key !== "Escape") return; const o = POPS.find(q => !q[1].hidden); if (o) { pop(null); o[0].focus(); } });
 // The chat is hello-net.js, fetched when you first open it. It stays connected when you close its window, because messages exist only in open pages.
@@ -928,7 +930,7 @@ addEventListener("hello-net-new", () => { if (!chatting) { unread++; showUnread(
 const vv = window.visualViewport; function keyboard() { const kb = vv && vv.scale < 1.01 ? innerHeight - vv.height - vv.offsetTop : 0, up = chatting && kb > 80; document.body.classList.toggle("typing", up); document.body.style.setProperty("--kb", (up ? kb : 0) + "px"); }
 vv?.addEventListener("resize", keyboard); vv?.addEventListener("scroll", keyboard);
 // The globe turns freely: sideways and over the poles, all the way round. Two fingers, scrolling or a double tap zoom.
-const wrap = a => ((a + 540) % 360 + 360) % 360 - 180, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wrap = a => ((a + 540) % 360 + 360) % 360 - 180, still = matchMedia("(prefers-reduced-motion: reduce)").matches, flat = still || SOFT; // flat: what comes and goes does so at once. Without the graphics chip Android squashes the texts and buttons beside anything that slides or fades
 let drag = null, spin = [0, 0], pinch = 0; const fingers = new Map();
 function turn(dx, dy) { lon0 = wrap(lon0 - dx / R * 57 * (Math.cos(lat0 * RAD) < 0 ? -1 : 1)); lat0 = wrap(lat0 + dy / R * 57); }
 // Zooms up to 40 times, about 270 km across the smaller side of a screen. With a point of the picture, that place stays under it.
@@ -957,12 +959,13 @@ size(); addEventListener("resize", () => { size(); drawKp(); }); new ResizeObser
 const inApp = new URLSearchParams(location.search).has("app"), native = inApp && window.webkit?.messageHandlers?.webwin;
 window.appBack = () => { const open = POPS.find(([, p]) => !p.hidden); if (open) pop(null); return !!open; };
 if (inApp) $("getapp").remove(); else { const d = document.createElement("script"); d.src = "../hello-download.js"; d.dataset.app = "space"; document.body.append(d); }
-if (native) { window.webwinPlace = ([a, b]) => setMe(a, b, "From your device. Kept in this app only, gone when you close it.", !solo); native.postMessage("locate"); }
+if (inApp) window.webwinPlace = ([a, b]) => setMe(a, b, "From your device. Kept in this app only, gone when you close it.", !solo); // the Android app calls it when the browser part finds nothing
+if (native) native.postMessage("locate");
 else navigator.geolocation?.getCurrentPosition(p => setMe(p.coords.latitude, p.coords.longitude, "From your device. Kept in this tab only, gone when you close it.", !solo), () => {}, { maximumAge:600000, timeout:15000 });
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("pause").click();
 const hm = t => new Date(t).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", hour12:false });
 function tell() { const t = new Date().toLocaleTimeString([], { hour12:false }) + ((show.quakes || show.buoys) ? `. Quakes and tides replay ${hm(Date.now() - 864e5 * (1 - dayAt()))}` : ""); if ($("clock").textContent !== t) $("clock").textContent = t; }
-function frame(now) { const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = Date.now(); if (!document.hidden) { draw(now); roll(now, d); } tell(); requestAnimationFrame(frame); }
+function frame(now) { if (SOFT && now - last < 30) return requestAnimationFrame(frame); const d = Math.min(100, now - last); last = now; if (!drag && (spin[0] || spin[1])) { turn(spin[0] * d, spin[1] * d); spin = spin.map(v => Math.abs(v) < .004 ? 0 : v * Math.pow(.997, d)); } if (!paused) tick += d; if (!paused) simT = Date.now(); if (!document.hidden) { draw(now); roll(now, d); } tell(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 </script>
 <script src="../hello-bar.js" data-no-room defer></script>
