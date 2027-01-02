@@ -128,7 +128,7 @@ function choose(t) { // turns the globe to the path, as a tap on a notification 
   say(`You to ${t.name}`, `${late} Likely path, an estimate: ${w.via.length ? "sea cable " + w.via.join(", ") : "over land"}, about ${round(w.km)} km.${fit}`); if (t.rtt != null && !busy) play();
 }
 let going = false; // as the other notifications go: fading
-function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (still) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
+function fade() { if (going) return; const end = () => { going = false; if (on && !busy && performance.now() > until) close(); }; if (flat) return end(); going = true; $("echoes").animate([{ opacity:1 }, { opacity:0 }], { duration:450, easing:"ease-out" }).onfinish = end; }
 function close() { const had = solo; on = false; solo = run = null; document.body.classList.remove("echoing"); $("echoes").replaceChildren(); if (had) where(); }
 const code = () => { const a = "ACDEFGHJKLMNPQRTUVWXY3479"; return "HELLO-" + [...crypto.getRandomValues(new Uint8Array(6))].map(b => a[b % a.length]).join(""); };
 return {
