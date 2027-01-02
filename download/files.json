@@ -70,6 +70,11 @@
    "sha256": "a3bec5e206dc3240530ce1c13d4eb86eb95e7735846f249d95c7bc0fadc3b709",
    "here": true
   },
+  "HelloSpace-1.0.0-macos-universal.dmg": {
+   "size": 2435122,
+   "sha256": "f73f81bc9fa2857cdd57b6bf78b791d1936edee0d4fd714dcc2ed59edc7aeba2",
+   "here": true
+  },
   "HelloSpace-1.0.0-windows-arm64.msi": {
    "size": 1421312,
    "sha256": "c3ddc1f97fd1d4dd13f43de1a74bb97017beb0a163dc69f9d0849c9f276a69ec",

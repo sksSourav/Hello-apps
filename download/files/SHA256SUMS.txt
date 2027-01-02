@@ -14,6 +14,7 @@ c3a2f3a137c414971b31da3b96d9e6d97bd6ec3c249854d1111caf6b7f7ee635  HelloDebloat-2
 9fc9207aeaeb9c1a4eb3501d1d98f0e16fed07b6cde7cbe08a42d56f6547326d  HelloDebloat-2.1.0-windows-x64.zip
 102723e413db32a8dd496784f7e52ff87e52992877fd0145b0653b577af1cc8b  HelloSpace-1.0.0-linux-arm64.tar.gz
 a3bec5e206dc3240530ce1c13d4eb86eb95e7735846f249d95c7bc0fadc3b709  HelloSpace-1.0.0-linux-x64.tar.gz
+f73f81bc9fa2857cdd57b6bf78b791d1936edee0d4fd714dcc2ed59edc7aeba2  HelloSpace-1.0.0-macos-universal.dmg
 c3ddc1f97fd1d4dd13f43de1a74bb97017beb0a163dc69f9d0849c9f276a69ec  HelloSpace-1.0.0-windows-arm64.msi
 54bdb673bed2c1e52ec086f79592e9f54fa376b7460354975622539f526971a4  HelloSpace-1.0.0-windows-arm64.zip
 22069770c6b9397db158c16edcb2b831155dd2fc99af928dc8e4b19c81d8ea46  HelloSpace-1.0.0-windows-x64.msi
